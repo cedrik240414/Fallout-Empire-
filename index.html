@@ -43,10 +43,10 @@
 <div id="touch" class="hidden">
   <div id="tpad"></div>
   <div id="stickL" class="stick"><div class="knob"></div></div>
-  <button class="rbtn" id="btnCar" data-k="f">🚗︎</button><button class="rbtn" id="btnSneak" data-k="c">Schlei-<br>chen</button>
+  <button class="rbtn" id="btnE" data-k="e">E</button><button class="rbtn" id="btnCar" data-k="f">🚗︎</button><button class="rbtn" id="btnSneak" data-k="c">Schlei-<br>chen</button>
   <button id="btnFire" aria-label="Feuern / Angreifen"><span>FEUER</span><small id="fireAmmo"></small></button>
   <div id="tbtns">
-    <button data-k="aim">Zielen</button><button data-k="shift">Sprint</button><button data-k="e">E</button><button data-k="r">R</button>
+    <button data-k="aim">Zielen</button><button data-k="shift">Sprint</button><button data-k="r">R</button>
     <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="k" class="onl">Rang</button>
   </div>
 </div>
@@ -118,8 +118,8 @@
       <div class="thaz"></div>
       <div id="tc-login" class="hidden">
         <h2>Anmelden</h2><p class="tsmall">Melde dich an, um online zu spielen und in die Rangliste zu kommen.</p>
-        <label class="tfield"><span>Name</span><input id="lname" maxlength="16" autocomplete="username" spellcheck="false" autocapitalize="off"></label>
-        <label class="tfield"><span>Passwort</span><input id="lpw" type="password" maxlength="64" autocomplete="current-password"></label>
+        <label class="tfield"><span>Name</span><input id="lname" maxlength="16" autocomplete="username" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="next"></label>
+        <label class="tfield"><span>Passwort</span><input id="lpw" type="password" maxlength="64" autocomplete="current-password" enterkeyhint="go"></label>
         <div id="lerr" class="terr"></div>
         <button id="btn-login" class="mb acc">Anmelden</button>
         <button id="btn-reg" class="mb">Neues Konto erstellen</button>

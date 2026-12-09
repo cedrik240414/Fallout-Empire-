@@ -207,7 +207,7 @@ function boot() {
   const t0 = performance.now();
   buildTextures(); genWorld(SEED); buildMap(); R3.init();
   $('loading').textContent = `${WORLD.buildings.length} Gebäude, ${WORLD.cars.length} Autos, ${WORLD.trees.length} Bäume geladen (${((performance.now() - t0) / 1000).toFixed(1)} s).`;
-  NETREADY.then(() => { showTitle(); if (!NET.user) setTimeout(() => { if (!$('tc-login').classList.contains('hidden')) $('lname').focus(); }, 50); });
+  NETREADY.then(() => { showTitle(); if (!NET.user && !document.body.classList.contains('touch')) setTimeout(() => { if (!$('tc-login').classList.contains('hidden')) $('lname').focus(); }, 50); });
   titleBG();
   requestAnimationFrame(loop);
 }
@@ -238,9 +238,15 @@ $('btn-rank').onclick = () => UI.open('rank');
 $('btn-help').onclick = () => $('thelp').classList.toggle('hidden');
 $('btn-logout').onclick = () => { NET.logout(); $('lpw').value = ''; showTitle(); };
 { const go = mode => { const n = $('lname').value.trim(), pw = $('lpw').value; $('lerr').textContent = ''; if (!n || !pw) { $('lerr').textContent = 'Bitte Name und Passwort eingeben.'; return; }
-    $('btn-login').disabled = $('btn-reg').disabled = true; NET.auth(mode, n, pw).then(j => { $('btn-login').disabled = $('btn-reg').disabled = false; if (j && j.ok) { $('lpw').value = ''; showTitle(); } else $('lerr').textContent = (j && j.error) || 'Fehler'; }); };
+    $('btn-login').disabled = $('btn-reg').disabled = true; NET.auth(mode, n, pw).then(j => { $('btn-login').disabled = $('btn-reg').disabled = false; if (j && j.ok) { $('lpw').value = ''; if (document.activeElement) document.activeElement.blur(); showTitle(); } else $('lerr').textContent = (j && j.error) || 'Fehler'; }); };
   $('btn-login').onclick = () => go('login'); $('btn-reg').onclick = () => go('register');
-  for (const id of ['lname', 'lpw']) $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go('login'); }); }
+  for (const id of ['lname', 'lpw']) $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); if (id === 'lname' && !$('lpw').value) $('lpw').focus(); else { e.target.blur(); go('login'); } } }); }
+// Tastatur schließen, wenn man außerhalb der Eingabefelder tippt
+document.addEventListener('pointerdown', e => { const a = document.activeElement; if (a && a.tagName === 'INPUT' && e.target !== a && e.target.tagName !== 'INPUT') a.blur(); }, true);
+// Kein Zoomen durch schnelles Doppeltippen oder Zwei-Finger-Gesten (iPad)
+{ let lastT = 0; document.addEventListener('touchend', e => { const t = e.target; const now = Date.now(); if (now - lastT < 350 && t.tagName !== 'INPUT' && !t.closest('.panel, .tcard')) e.preventDefault(); lastT = now; }, { passive: false }); }
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => { if (!e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
 addEventListener('beforeunload', () => { if (G.mode === 'play') save(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') save(true); });
 setTimeout(boot, 30);
