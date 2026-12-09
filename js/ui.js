@@ -39,7 +39,14 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); },
+  renderTerminal() {
+    $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' offen · ' + (G.stats.missions || 0) + ' erledigt';
+    $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
+    if (!NET.ok) { tb.innerHTML = '<tr><td>Rangliste nur auf der Website (online).</td></tr>'; return; }
+    tb.innerHTML = '<tr><td>Lade …</td></tr>'; NET.submit(false);
+    NET.board().then(j => { tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.slice(0, 10).map((r, i) => `<tr class="${r.name === NET.user ? 'me' : ''}"><td>${i + 1}</td><td>${escH(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5">Noch keine Einträge.</td></tr>'); }).catch(() => { tb.innerHTML = '<tr><td>Keine Verbindung.</td></tr>'; });
+  },
   renderMissions() {
     MIS.ensure(); const box = $('mislist'); box.innerHTML = ''; $('misdone').textContent = (G.stats.missions || 0) + ' erledigt';
     G.missions.forEach((m, i) => { const el = document.createElement('div'); el.className = 'mis' + (i === G.mTrack ? ' tr' : ''); const rw = m.reward.caps + ' D-Mark' + (m.reward.item && ITEMS[m.reward.item] ? ' + ' + ITEMS[m.reward.item].n : '');
@@ -49,10 +56,10 @@ const UI = {
       bt('Ablehnen', () => { MIS.drop(i); UI.renderMissions(); }); box.appendChild(el); });
   },
   renderRank() {
-    const tb = $('ranktable'); if (!NET.ok) { tb.innerHTML = '<tr><td>Die Rangliste gibt es nur auf der Website (Online-Modus).</td></tr>'; $('rankinfo').textContent = ''; return; }
+    const tb = $('ranktable'); if (NET.ok && NET.user) NET.submit(false); if (!NET.ok) { tb.innerHTML = '<tr><td>Die Rangliste gibt es nur auf der Website (Online-Modus).</td></tr>'; $('rankinfo').textContent = ''; return; }
     tb.innerHTML = '<tr><td class="muted">Lade …</td></tr>'; $('rankinfo').textContent = 'Aktueller Lauf: ' + NET.score() + ' Punkte';
     NET.board().then(j => { const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.map((r, i) => `<tr class="${r.name === NET.name ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Noch keine Einträge – sei der Erste!</td></tr>');
+      tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.map((r, i) => `<tr class="${r.name === NET.user ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Noch keine Einträge – sei der Erste!</td></tr>');
       $('rankinfo').textContent = `Aktueller Lauf: ${NET.score()} Punkte · ${j.online} online`; }).catch(() => { tb.innerHTML = '<tr><td>Rangliste nicht erreichbar.</td></tr>'; });
   },
   close() { if (!G.panel) return; $('panel-' + G.panel).classList.add('hidden'); G.panel = null; },
@@ -143,6 +150,7 @@ const UI = {
 };
 // Panels schließen
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => UI.close());
+document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions') UI.open(t); else if (t === 'save') save(); else if (t === 'menu') toMenu(); });
 $('takeall').onclick = () => UI.takeAll();
 // Karte: Ziehen & Zoomen
 { const c = $('bigmap'); let drag = null; const pts = new Map();
@@ -187,16 +195,40 @@ function boot() {
   const t0 = performance.now();
   buildTextures(); genWorld(SEED); buildMap(); R3.init();
   $('loading').textContent = `${WORLD.buildings.length} Gebäude, ${WORLD.cars.length} Autos, ${WORLD.trees.length} Bäume geladen (${((performance.now() - t0) / 1000).toFixed(1)} s).`;
-  if (hasSave()) $('btn-cont').classList.remove('hidden');
-  $('pname').value = NET.name; $('pname').addEventListener('change', () => { NET.setName($('pname').value); $('pname').value = NET.name; }); $('pname').addEventListener('keydown', e => e.stopPropagation());
-  NET.init(); const chk = setInterval(() => { if (NET.ok) { $('onlinebox').classList.remove('hidden'); $('btn-rank').classList.remove('hidden'); clearInterval(chk); } }, 300); setTimeout(() => clearInterval(chk), 15000);
+  NETREADY.then(() => { showTitle(); if (!NET.user) setTimeout(() => { if (!$('tc-login').classList.contains('hidden')) $('lname').focus(); }, 50); });
+  titleBG();
   requestAnimationFrame(loop);
 }
-function startPlay() { G.mode = 'play'; $('title').classList.add('hidden'); $('dead').classList.add('hidden'); $('hud').classList.remove('hidden'); AUDIO.init(); G.cam.x = P.x; G.cam.y = P.y; }
-$('btn-new').onclick = () => { NET.setName($('pname').value); newGame(); startPlay(); if (NET.ws) NET.hello(); };
-$('btn-cont').onclick = () => { NET.setName($('pname').value); if (NET.ws) setTimeout(NET.hello, 100); if (load()) { startPlay(); msg('Spielstand geladen.', 'good'); } else { newGame(); startPlay(); } };
+const NETREADY = NET.init();
+const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function showTitle() {
+  const online = NET.ok, logged = !!NET.user, needLogin = online && !logged;
+  $('tc-login').classList.toggle('hidden', !needLogin); $('tc-menu').classList.toggle('hidden', needLogin);
+  $('btn-cont').classList.toggle('hidden', !hasSave()); $('btn-new').classList.toggle('acc', !hasSave());
+  $('btn-rank').classList.toggle('hidden', !online); $('btn-logout').classList.toggle('hidden', !logged);
+  $('tuser').innerHTML = logged ? `Angemeldet als <b>${escH(NET.user)}</b> · <span class="on">● online</span>` : 'Offline-Modus · Konto, Online-Spiel und Rangliste gibt es auf der Website';
+}
+function titleBG() { // langsam wandernde Karte von Ratingen im Hintergrund
+  const c = $('titlebg'); const g = c.getContext('2d'); let t0 = performance.now();
+  const draw = now => { if (G.mode === 'play' || G.mode === 'dead') { t0 = now; requestAnimationFrame(draw); return; }
+    const dpr = Math.min(2, devicePixelRatio || 1), W = c.clientWidth * dpr, H = c.clientHeight * dpr; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const t = (now - t0) / 1000, cx = WORLD.plaza.x + Math.sin(t * 0.03) * 7000, cy = WORLD.plaza.y + Math.cos(t * 0.022) * 4500;
+    g.save(); drawMapTo(g, W, H, cx, cy, 2.2 * dpr * Math.min(1, W / 1600 / dpr + 0.4), true); g.restore();
+    g.fillStyle = 'rgba(20,24,8,0.35)'; g.fillRect(0, 0, W, H); requestAnimationFrame(draw); };
+  requestAnimationFrame(draw);
+}
+function startPlay() { G.mode = 'play'; $('title').classList.add('hidden'); $('dead').classList.add('hidden'); $('hud').classList.remove('hidden'); AUDIO.init(); G.cam.x = P.x; G.cam.y = P.y; if (NET.ws) setTimeout(NET.hello, 100); }
+function toMenu() { save(true); UI.close(); if (document.exitPointerLock) document.exitPointerLock(); G.mode = 'menu'; $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); AUDIO.setEngine && AUDIO.setEngine(false); showTitle(); }
+$('btn-new').onclick = () => { if (hasSave() && !confirm('Neues Spiel beginnen? Dein gespeicherter Spielstand wird überschrieben.')) return; newGame(); startPlay(); };
+$('btn-cont').onclick = () => { if (load()) { startPlay(); msg('Spielstand geladen.', 'good'); } else { newGame(); startPlay(); } };
 $('btn-retry').onclick = () => location.reload();
-$('btn-rank').onclick = () => { NET.setName($('pname').value); UI.open('rank'); };
-addEventListener('beforeunload', () => save(true));
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
+$('btn-rank').onclick = () => UI.open('rank');
+$('btn-help').onclick = () => $('thelp').classList.toggle('hidden');
+$('btn-logout').onclick = () => { NET.logout(); $('lpw').value = ''; showTitle(); };
+{ const go = mode => { const n = $('lname').value.trim(), pw = $('lpw').value; $('lerr').textContent = ''; if (!n || !pw) { $('lerr').textContent = 'Bitte Name und Passwort eingeben.'; return; }
+    $('btn-login').disabled = $('btn-reg').disabled = true; NET.auth(mode, n, pw).then(j => { $('btn-login').disabled = $('btn-reg').disabled = false; if (j && j.ok) { $('lpw').value = ''; showTitle(); } else $('lerr').textContent = (j && j.error) || 'Fehler'; }); };
+  $('btn-login').onclick = () => go('login'); $('btn-reg').onclick = () => go('register');
+  for (const id of ['lname', 'lpw']) $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go('login'); }); }
+addEventListener('beforeunload', () => { if (G.mode === 'play') save(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') save(true); });
 setTimeout(boot, 30);

@@ -84,26 +84,59 @@
   <div class="phead"><h2>Aufträge</h2><span class="muted" id="misdone"></span><button class="x" data-close>✕</button></div>
   <div class="pbody"><p class="muted">Kalle zahlt für erledigte Aufträge. Das verfolgte Ziel ist auf der Karte und im Bild gelb markiert. Lieferungen gibst du im Bunker ab.</p><div id="mislist"></div></div>
 </div>
+<div id="panel-terminal" class="panel hidden">
+  <div class="phead"><h2>Bunker-Terminal</h2><span class="muted" id="termuser"></span><button class="x" data-close>✕</button></div>
+  <div class="pbody term">
+    <div class="tgrid">
+      <button class="ttile" data-t="rank"><i>★</i><b>Rangliste</b><small>Alle Überlebenden</small></button>
+      <button class="ttile" data-t="missions"><i>◆</i><b>Aufträge</b><small id="termmis"></small></button>
+      <button class="ttile" data-t="save"><i>⬇</i><b>Speichern</b><small>Spielstand sichern</small></button>
+      <button class="ttile" data-t="menu"><i>⌂</i><b>Hauptmenü</b><small>Speichern & zurück</small></button>
+    </div>
+    <div class="crt"><div class="crt-h">&gt; RANGLISTE · TOP 10<span id="termme"></span></div><table id="termrank"></table></div>
+  </div>
+</div>
 <div id="panel-rank" class="panel hidden">
   <div class="phead"><h2>Rangliste</h2><span class="muted" id="rankinfo"></span><button class="x" data-close>✕</button></div>
   <div class="pbody"><p class="muted">Punkte: 100 je überlebtem Tag, 4 je Stunde, 10 je Zombie, 2 je durchsuchtem Behälter. Dein bester Lauf zählt.</p><table id="ranktable"></table></div>
 </div>
 
 <div id="title" class="screen">
-  <div class="tbox">
-    <div class="sub">Tag 0 nach dem Fall · Kreis Mettmann</div>
-    <h1>Fallout Empire</h1>
-    <p>Die Bomben fielen auf Düsseldorf. Ratingen steht noch – zwischen Silbersee und Poensgenpark, umringt von einer verstrahlten Sperrzone. Die Toten laufen wieder. Du wachst im Bunker Volkardey auf.</p>
-    <ul>
-      <li>Durchsuche Häuser, Supermärkte, Apotheken und Leichen</li>
-      <li>Achte auf Hunger, Durst, Strahlung und Blutungen</li>
-      <li>Lärm (Schüsse, Motoren, Hupe) lockt Zombies an</li>
-      <li>Autos haben nur wenig Benzin – Kanister finden!</li>
-      <li>Im Bunker bist du sicher: Handel, Schlafen, Lager</li>
-    </ul>
-    <div id="onlinebox" class="hidden"><label>Spielername <input id="pname" maxlength="16" autocomplete="off" spellcheck="false"></label><span id="onlinestat">● Online</span></div>
-    <div class="tbtns"><button id="btn-new" class="btn big">Neues Spiel</button><button id="btn-cont" class="btn big hidden">Weiterspielen</button><button id="btn-rank" class="btn big hidden">Rangliste</button></div>
-    <div id="loading" class="muted">Ratingen wird geladen …</div>
+  <canvas id="titlebg"></canvas><div class="tscan"></div>
+  <div class="twrap">
+    <div class="tlogo">
+      <div class="tkicker"><span class="trad">☢</span> Ratingen · Kreis Mettmann · Tag 0 nach dem Fall</div>
+      <h1><span>Fallout</span><span>Empire</span></h1>
+      <p class="tstory">Die Bomben fielen auf Düsseldorf. Ratingen steht noch – zwischen Silbersee und Poensgenpark, umringt von einer verstrahlten Sperrzone. Die Toten laufen wieder. Du wachst im Bunker Volkardey auf.</p>
+      <div class="tfeat"><span>🏚︎ Häuser plündern</span><span>🧟︎ Zombies</span><span>🚗︎ Autos</span><span>◆ Aufträge</span><span>🏆︎ Rangliste</span></div>
+    </div>
+    <div class="tcard">
+      <div class="thaz"></div>
+      <div id="tc-login" class="hidden">
+        <h2>Anmelden</h2><p class="tsmall">Melde dich an, um online zu spielen und in die Rangliste zu kommen.</p>
+        <label class="tfield"><span>Name</span><input id="lname" maxlength="16" autocomplete="username" spellcheck="false" autocapitalize="off"></label>
+        <label class="tfield"><span>Passwort</span><input id="lpw" type="password" maxlength="64" autocomplete="current-password"></label>
+        <div id="lerr" class="terr"></div>
+        <button id="btn-login" class="mb acc">Anmelden</button>
+        <button id="btn-reg" class="mb">Neues Konto erstellen</button>
+      </div>
+      <div id="tc-menu" class="hidden">
+        <div class="tuser" id="tuser"></div>
+        <button id="btn-cont" class="mb acc hidden"><i>▶</i>Weiterspielen</button>
+        <button id="btn-new" class="mb"><i>✚</i>Neues Spiel</button>
+        <button id="btn-rank" class="mb hidden"><i>★</i>Rangliste</button>
+        <button id="btn-help" class="mb"><i>?</i>Anleitung</button>
+        <button id="btn-logout" class="mb sm hidden"><i>⏻</i>Abmelden</button>
+        <ul id="thelp" class="hidden">
+          <li>Durchsuche Häuser, Supermärkte, Apotheken und Leichen</li>
+          <li>Achte auf Hunger, Strahlung und Blutungen</li>
+          <li>Lärm (Schüsse, Motoren, Hupe) lockt Zombies an – Schleichen hilft</li>
+          <li>Autos haben nur wenig Benzin – Kanister finden!</li>
+          <li>Im Bunker bist du sicher: Kalle handelt, am Terminal gibt es Rangliste und Aufträge</li>
+        </ul>
+      </div>
+      <div id="loading" class="tload">Ratingen wird geladen …</div>
+    </div>
   </div>
 </div>
 <div id="dead" class="screen hidden"><div class="tbox"><h1>Du bist gestorben</h1><p id="deadtxt"></p><button id="btn-retry" class="btn big">Neu beginnen</button></div></div>

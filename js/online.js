@@ -1,20 +1,21 @@
 'use strict';
 // ---------- Online-Modus & Rangliste ----------
-// Jeder Spieler hat einen geheimen Spieler-Token (nur im eigenen Browser gespeichert). Er identifiziert den Ranglisten-Eintrag.
+// Konto mit Name + Passwort; nach dem Anmelden hält der Browser einen geheimen Sitzungs-Token.
 const NET = (() => {
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-  let token = LS('fe-token'); if (!/^[a-f0-9]{32}$/.test(token || '')) { const b = new Uint8Array(16); crypto.getRandomValues(b); token = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); LS('fe-token', token); }
-  const N = { ok: false, ws: null, id: null, players: new Map(), count: 0, token, name: LS('fe-name') || ('Überlebender-' + token.slice(0, 4).toUpperCase()), sendT: 0, scoreT: 30, retry: 0, best: null, rank: null };
+  const N = { ok: false, checked: false, ws: null, id: null, players: new Map(), count: 0, sid: LS('fe-sid') || '', user: null, name: 'Überlebender', sendT: 0, scoreT: 30, retry: 0, best: null, rank: null };
   const base = location.protocol.startsWith('http') ? '' : null;
-  N.setName = n => { n = String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 16); if (!n) return; N.name = n; LS('fe-name', n); if (N.ws && N.ws.readyState === 1) N.hello(); };
-  N.hello = () => N.send({ t: 'hello', name: N.name, look: P.look });
+  const post = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json().catch(() => ({ error: 'Server nicht erreichbar' })));
+  N.auth = (mode, name, pw) => post('/api/' + mode, { name, pw }).then(j => { if (j && j.ok) { N.sid = j.sid; LS('fe-sid', j.sid); N.user = j.name; N.name = j.name; N.connect(); } return j; }).catch(() => ({ error: 'Server nicht erreichbar' }));
+  N.logout = () => { const sid = N.sid; N.sid = ''; N.user = null; LS('fe-sid', ''); if (sid) fetch('/api/logout?sid=' + sid).catch(() => { }); if (N.ws) { N.ws.onclose = null; N.ws.close(); N.ws = null; } N.players.clear(); N.count = 0; };
+  N.hello = () => N.send({ t: 'hello', look: P.look });
   N.send = m => { if (N.ws && N.ws.readyState === 1) N.ws.send(JSON.stringify(m)); };
   N.connect = () => {
-    if (!N.ok) return; const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?token=' + token + '&name=' + encodeURIComponent(N.name);
+    if (!N.ok || !N.sid || (N.ws && N.ws.readyState <= 1)) return; const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?sid=' + N.sid;
     let ws; try { ws = new WebSocket(url); } catch (e) { return; } N.ws = ws;
     ws.onopen = () => { N.retry = 0; if (P.look) N.hello(); };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } N.onMsg(m); };
-    ws.onclose = () => { N.ws = null; N.players.clear(); N.count = 0; N.retry = Math.min(30, N.retry * 2 + 2); setTimeout(N.connect, N.retry * 1000); };
+    ws.onclose = () => { if (N.ws !== ws) return; N.ws = null; N.players.clear(); N.count = 0; N.retry = Math.min(30, N.retry * 2 + 2); setTimeout(N.connect, N.retry * 1000); };
   };
   const upd = (m) => { let r = N.players.get(m.id); if (!r) { r = { id: m.id, name: m.name, x: m.x, y: m.y, a: m.a, ph: 0, kick: 0, flash: 0 }; N.players.set(m.id, r); }
     if (m.name) r.name = m.name; if (m.look) r.look = m.look; if (m.x !== undefined) { r.tx = m.x; r.ty = m.y; r.ta = m.a; r.w = m.w; r.mv = m.mv; r.sp = m.sp; r.sn = m.sn; r.in = m.in; r.car = m.car; r.ca = m.ca; r.hp = m.hp; r.am = m.am; r.seen = performance.now(); if (r.x === undefined) { r.x = m.x; r.y = m.y; r.a = m.a; } } return r; };
@@ -28,7 +29,9 @@ const NET = (() => {
       case 'chat': msg(m.name + ': ' + m.txt); break;
     }
   };
-  N.init = () => { if (base === null) return; fetch('/api/ping').then(r => r.ok ? r.json() : null).then(j => { if (j && j.fe) { N.ok = true; N.connect(); document.body.classList.add('online'); } }).catch(() => { }); };
+  N.init = () => { if (base === null) { N.checked = true; return Promise.resolve(); }
+    return fetch('/api/ping').then(r => r.ok ? r.json() : null).then(j => { if (!(j && j.fe)) return; N.ok = true; document.body.classList.add('online');
+      if (N.sid) return fetch('/api/me?sid=' + N.sid).then(r => r.json()).then(m => { if (m && m.ok) { N.user = m.name; N.name = m.name; N.connect(); } else { N.sid = ''; LS('fe-sid', ''); } }); }).catch(() => { }).finally(() => { N.checked = true; }); };
   N.update = dt => {
     // Interpolation entfernter Spieler + von ihnen gefahrene Autos
     const k = Math.min(1, dt * 10);
@@ -46,9 +49,9 @@ const NET = (() => {
     N.scoreT -= dt; if (N.scoreT <= 0) { N.scoreT = 60; N.submit(false); }
   };
   N.shot = w => N.send({ t: 'shot', w });
-  N.submit = final => { if (!N.ok) return; const body = JSON.stringify({ token, name: N.name, days: G.day, hours: G.time / 60, kills: G.stats.kills, looted: G.stats.looted });
+  N.submit = final => { if (!N.ok || !N.sid) return; const body = JSON.stringify({ sid: N.sid, days: G.day, hours: G.time / 60, kills: G.stats.kills, looted: G.stats.looted, missions: G.stats.missions || 0 });
     fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).then(r => r.json()).then(j => { if (j && j.ok) { N.best = j.best; N.rank = j.rank; if (final) msg(`Rangliste: Platz ${j.rank} (${j.best} Punkte)`, 'good'); } }).catch(() => { }); };
   N.board = () => fetch('/api/leaderboard').then(r => r.json());
-  N.score = () => G.stats.kills * 10 + G.stats.looted * 2 + (G.day - 1) * 100 + Math.floor(G.time / 60) * 4;
+  N.score = () => G.stats.kills * 10 + G.stats.looted * 2 + (G.stats.missions || 0) * 50 + (G.day - 1) * 100 + Math.floor(G.time / 60) * 4;
   return N;
 })();

@@ -189,7 +189,7 @@ function findInteract() {
     const I = G.I;
     const dx = (I.doorX + 0.5) * T, dy = (I.H - 1) * T; if (dist(P.x, P.y, dx, dy) < 40) return { t: 'exit', label: '[E] Gebäude verlassen' };
     let best = null, bd = 48;
-    for (const f of I.furn) { const cx = clamp(P.x, f.x * T, (f.x + f.w) * T), cy = clamp(P.y, f.y * T, (f.y + f.h) * T); const d = dist(P.x, P.y, cx, cy); if (d < bd) { if (f.type === 'trader') { best = { t: 'shop', label: '[E] Mit Kalle handeln' }; bd = d; } else if (f.type === 'cot' && I.safe) { best = { t: 'sleep', label: '[E] Schlafen bis zum Morgen (speichert)' }; bd = d; } else if (f.type === 'stash') { best = { t: 'stash', f, label: '[E] Vorratskiste öffnen' }; bd = d; } else if (f.loot) { best = { t: 'search', f, label: f.searched ? `[E] ${f.n} (durchsucht${f.loot.length ? ', ' + f.loot.length + ' übrig' : ''})` : `[E halten] ${f.n} durchsuchen`, dur: f.searched ? 0 : 1.3 }; bd = d; } } }
+    for (const f of I.furn) { const cx = clamp(P.x, f.x * T, (f.x + f.w) * T), cy = clamp(P.y, f.y * T, (f.y + f.h) * T); const d = dist(P.x, P.y, cx, cy); if (d < bd) { if (f.type === 'trader') { best = { t: 'shop', label: '[E] Mit Kalle handeln' }; bd = d; } else if (f.type === 'terminal') { best = { t: 'terminal', label: '[E] Terminal: Menü, Rangliste & Aufträge' }; bd = d; } else if (f.type === 'cot' && I.safe) { best = { t: 'sleep', label: '[E] Schlafen bis zum Morgen (speichert)' }; bd = d; } else if (f.type === 'stash') { best = { t: 'stash', f, label: '[E] Vorratskiste öffnen' }; bd = d; } else if (f.loot) { best = { t: 'search', f, label: f.searched ? `[E] ${f.n} (durchsucht${f.loot.length ? ', ' + f.loot.length + ' übrig' : ''})` : `[E halten] ${f.n} durchsuchen`, dur: f.searched ? 0 : 1.3 }; bd = d; } } }
     for (const c of (I.corpses || [])) { const d = dist(P.x, P.y, c.x, c.y); if (d < 30 && d < bd) { best = { t: 'corpse', c, label: c.searched ? '[E] Leiche (durchsucht)' : '[E halten] Leiche durchsuchen', dur: c.searched ? 0 : 1.5 }; bd = d; } }
     for (const g of I.items) { const d = dist(P.x, P.y, g.x, g.y); if (d < 30 && d < bd + 10) { best = { t: 'pickup', g, label: (ITEMS[g.item.id].cat === 'weapon' && P.weapon ? '[E] Tauschen: ' + ITEMS[P.weapon.id].n + ' → ' : '[E] Aufheben: ') + ITEMS[g.item.id].n + (g.item.q > 1 ? ' ×' + g.item.q : '') }; bd = d; } }
     return best;
@@ -211,6 +211,7 @@ function interact(it, hold) {
     case 'car': enterCar(it.c); break;
     case 'exitcar': exitCar(); break;
     case 'shop': UI.open('shop'); break;
+    case 'terminal': AUDIO.S.empty(); UI.open('terminal'); break;
     case 'stash': if (!it.f.loot) it.f.loot = []; UI.openLoot(it.f.loot, 'Vorratskiste', true); break;
     case 'sleep': sleep(); break;
   }

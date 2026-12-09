@@ -66,6 +66,7 @@ const R3 = (() => {
 
   // ---------- Texturen ----------
   const rnd = RNG(77);
+  function ctexCanvas(w, h, fn) { const c = makeCanvas(w, h); fn(c.getContext('2d'), w, h); return c; }
   function ctex(w, h, fn, rep = true) { const c = makeCanvas(w, h); const g = c.getContext('2d'); fn(g, w, h); const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; return t; }
   const speck = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { const v = rnd() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${rnd() * a})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } };
   const grime = (g, w, h, n = 16) => { for (let i = 0; i < n; i++) { const x = rnd() * w, y = rnd() * h * 0.6; const gr = g.createLinearGradient(0, y, 0, h); gr.addColorStop(0, 'rgba(45,38,28,0)'); gr.addColorStop(0.3, 'rgba(45,38,28,0.16)'); gr.addColorStop(1, 'rgba(45,38,28,0.05)'); g.fillStyle = gr; g.fillRect(x, y, 2 + rnd() * 7, h - y); } };
@@ -574,8 +575,8 @@ const R3 = (() => {
 
   // ---------- Innenraum ----------
   let curI = null, curFp = null, IG = null, IT = null; const IFX = { hl: [] };
-  const FH = { bed: 18, nightstand: 22, wardrobe: 64, sofa: 24, table: 24, tv: 30, kitchen: 30, stove: 30, sink: 30, fridge: 60, toilet: 14, bathcab: 40, tub: 18, desk: 24, shelf: 56, cooler: 58, register: 30, locker: 60, gunsafe: 60, crate: 26, pew: 16, altar: 30, plant: 34, hbed: 20, medcab: 52, armory: 24, workbench: 30, carlift: 5, counter: 34, oven: 40, trader: 34, cot: 12, stash: 26, pallet: 12 };
-  const FC = { bed: '#5a4a3a', wardrobe: '#6b4a2c', sofa: '#4a3a3a', table: '#6a4a2a', tv: '#1a1a1a', kitchen: '#8a6a4a', stove: '#cfcfcf', sink: '#d8d8d8', fridge: '#e0e0e0', toilet: '#e8e8e8', tub: '#e8e8e8', desk: '#6a5038', shelf: '#7a7a7a', cooler: '#c8d0d8', register: '#555555', locker: '#5a6a7a', gunsafe: '#3a3a3a', crate: '#7a6040', pew: '#5a3a20', altar: '#8a7a6a', plant: '#3a5a2a', hbed: '#c8ccd0', medcab: '#d8d8d8', armory: '#4b5320', workbench: '#6a5a4a', counter: '#8a8a8a', oven: '#6a6a6a', trader: '#5a4a32', cot: '#4b5320', stash: '#6a5a3a', pallet: '#9a7a50' };
+  const FH = { terminal: 26, bed: 18, nightstand: 22, wardrobe: 64, sofa: 24, table: 24, tv: 30, kitchen: 30, stove: 30, sink: 30, fridge: 60, toilet: 14, bathcab: 40, tub: 18, desk: 24, shelf: 56, cooler: 58, register: 30, locker: 60, gunsafe: 60, crate: 26, pew: 16, altar: 30, plant: 34, hbed: 20, medcab: 52, armory: 24, workbench: 30, carlift: 5, counter: 34, oven: 40, trader: 34, cot: 12, stash: 26, pallet: 12 };
+  const FC = { terminal: '#4a3a26', bed: '#5a4a3a', wardrobe: '#6b4a2c', sofa: '#4a3a3a', table: '#6a4a2a', tv: '#1a1a1a', kitchen: '#8a6a4a', stove: '#cfcfcf', sink: '#d8d8d8', fridge: '#e0e0e0', toilet: '#e8e8e8', tub: '#e8e8e8', desk: '#6a5038', shelf: '#7a7a7a', cooler: '#c8d0d8', register: '#555555', locker: '#5a6a7a', gunsafe: '#3a3a3a', crate: '#7a6040', pew: '#5a3a20', altar: '#8a7a6a', plant: '#3a5a2a', hbed: '#c8ccd0', medcab: '#d8d8d8', armory: '#4b5320', workbench: '#6a5a4a', counter: '#8a8a8a', oven: '#6a6a6a', trader: '#5a4a32', cot: '#4b5320', stash: '#6a5a3a', pallet: '#9a7a50' };
   const HLM = new THREE.LineBasicMaterial({ color: '#e8c21a', transparent: true, opacity: 0.6 });
   function buildInterior(I) {
     if (IG) { iscene.remove(IG); disposeGroup(IG); IT && IT.dispose(); }
@@ -600,6 +601,15 @@ const R3 = (() => {
       fs.box((x0 + x1) / 2, (z0 + z1) / 2, 0, x1 - x0, z1 - z0, h, 0, c, { top: false, sides: [shade(c, -0.15), c, shade(c, 0.05), c] });
       if (f.loot && f.type !== 'stash') { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1 - x0 + 2, h + 2, z1 - z0 + 2)), HLM); e.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); IG.add(e); IFX.hl.push([f, e]); } }
     for (const [gb, mat] of [[g, VCM], [top, VCM], [fs, VCM], [ft, new THREE.MeshPhongMaterial(Object.assign({ map: IT }, PH))]]) { const m = gb.mesh(mat); if (m) IG.add(m); }
+    for (const f of I.furn) if (f.type === 'terminal') { // Computer mit leuchtendem Bildschirm
+      const cx = (f.x + f.w / 2) * T, cz = (f.y + f.h / 2) * T, y0 = FH.terminal; const grp = new THREE.Group(); grp.position.set(cx, y0, cz); IG.add(grp);
+      const box = (w, h, d, col, x, y, z) => { const m = new THREE.Mesh(BOX, lam(col)); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; grp.add(m); return m; };
+      box(6, 1.2, 5, '#222', 0, 0.6, -2); box(2, 6, 2, '#222', 0, 3.5, -3); box(24, 15, 2.4, '#1c1c1c', 0, 13, -3.4); box(20, 1, 7, '#2a2a2a', 0, 0.5, 6); box(3, 1.2, 4, '#333', 13, 0.6, 6);
+      if (!MC.termTex) MC.termTex = new THREE.CanvasTexture(ctexCanvas(256, 160, (g2, w, h) => { g2.fillStyle = '#031a08'; g2.fillRect(0, 0, w, h); g2.fillStyle = '#3aff7a'; g2.font = 'bold 22px monospace'; g2.fillText('FALLOUT EMPIRE OS', 12, 32); g2.font = '16px monospace'; ['> RANGLISTE', '> AUFTRÄGE', '> SPEICHERN', '> HAUPTMENÜ', '_'].forEach((t, i) => g2.fillText(t, 16, 62 + i * 22)); for (let y = 0; y < h; y += 3) { g2.fillStyle = 'rgba(0,0,0,0.25)'; g2.fillRect(0, y, w, 1); } }));
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(21.5, 12.5), new THREE.MeshBasicMaterial({ map: MC.termTex })); scr.position.set(0, 13, -2.1); grp.add(scr);
+      const pl = new THREE.PointLight('#3aff7a', 0.6, 140, 2); pl.position.set(0, 14, 10); grp.add(pl);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry((f.w) * T - 2, y0 + 2, f.h * T - 2)), HLM); e.position.set(cx, y0 / 2, cz); IG.add(e); IFX.hl.push([f, e]);
+      }
     // Lichtquellen
     const wl = I.windows.slice().sort((a, b) => hash2(a[0], a[1]) - hash2(b[0], b[1])); iwin.forEach((l, i) => { const w = wl[i]; if (w) { const [x, y] = w; l.position.set((x + 0.5) * T + (x === 0 ? 40 : x === I.W - 1 ? -40 : 0), 50, (y + 0.5) * T + (y === 0 ? 40 : y === I.H - 1 ? -40 : 0)); l.userData.on = 1; } else l.userData.on = 0; });
     ilamp.forEach((l, i) => l.position.set(W * (0.3 + i * 0.4), G.fp ? 80 : 90, H * 0.45));

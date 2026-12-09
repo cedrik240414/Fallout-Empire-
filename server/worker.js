@@ -7,9 +7,12 @@ function serve(path) { if (path === '/' || path === '') path = '/index.html'; co
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 16) || 'Überlebender';
-const okToken = t => typeof t === 'string' && /^[a-f0-9]{32}$/.test(t);
 const num = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo; };
-async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fe:' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+const okName = n => typeof n === 'string' && /^[\p{L}\p{N}_.\-]{3,16}$/u.test(n);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const rnd = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); };
+async function pwHash(pw, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, k, 256)); }
+const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 export default {
   async fetch(req, env) {
@@ -28,17 +31,42 @@ export class Lobby extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS scores (tok TEXT PRIMARY KEY, name TEXT, score INTEGER, days INTEGER, kills INTEGER, looted INTEGER, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS accounts (nlc TEXT PRIMARY KEY, name TEXT, salt TEXT, hash TEXT, created INTEGER, fails INTEGER DEFAULT 0, lock INTEGER DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (sid TEXT PRIMARY KEY, nlc TEXT, ts INTEGER)`);
+    this.sql.exec(`DELETE FROM scores WHERE tok NOT LIKE 'acc:%'`);
   }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/register' || url.pathname === '/api/login') {
+      if (req.method !== 'POST') return json({ error: 'POST erwartet' }, 405);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Ungültige Anfrage' }, 400); }
+      const name = String(b.name || '').trim(), pw = String(b.pw || '');
+      if (!okName(name)) return json({ error: 'Name: 3–16 Zeichen (Buchstaben, Zahlen, _ . -)' }, 400);
+      if (pw.length < 4 || pw.length > 64) return json({ error: 'Passwort: mindestens 4 Zeichen' }, 400);
+      const nlc = name.toLowerCase(); const acc = this.sql.exec(`SELECT * FROM accounts WHERE nlc = ?`, nlc).toArray()[0]; const now = Date.now();
+      if (url.pathname === '/api/register') {
+        if (acc) return json({ error: 'Dieser Name ist schon vergeben' }, 409);
+        const salt = rnd(16); this.sql.exec(`INSERT INTO accounts (nlc, name, salt, hash, created) VALUES (?,?,?,?,?)`, nlc, name, salt, await pwHash(pw, salt), now);
+        const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now); return json({ ok: true, sid, name });
+      }
+      if (!acc) return json({ error: 'Name oder Passwort falsch' }, 401);
+      if (acc.lock > now) return json({ error: 'Zu viele Fehlversuche – bitte in ein paar Minuten nochmal' }, 429);
+      if (!same(await pwHash(pw, acc.salt), acc.hash)) { const f = acc.fails + 1; this.sql.exec(`UPDATE accounts SET fails = ?, lock = ? WHERE nlc = ?`, f >= 5 ? 0 : f, f >= 5 ? now + 10 * 60000 : 0, nlc); return json({ error: 'Name oder Passwort falsch' }, 401); }
+      this.sql.exec(`UPDATE accounts SET fails = 0, lock = 0 WHERE nlc = ?`, nlc);
+      const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now);
+      this.sql.exec(`DELETE FROM sessions WHERE ts < ?`, now - 90 * 86400000);
+      return json({ ok: true, sid, name: acc.name });
+    }
+    if (url.pathname === '/api/me') { const a = this.who(url.searchParams.get('sid')); return a ? json({ ok: true, name: a.name }) : json({ ok: false }, 401); }
+    if (url.pathname === '/api/logout') { const sid = url.searchParams.get('sid'); if (sid) this.sql.exec(`DELETE FROM sessions WHERE sid = ?`, sid); return json({ ok: true }); }
     if (url.pathname === '/api/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket erwartet' }, 426);
-      const token = url.searchParams.get('token'); if (!okToken(token)) return json({ error: 'token' }, 400);
+      const who = this.who(url.searchParams.get('sid')); if (!who) return json({ error: 'nicht angemeldet' }, 401);
       if (this.ctx.getWebSockets().length >= 60) return json({ error: 'voll' }, 503);
       const pair = new WebSocketPair(); const [client, server] = Object.values(pair);
       const id = crypto.randomUUID().slice(0, 8);
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ id, name: cleanName(url.searchParams.get('name')), look: null, st: null });
+      server.serializeAttachment({ id, name: who.name, look: null, st: null });
       const others = this.ctx.getWebSockets().filter(w => w !== server).map(w => w.deserializeAttachment()).filter(a => a && a.st).map(a => ({ id: a.id, name: a.name, look: a.look, ...a.st }));
       server.send(JSON.stringify({ t: 'welcome', id, players: others, count: this.ctx.getWebSockets().length }));
       this.broadcast({ t: 'count', count: this.ctx.getWebSockets().length });
@@ -50,10 +78,10 @@ export class Lobby extends DurableObject {
     }
     if (url.pathname === '/api/score' && req.method === 'POST') {
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
-      if (!okToken(b.token)) return json({ error: 'token' }, 400);
-      const tok = await sha(b.token), name = cleanName(b.name);
+      const who = this.who(b.sid); if (!who) return json({ error: 'nicht angemeldet' }, 401);
+      const tok = 'acc:' + who.nlc, name = who.name;
       const days = Math.floor(num(b.days, 1, 100000)), kills = Math.floor(num(b.kills, 0, 1e6)), looted = Math.floor(num(b.looted, 0, 1e6));
-      const score = kills * 10 + looted * 2 + (days - 1) * 100 + Math.floor(num(b.hours, 0, 24)) * 4;
+      const missions = Math.floor(num(b.missions, 0, 1e5)); const score = kills * 10 + looted * 2 + missions * 50 + (days - 1) * 100 + Math.floor(num(b.hours, 0, 24)) * 4;
       const old = this.sql.exec(`SELECT score, ts FROM scores WHERE tok = ?`, tok).toArray()[0];
       const now = Date.now();
       if (old && now - old.ts < 5000) return json({ ok: false, wait: true });
@@ -65,6 +93,7 @@ export class Lobby extends DurableObject {
     }
     return json({ error: 'nicht gefunden' }, 404);
   }
+  who(sid) { if (typeof sid !== 'string' || !/^[a-f0-9]{48}$/.test(sid)) return null; const r = this.sql.exec(`SELECT a.nlc, a.name FROM sessions s JOIN accounts a ON a.nlc = s.nlc WHERE s.sid = ?`, sid).toArray()[0]; return r || null; }
   broadcast(msg, except) { const s = JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) if (w !== except) { try { w.send(s); } catch (e) { } } }
   async webSocketMessage(ws, data) {
     if (typeof data !== 'string' || data.length > 2000) return;
@@ -74,7 +103,7 @@ export class Lobby extends DurableObject {
       const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0 };
       a.st = st; ws.serializeAttachment(a); this.broadcast({ t: 'st', id: a.id, name: a.name, ...st }, ws);
     } else if (m.t === 'hello') {
-      a.name = cleanName(m.name); a.look = m.look && typeof m.look === 'object' ? Object.fromEntries(Object.entries(m.look).slice(0, 12).map(([k, v]) => [String(k).slice(0, 12), typeof v === 'string' ? v.slice(0, 20) : !!v])) : null;
+      a.look = m.look && typeof m.look === 'object' ? Object.fromEntries(Object.entries(m.look).slice(0, 12).map(([k, v]) => [String(k).slice(0, 12), typeof v === 'string' ? v.slice(0, 20) : !!v])) : null;
       ws.serializeAttachment(a); this.broadcast({ t: 'hello', id: a.id, name: a.name, look: a.look }, ws);
     } else if (m.t === 'shot') {
       this.broadcast({ t: 'shot', id: a.id, w: typeof m.w === 'string' ? m.w.slice(0, 16) : '' }, ws);
