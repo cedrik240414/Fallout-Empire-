@@ -2,7 +2,7 @@
 // Bild 2000x1390 px ≈ 5,8 x 4 km. Weltmaßstab: 1 Bildpixel = GEO.S Weltpixel.
 'use strict';
 const GEO = (() => {
-  const S = 6;
+  const S = 30; const PS = 3.4; // POI-Größenfaktor
   const sc = pts => pts.map(([x, y]) => [x * S, y * S]);
   const W = 2000 * S, H = 1390 * S;
 
@@ -146,7 +146,7 @@ const GEO = (() => {
     { n: 'MediaMarkt', kind: 'electronics', x: 920, y: 520, w: 220, h: 150, color: '#df0000', brand: '#ffffff' },
     { n: 'Sporthalle Ost', kind: 'arena', x: 1560, y: 1100, w: 200, h: 130, color: '#6e7f60' },
   ];
-  POI.forEach(p => { p.x *= S; p.y *= S; });
+  POI.forEach(p => { p.x *= S; p.y *= S; p.w *= PS; p.h *= PS; });
   // Ortslabels für die Karte
   const labels = [
     ['Ratingen', 1250, 735, 28], ['Ratingen West', 760, 640, 16], ['Ratingen Ost', 1500, 1040, 16], ['Tiefenbroich', 1320, 95, 16],

@@ -46,7 +46,7 @@ const ITEMS = {
   medkit: { n: 'Erste-Hilfe-Kasten', cat: 'med', stack: 3, v: 25, hp: 65, bleed: true },
   schmerz: { n: 'Schmerztabletten', cat: 'med', stack: 8, v: 5, hp: 12 },
   jod: { n: 'Jodtabletten', cat: 'med', stack: 8, v: 10, rad: -30 },
-  radaway: { n: 'Rad-Ex Infusion', cat: 'med', stack: 3, v: 30, rad: -75 },
+  radaway: { n: 'Entstrahlungs-Infusion', cat: 'med', stack: 3, v: 30, rad: -75 },
   // Sonstiges / Handelswaren
   kanister: { n: 'Benzinkanister (10 L)', cat: 'fuel', stack: 1, v: 18, fuel: 10 },
   leerkanister: { n: 'Leerer Kanister', cat: 'misc', stack: 1, v: 3 },

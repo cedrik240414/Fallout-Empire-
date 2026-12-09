@@ -1,7 +1,7 @@
 // ===== Benutzeroberfläche, Karte, Touch, Start =====
 'use strict';
 const $ = id => document.getElementById(id);
-let MAPC = null; const MS = 8; // Kartenmaßstab
+let MAPC = null; const MS = 36; // Kartenmaßstab
 function buildMap() {
   MAPC = makeCanvas(Math.ceil(GEO.W / MS), Math.ceil(GEO.H / MS)); const g = MAPC.getContext('2d'); g.scale(1 / MS, 1 / MS);
   g.fillStyle = '#4a5434'; g.fillRect(0, 0, GEO.W, GEO.H);
@@ -9,14 +9,14 @@ function buildMap() {
   GEO.fields.forEach((f, i) => { polyPath(g, sm('f' + i, f)); g.fillStyle = '#8a7a4a'; g.fill(); });
   GEO.parks.forEach((p, i) => { polyPath(g, sm('p' + i, p.p)); g.fillStyle = '#4f6a34'; g.fill(); });
   GEO.forest.forEach((f, i) => { polyPath(g, sm('w' + i, f)); g.fillStyle = '#2f3d1f'; g.fill(); });
-  for (const c of GEO.creeks) { linePath(g, sm('c' + c.n, c.p)); g.strokeStyle = '#3d6a7a'; g.lineWidth = 12; g.stroke(); }
+  for (const c of GEO.creeks) { linePath(g, sm('c' + c.n, c.p)); g.strokeStyle = '#3d6a7a'; g.lineWidth = 32; g.stroke(); }
   GEO.water.forEach((w, i) => { polyPath(g, sm('h' + i, w.p)); g.fillStyle = '#2f5a6a'; g.fill(); });
   g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const r of WORLD.roads) { if (r.t === 3) { linePath(g, r.pts); g.strokeStyle = '#2a2a2a'; g.lineWidth = 14; g.setLineDash([40, 30]); g.stroke(); g.setLineDash([]); continue; } linePath(g, r.pts); g.strokeStyle = r.t === 0 ? '#d9a441' : r.t === 1 ? '#d8d2bc' : '#a8a493'; g.lineWidth = r.t === 0 ? 70 : r.t === 1 ? 46 : 30; g.stroke(); }
+  for (const r of WORLD.roads) { if (r.t === 3) { linePath(g, r.pts); g.strokeStyle = '#2a2a2a'; g.lineWidth = 36; g.setLineDash([100, 80]); g.stroke(); g.setLineDash([]); continue; } linePath(g, r.pts); g.strokeStyle = r.t === 0 ? '#d9a441' : r.t === 1 ? '#d8d2bc' : '#a8a493'; g.lineWidth = r.t === 0 ? 190 : r.t === 1 ? 125 : 85; g.stroke(); }
   for (const b of WORLD.buildings) { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.poi ? (b.color || '#aaa') : b.kind === 'industrial' || b.kind === 'garage' ? '#8a8a84' : '#a0806a'; g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); g.restore(); }
-  g.save(); polyPath(g, GEO.yellow); g.rect(GEO.W, 0, -GEO.W, GEO.H); g.clip('evenodd'); g.fillStyle = 'rgba(120,160,20,0.35)'; g.fillRect(0, 0, GEO.W, GEO.H); g.strokeStyle = 'rgba(160,200,30,0.25)'; g.lineWidth = 30; for (let i = -GEO.H; i < GEO.W; i += 220) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + GEO.H, GEO.H); g.stroke(); } g.restore();
+  g.save(); polyPath(g, GEO.yellow); g.rect(GEO.W, 0, -GEO.W, GEO.H); g.clip('evenodd'); g.fillStyle = 'rgba(120,160,20,0.35)'; g.fillRect(0, 0, GEO.W, GEO.H); g.strokeStyle = 'rgba(160,200,30,0.25)'; g.lineWidth = 80; for (let i = -GEO.H; i < GEO.W; i += 590) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + GEO.H, GEO.H); g.stroke(); } g.restore();
   g.save(); polyPath(g, GEO.red); g.rect(GEO.W, 0, -GEO.W, GEO.H); g.clip('evenodd'); g.fillStyle = 'rgba(10,10,8,0.75)'; g.fillRect(0, 0, GEO.W, GEO.H); g.restore();
-  polyPath(g, GEO.yellow); g.strokeStyle = '#e8c21a'; g.lineWidth = 40; g.stroke(); polyPath(g, GEO.red); g.strokeStyle = '#c0392b'; g.lineWidth = 40; g.stroke();
+  polyPath(g, GEO.yellow); g.strokeStyle = '#e8c21a'; g.lineWidth = 100; g.stroke(); polyPath(g, GEO.red); g.strokeStyle = '#c0392b'; g.lineWidth = 100; g.stroke();
 }
 function drawMapTo(g, W, H, cx, cy, scale, labels) {
   g.save(); g.fillStyle = '#0d0e0a'; g.fillRect(0, 0, W, H);
@@ -65,7 +65,7 @@ const UI = {
     if (d.w) { const w = d.w; if (w.type === 'gun') parts.push(`Schusswaffe · ${ITEMS[w.ammo].n} · Magazin ${it.ammo}/${w.mag} · Schaden ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.auto ? 'Vollautomatisch' : 'Halbautomatisch'} · Lautstärke ${w.noise} m`); else parts.push(`Nahkampf · Schaden ${w.dmg} · leise`); }
     if (d.food) parts.push(`Hunger +${d.food}`); if (d.water) parts.push(`Durst ${d.water > 0 ? '+' : ''}${d.water}`); if (d.hp) parts.push(`Gesundheit +${d.hp}`); if (d.rad) parts.push(`Strahlung ${d.rad > 0 ? '+' : ''}${d.rad}`); if (d.bleed) parts.push('stoppt Blutung'); if (d.stam) parts.push('füllt Ausdauer');
     if (d.slots) parts.push(`+${d.slots} Inventarplätze`); if (d.armor) parts.push(`−${d.armor * 100}% Schaden`); if (d.fuel) parts.push('10 Liter Benzin für ein Auto in der Nähe'); if (d.repair) parts.push(`repariert Autos um ${d.repair}%`); if (d.battery) parts.push('lädt die Taschenlampe');
-    parts.push(`Wert: ${Math.max(1, Math.round(d.v))} Kronkorken`); return parts.join(' · ');
+    parts.push(`Wert: ${Math.max(1, Math.round(d.v))} D-Mark`); return parts.join(' · ');
   },
   openLoot(list, title, deposit) {
     UI.lootList = list; UI.lootDeposit = !!deposit; $('loottitle').textContent = title; $('lootsub').textContent = list.length ? 'Inhalt' : 'Leer'; $('loothelp').textContent = deposit ? 'Links nehmen, rechts einlagern. Die Kiste bleibt sicher im Bunker.' : 'Klicke auf einen Gegenstand, um ihn zu nehmen. Rechts: Klick = fallen lassen.';
@@ -82,10 +82,10 @@ const UI = {
   takeAll() { const list = UI.lootList; if (!list) return; for (let i = 0; i < list.length;) { if (invAdd(list[i])) { if (ITEMS[list[i].id].cat === 'weapon' && !P.weapon) P.weapon = list[i]; list.splice(i, 1); } else i++; } if (list.length) msg('Inventar voll – nicht alles passt rein.', 'warn'); AUDIO.S.pickup(); UI.renderLoot(); },
   SHOP: [['wasser', 6], ['suppe', 7], ['ravioli', 8], ['eintopf', 10], ['schoko', 4], ['cola', 5], ['verband', 8], ['medkit', 30], ['jod', 12], ['radaway', 40], ['batterie', 3], ['kanister', 25], ['klebeband', 6], ['werkzeug', 22], ['9mm', 1, 15], ['12g', 2, 8], ['556', 2, 15], ['357', 2, 6], ['8mm', 3, 5], ['turnbeutel', 15], ['schulrucksack', 45], ['wanderrucksack', 110], ['militaerrucksack', 220], ['messer', 8], ['machete', 30], ['glock', 90], ['shotgun', 180], ['weste', 120]],
   renderShop() {
-    $('shopcaps').innerHTML = `<b style="color:var(--acc);font:700 18px Oswald">${P.caps}</b> Kronkorken`;
+    $('shopcaps').innerHTML = `<b style="color:var(--acc);font:700 18px Oswald">${P.caps}</b> D-Mark`;
     const buy = $('shopbuy'); buy.innerHTML = '';
     for (const [id, price, n] of UI.SHOP) { const cost = n ? price * n : price; const el = document.createElement('div'); el.className = 'li' + (P.caps < cost ? ' no' : ''); const im = new Image(); im.src = ICON.url(id); el.appendChild(im); const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = ITEMS[id].n + (n ? ' ×' + n : ''); el.appendChild(nm); const pr = document.createElement('div'); pr.className = 'pr'; pr.textContent = cost + ' KK'; el.appendChild(pr);
-      el.onclick = () => { if (P.caps < cost) { msg('Nicht genug Kronkorken.', 'warn'); return; } const it = mkItem(id, n || 1); if (ITEMS[id].w && ITEMS[id].w.type === 'gun') it.ammo = 0; if (!invAdd(it)) { msg('Kein Platz im Inventar!', 'warn'); return; } P.caps -= cost; AUDIO.S.buy(); msg('Gekauft: ' + ITEMS[id].n, 'good'); UI.renderShop(); }; buy.appendChild(el); }
+      el.onclick = () => { if (P.caps < cost) { msg('Nicht genug D-Mark.', 'warn'); return; } const it = mkItem(id, n || 1); if (ITEMS[id].w && ITEMS[id].w.type === 'gun') it.ammo = 0; if (!invAdd(it)) { msg('Kein Platz im Inventar!', 'warn'); return; } P.caps -= cost; AUDIO.S.buy(); msg('Gekauft: ' + ITEMS[id].n, 'good'); UI.renderShop(); }; buy.appendChild(el); }
     const sell = $('shopsell'); sell.innerHTML = '';
     const items = P.inv.filter(Boolean); if (!items.length) sell.innerHTML = '<p class="muted">Nichts zu verkaufen.</p>';
     for (const it of items) { const d = ITEMS[it.id]; const per = Math.max(d.v < 1 ? 0.5 : 1, Math.floor(d.v / 2)); const total = Math.max(1, Math.floor(per * it.q)); const el = document.createElement('div'); el.className = 'li'; const im = new Image(); im.src = ICON.url(it.id); el.appendChild(im); const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = d.n + (it.q > 1 ? ' ×' + it.q : '') + (it === P.weapon ? ' (ausgerüstet)' : ''); el.appendChild(nm); const pr = document.createElement('div'); pr.className = 'pr'; pr.textContent = '+' + total + ' KK'; el.appendChild(pr);
@@ -114,7 +114,7 @@ const UI = {
     if (w) { wc.save(); ICON.draw(wc, w.id, 110); wc.restore(); $('wname').textContent = ITEMS[w.id].n; const d = ITEMS[w.id].w; $('wammo').textContent = d.type === 'gun' ? (P.reloadT > 0 ? 'Lädt …' : `${w.ammo} / ${invCount(d.ammo)}`) : ''; }
     else { $('wname').textContent = 'Fäuste'; $('wammo').textContent = ''; }
     // Auto
-    $('carhud').classList.toggle('hidden', !P.car); if (P.car) { $('speed').textContent = Math.round(P.car.spd * 0.18) + ' km/h'; $('carhud').querySelector('.gauge .bar i').style.width = (P.car.fuel / P.car.maxFuel * 100) + '%'; $('fuelnum').textContent = P.car.fuel.toFixed(1) + ' L'; $('carhud').querySelector('.bar.dmg i').style.width = P.car.hp + '%'; }
+    $('carhud').classList.toggle('hidden', !P.car); if (P.car) { $('speed').textContent = Math.round(P.car.spd * 0.116) + ' km/h'; $('carhud').querySelector('.gauge .bar i').style.width = (P.car.fuel / P.car.maxFuel * 100) + '%'; $('fuelnum').textContent = P.car.fuel.toFixed(1) + ' L'; $('carhud').querySelector('.bar.dmg i').style.width = P.car.hp + '%'; }
     // Hotbar
     const hb = $('hotbar'); const sig = P.inv.slice(0, 5).map(i => i ? i.id + i.q + (i.ammo || '') + (i === P.weapon) : '-').join(); if (hb.dataset.sig !== sig) { hb.dataset.sig = sig; hb.innerHTML = ''; P.inv.slice(0, 5).forEach((it, i) => { const el = UI.slotEl(it, it && it === P.weapon ? 'eqd' : ''); const k = document.createElement('span'); k.className = 'k'; k.textContent = i + 1; el.appendChild(k); el.onclick = () => { if (it) useItem(it); }; hb.appendChild(el); }); }
     // Interaktionshinweis
@@ -144,6 +144,7 @@ function setupTouch() {
     const up = e => { if (e.pointerId !== id) return; id = null; knob.style.transform = ''; cb(0, 0, false); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); };
   stick($('stickL'), (x, y) => { TOUCH.lx = x; TOUCH.ly = y; });
   stick($('stickR'), (x, y, a) => { TOUCH.rx = x; TOUCH.ry = y; TOUCH.rActive = a; });
+  { const f = $('btnFire'); const dn = e => { e.preventDefault(); AUDIO.init(); f.setPointerCapture(e.pointerId); TOUCH.fire = true; TOUCH.fireTap = true; f.classList.add('on'); }; const up = () => { TOUCH.fire = false; f.classList.remove('on'); }; f.addEventListener('pointerdown', dn); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up); }
   document.querySelectorAll('#tbtns button').forEach(b => { const k = b.dataset.k;
     b.addEventListener('pointerdown', e => { e.preventDefault(); AUDIO.init(); if (k === 'shift') { TOUCH.sprint = !TOUCH.sprint; b.classList.toggle('on', TOUCH.sprint); return; } KEY[k] = true; keyAction(k, true); b.classList.add('on'); });
     const up = e => { if (k === 'shift') return; KEY[k] = false; keyAction(k, false); b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); });
@@ -154,7 +155,7 @@ if (matchMedia('(pointer: coarse)').matches) setupTouch();
 // ---------- Start ----------
 function boot() {
   const t0 = performance.now();
-  buildTextures(); buildTreeSprites(); genWorld(SEED); buildMap();
+  buildTextures(); genWorld(SEED); buildMap(); R3.init();
   $('loading').textContent = `${WORLD.buildings.length} Gebäude, ${WORLD.cars.length} Autos, ${WORLD.trees.length} Bäume geladen (${((performance.now() - t0) / 1000).toFixed(1)} s).`;
   if (hasSave()) $('btn-cont').classList.remove('hidden');
   requestAnimationFrame(loop);

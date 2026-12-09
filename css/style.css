@@ -8,7 +8,8 @@ LAYOUT: Spiel randlos, HUD in den Ecken, Panels zentriert.
 :root{--bg:#141510;--panel:rgba(24,26,20,.94);--line:#4a4a38;--ink:#e6e2d0;--mute:#9a967f;--acc:#e8c21a;--red:#c0392b;--grn:#8bc34a}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font:15px/1.4 "Roboto Condensed",Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
-canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:crosshair}
+canvas#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:crosshair;background:transparent}
 .hidden{display:none!important}
 #hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #stats{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:5px;background:rgba(10,12,8,.55);padding:9px 11px;border:1px solid rgba(232,194,26,.25);border-radius:6px}
@@ -85,3 +86,5 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor
 #tbtns button.on{background:rgba(232,194,26,.35)}
 body.touch #hint{display:none}body.touch #hotbar{bottom:auto;top:14px}body.touch #weapon{bottom:auto;top:300px}body.touch #msgs{bottom:210px}body.touch #carhud{bottom:auto;top:90px}
 @media(max-width:700px){.two,.inv-layout{grid-template-columns:minmax(0,1fr)}.bar{width:100px}#minimap{width:120px;height:120px}.slot{width:52px;height:52px}#hint{display:none}}
+#btnFire{position:absolute;right:52px;bottom:205px;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(200,40,30,.85),rgba(110,12,8,.85));border:3px solid rgba(232,194,26,.75);color:#fff;font:700 17px Oswald,sans-serif;letter-spacing:1px;pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#btnFire.on{transform:scale(.93);background:radial-gradient(circle at 40% 35%,rgba(255,90,60,.95),rgba(160,20,10,.95))}
