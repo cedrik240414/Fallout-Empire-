@@ -1,0 +1,341 @@
+// ===== Gegenstände, Waffen, Beutetabellen und realistische Icons =====
+'use strict';
+const ITEMS = {
+  // Nahkampf
+  messer: { n: 'Küchenmesser', cat: 'weapon', stack: 1, v: 6, w: { type: 'melee', dmg: 18, rate: 2.6, range: 30, arc: 0.9, noise: 40, knock: 40 } },
+  baseball: { n: 'Baseballschläger', cat: 'weapon', stack: 1, v: 12, w: { type: 'melee', dmg: 30, rate: 1.35, range: 42, arc: 1.3, noise: 60, knock: 110 } },
+  brechstange: { n: 'Brechstange', cat: 'weapon', stack: 1, v: 14, w: { type: 'melee', dmg: 34, rate: 1.15, range: 40, arc: 1.1, noise: 70, knock: 90 } },
+  machete: { n: 'Machete', cat: 'weapon', stack: 1, v: 22, w: { type: 'melee', dmg: 44, rate: 1.5, range: 40, arc: 1.2, noise: 40, knock: 60 } },
+  axt: { n: 'Feuerwehraxt', cat: 'weapon', stack: 1, v: 30, w: { type: 'melee', dmg: 64, rate: 0.85, range: 44, arc: 1.2, noise: 70, knock: 140 } },
+  // Schusswaffen
+  glock: { n: 'Glock 17', cat: 'weapon', stack: 1, v: 60, w: { type: 'gun', ammo: '9mm', mag: 17, dmg: 28, rate: 5, spread: 0.05, noise: 750, reload: 1.4, speed: 1400, range: 650, recoil: 0.04 } },
+  p99: { n: 'Walther P99', cat: 'weapon', stack: 1, v: 65, w: { type: 'gun', ammo: '9mm', mag: 15, dmg: 30, rate: 5, spread: 0.045, noise: 750, reload: 1.4, speed: 1400, range: 650, recoil: 0.04 } },
+  revolver: { n: 'S&W .357 Revolver', cat: 'weapon', stack: 1, v: 80, w: { type: 'gun', ammo: '357', mag: 6, dmg: 62, rate: 2.2, spread: 0.035, noise: 950, reload: 2.4, speed: 1600, range: 750, recoil: 0.12 } },
+  mp5: { n: 'H&K MP5', cat: 'weapon', stack: 1, v: 160, w: { type: 'gun', ammo: '9mm', mag: 30, dmg: 24, rate: 12, auto: true, spread: 0.08, noise: 850, reload: 2.0, speed: 1400, range: 650, recoil: 0.03 } },
+  shotgun: { n: 'Remington 870', cat: 'weapon', stack: 1, v: 140, w: { type: 'gun', ammo: '12g', mag: 6, dmg: 15, pellets: 9, rate: 1.25, spread: 0.2, noise: 1200, reload: 3.2, speed: 1100, range: 380, recoil: 0.18 } },
+  g36: { n: 'H&K G36', cat: 'weapon', stack: 1, v: 260, w: { type: 'gun', ammo: '556', mag: 30, dmg: 38, rate: 10, auto: true, spread: 0.035, noise: 1300, reload: 2.4, speed: 2000, range: 1000, recoil: 0.04 } },
+  ak: { n: 'AK-47', cat: 'weapon', stack: 1, v: 240, w: { type: 'gun', ammo: '762', mag: 30, dmg: 42, rate: 9.5, auto: true, spread: 0.06, noise: 1350, reload: 2.6, speed: 1900, range: 950, recoil: 0.06 } },
+  k98: { n: 'Mauser K98k', cat: 'weapon', stack: 1, v: 180, w: { type: 'gun', ammo: '8mm', mag: 5, dmg: 120, rate: 0.85, spread: 0.01, noise: 1400, reload: 3.5, speed: 2400, range: 1300, recoil: 0.2, pierce: 2 } },
+  // Munition
+  '9mm': { n: '9mm Munition', cat: 'ammo', stack: 90, v: 0.6 },
+  '357': { n: '.357 Magnum', cat: 'ammo', stack: 48, v: 1.2 },
+  '12g': { n: 'Schrotpatronen 12/70', cat: 'ammo', stack: 40, v: 1.4 },
+  '556': { n: '5,56×45 Munition', cat: 'ammo', stack: 90, v: 1.5 },
+  '762': { n: '7,62×39 Munition', cat: 'ammo', stack: 90, v: 1.5 },
+  '8mm': { n: '8×57 IS Patronen', cat: 'ammo', stack: 40, v: 2.2 },
+  // Essen
+  suppe: { n: 'Dosensuppe', cat: 'food', stack: 4, v: 6, food: 30, water: 8 },
+  ravioli: { n: 'Ravioli (Dose)', cat: 'food', stack: 4, v: 7, food: 38 },
+  eintopf: { n: 'Erbseneintopf', cat: 'food', stack: 4, v: 8, food: 45, water: 4 },
+  thunfisch: { n: 'Thunfisch (Dose)', cat: 'food', stack: 5, v: 5, food: 24 },
+  chips: { n: 'Paprika-Chips', cat: 'food', stack: 5, v: 3, food: 15, water: -6 },
+  schoko: { n: 'Schokoriegel', cat: 'food', stack: 8, v: 3, food: 12, stam: 20 },
+  knaecke: { n: 'Knäckebrot', cat: 'food', stack: 5, v: 3, food: 20, water: -5 },
+  apfel: { n: 'Apfel', cat: 'food', stack: 6, v: 2, food: 10, water: 6 },
+  brot: { n: 'Altes Brot', cat: 'food', stack: 3, v: 2, food: 18, water: -4 },
+  hundefutter: { n: 'Hundefutter', cat: 'food', stack: 4, v: 2, food: 22, rad: 3 },
+  // Trinken
+  wasser: { n: 'Wasserflasche', cat: 'drink', stack: 4, v: 5, water: 42 },
+  cola: { n: 'Cola', cat: 'drink', stack: 6, v: 4, water: 25, food: 5 },
+  energy: { n: 'Energy Drink', cat: 'drink', stack: 6, v: 5, water: 20, stam: 60 },
+  bier: { n: 'Altbier', cat: 'drink', stack: 6, v: 4, water: 15 },
+  saft: { n: 'Apfelsaft', cat: 'drink', stack: 4, v: 4, water: 32, food: 5 },
+  dreckwasser: { n: 'Schmutziges Wasser', cat: 'drink', stack: 4, v: 1, water: 30, rad: 10 },
+  // Medizin
+  verband: { n: 'Verband', cat: 'med', stack: 6, v: 6, hp: 20, bleed: true },
+  medkit: { n: 'Erste-Hilfe-Kasten', cat: 'med', stack: 3, v: 25, hp: 65, bleed: true },
+  schmerz: { n: 'Schmerztabletten', cat: 'med', stack: 8, v: 5, hp: 12 },
+  jod: { n: 'Jodtabletten', cat: 'med', stack: 8, v: 10, rad: -30 },
+  radaway: { n: 'Rad-Ex Infusion', cat: 'med', stack: 3, v: 30, rad: -75 },
+  // Sonstiges / Handelswaren
+  kanister: { n: 'Benzinkanister (10 L)', cat: 'fuel', stack: 1, v: 18, fuel: 10 },
+  leerkanister: { n: 'Leerer Kanister', cat: 'misc', stack: 1, v: 3 },
+  zigaretten: { n: 'Zigaretten', cat: 'misc', stack: 10, v: 4 },
+  uhr: { n: 'Armbanduhr', cat: 'misc', stack: 3, v: 15 },
+  schmuck: { n: 'Goldkette', cat: 'misc', stack: 3, v: 30 },
+  handy: { n: 'Altes Handy', cat: 'misc', stack: 3, v: 10 },
+  werkzeug: { n: 'Werkzeugkasten', cat: 'misc', stack: 1, v: 16, repair: 40 },
+  klebeband: { n: 'Panzertape', cat: 'misc', stack: 5, v: 4, repair: 10 },
+  batterie: { n: 'Batterien', cat: 'misc', stack: 10, v: 2, battery: 35 },
+  // Ausrüstung
+  turnbeutel: { n: 'Turnbeutel', cat: 'backpack', stack: 1, v: 12, slots: 4 },
+  schulrucksack: { n: 'Schulrucksack', cat: 'backpack', stack: 1, v: 35, slots: 8 },
+  wanderrucksack: { n: 'Wanderrucksack', cat: 'backpack', stack: 1, v: 80, slots: 14 },
+  militaerrucksack: { n: 'Militärrucksack', cat: 'backpack', stack: 1, v: 150, slots: 20 },
+  weste: { n: 'Polizei-Schutzweste', cat: 'armor', stack: 1, v: 90, armor: 0.35 },
+  bwweste: { n: 'Bundeswehr-Plattenträger', cat: 'armor', stack: 1, v: 160, armor: 0.5 },
+};
+for (const k in ITEMS) ITEMS[k].id = k;
+
+// Beutetabellen: [id, Gewicht, min, max]
+const LOOT = {
+  kitchen: [['suppe', 8], ['ravioli', 7], ['eintopf', 4], ['thunfisch', 6], ['knaecke', 5], ['brot', 4], ['wasser', 6], ['saft', 4], ['cola', 4], ['bier', 3], ['messer', 3], ['hundefutter', 2], ['schoko', 3]],
+  fridge: [['wasser', 6], ['cola', 5], ['bier', 6], ['saft', 4], ['apfel', 4], ['dreckwasser', 2], ['energy', 2]],
+  wardrobe: [['turnbeutel', 3], ['schulrucksack', 2], ['zigaretten', 4], ['uhr', 2], ['schmuck', 1], ['batterie', 3], ['baseball', 2], ['verband', 2]],
+  night: [['schmerz', 5], ['handy', 4], ['uhr', 3], ['schmuck', 2], ['zigaretten', 4], ['batterie', 3], ['glock', 0.6], ['9mm', 1.5, 5, 15], ['schoko', 3]],
+  bath: [['verband', 6], ['schmerz', 6], ['jod', 2], ['medkit', 1]],
+  desk: [['handy', 4], ['batterie', 4], ['zigaretten', 3], ['schoko', 3], ['klebeband', 2], ['uhr', 1]],
+  shelf_food: [['suppe', 8], ['ravioli', 8], ['eintopf', 6], ['thunfisch', 7], ['chips', 8], ['schoko', 7], ['knaecke', 6], ['hundefutter', 3]],
+  shelf_drink: [['wasser', 9], ['cola', 6], ['energy', 4], ['bier', 6], ['saft', 6]],
+  shelf_drug: [['verband', 7], ['schmerz', 6], ['jod', 3], ['medkit', 1.5], ['batterie', 4], ['wasser', 2]],
+  register: [['zigaretten', 5], ['batterie', 3], ['schoko', 3], ['handy', 1]],
+  pharmacy: [['verband', 6], ['medkit', 3], ['schmerz', 6], ['jod', 5], ['radaway', 1.5]],
+  hospital: [['verband', 6], ['medkit', 4], ['schmerz', 4], ['jod', 3], ['radaway', 2], ['wasser', 2]],
+  locker_police: [['glock', 3], ['p99', 3], ['mp5', 1], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
+  gunsafe: [['revolver', 3], ['k98', 2], ['shotgun', 3], ['glock', 2], ['357', 4, 6, 18], ['8mm', 4, 5, 15], ['12g', 4, 6, 14], ['9mm', 4, 10, 30]],
+  military: [['g36', 3], ['ak', 1], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
+  tools: [['brechstange', 4], ['axt', 1.5], ['werkzeug', 3], ['klebeband', 5], ['kanister', 2], ['leerkanister', 3], ['batterie', 3], ['machete', 1.5]],
+  garage: [['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
+  fire: [['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
+  fastfood: [['cola', 6], ['chips', 4], ['wasser', 3], ['brot', 3], ['messer', 1]],
+  bakery: [['brot', 8], ['knaecke', 4], ['wasser', 2], ['saft', 2]],
+  electronics: [['batterie', 8], ['handy', 6], ['uhr', 2]],
+  corpse_civ: [['wasser', 3], ['schoko', 3], ['zigaretten', 3], ['verband', 2], ['handy', 2], ['uhr', 1], ['9mm', 1, 3, 10], ['glock', 0.4], ['messer', 1], ['brot', 2]],
+  corpse_police: [['glock', 4], ['p99', 2], ['9mm', 6, 8, 24], ['verband', 2], ['weste', 0.8]],
+  corpse_soldier: [['g36', 2], ['556', 6, 10, 40], ['medkit', 2], ['eintopf', 3], ['wasser', 2], ['militaerrucksack', 0.6], ['bwweste', 0.5]],
+  corpse_hunter: [['k98', 2], ['8mm', 5, 4, 12], ['shotgun', 1], ['12g', 3, 4, 8], ['wasser', 2], ['messer', 2]],
+  zombie: [['zigaretten', 3], ['handy', 2], ['uhr', 1], ['schmuck', 0.5], ['9mm', 0.6, 2, 8], ['schoko', 1], ['verband', 1], ['batterie', 1]],
+  car: [['wasser', 3], ['cola', 2], ['chips', 2], ['zigaretten', 3], ['verband', 2], ['kanister', 1.2], ['klebeband', 2], ['schulrucksack', 0.5], ['9mm', 0.6, 4, 12], ['handy', 1]],
+  church: [['wasser', 3], ['brot', 3], ['verband', 2], ['schmuck', 1]],
+  school: [['schulrucksack', 4], ['turnbeutel', 3], ['schoko', 4], ['saft', 3], ['verband', 1]],
+  farm: [['apfel', 8], ['brot', 3], ['k98', 0.6], ['8mm', 1, 3, 8], ['shotgun', 0.6], ['12g', 1, 3, 8], ['wasser', 2], ['kanister', 1]],
+};
+function rollLoot(table, rng, n) {
+  const t = LOOT[table]; if (!t) return [];
+  const total = t.reduce((s, e) => s + e[1], 0); const out = [];
+  for (let i = 0; i < n; i++) {
+    let r = rng() * total;
+    for (const e of t) { r -= e[1]; if (r <= 0) { const it = ITEMS[e[0]]; const q = e[2] ? Math.floor(e[2] + rng() * (e[3] - e[2] + 1)) : 1; const ex = out.find(o => o.id === e[0] && it.stack > 1); if (ex) ex.q = Math.min(it.stack, ex.q + q); else out.push(mkItem(e[0], q)); break; } }
+  }
+  return out;
+}
+function mkItem(id, q = 1) { const it = { id, q }; const d = ITEMS[id]; if (d.w && d.w.type === 'gun') it.ammo = Math.floor(Math.random() * d.w.mag * 0.6); if (d.cat === 'fuel') it.fuel = d.fuel; return it; }
+
+// ===================== Icons (realistische Seitenansichten) =====================
+const ICON = (() => {
+  const cache = new Map();
+  function P(c, pts, fill, stroke) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 0.8; c.stroke(); } }
+  function metal(c, y0, y1, base = '#3a3d42') { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, shade(base, 0.45)); g.addColorStop(0.35, base); g.addColorStop(1, shade(base, -0.55)); return g; }
+  function wood(c, y0, y1, base = '#7a4a22') { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, shade(base, 0.3)); g.addColorStop(0.5, base); g.addColorStop(1, shade(base, -0.45)); return g; }
+  function grain(c, x0, y0, x1, y1, n = 7) { c.save(); c.strokeStyle = 'rgba(40,20,5,0.35)'; c.lineWidth = 0.5; for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * (i + 0.5) / n; c.beginPath(); c.moveTo(x0, y); c.bezierCurveTo(x0 + (x1 - x0) * 0.3, y - 1.5, x0 + (x1 - x0) * 0.7, y + 1.5, x1, y); c.stroke(); } c.restore(); }
+  function lines(c, x0, y0, x1, y1, n, col = 'rgba(0,0,0,0.5)') { c.strokeStyle = col; c.lineWidth = 0.6; for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * i / (n - 1); c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke(); } }
+  function hl(c, x0, y, x1) { c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); }
+  function guard(c, x, y, w, h) { c.strokeStyle = '#1b1c1e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - 1, y + h, x + w * 0.5, y + h); c.lineTo(x + w, y + h * 0.4); c.stroke(); c.strokeStyle = '#2a2a2a'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x + w * 0.45, y + 1); c.quadraticCurveTo(x + w * 0.35, y + h * 0.6, x + w * 0.5, y + h * 0.75); c.stroke(); }
+  // Zeichnet jede Waffe in einem Koordinatensystem 120 x 60 (Mündung rechts)
+  const W = {
+    glock(c) {
+      P(c, [[28, 34], [48, 34], [46, 37], [42, 56], [27, 56], [24, 52], [27, 38]], '#1e1f21'); // Griff
+      c.fillStyle = 'rgba(255,255,255,0.06)'; for (let y = 40; y < 54; y += 2) for (let x = 28; x < 42; x += 2) c.fillRect(x + (y % 4 ? 1 : 0), y, 1, 1);
+      P(c, [[26, 30], [86, 30], [86, 35], [50, 35], [46, 37], [26, 36]], '#2a2b2e'); // Rahmen
+      guard(c, 47, 35, 16, 9);
+      P(c, [[22, 20], [88, 20], [90, 22], [90, 30], [22, 30], [21, 22]], metal(c, 20, 30, '#2d3034')); // Schlitten
+      lines(c, 24, 21, 32, 29, 6); hl(c, 24, 21, 88);
+      P(c, [[58, 22], [72, 22], [72, 25], [58, 25]], '#121315'); // Auswurf
+      P(c, [[85, 18], [88, 18], [88, 20], [85, 20]], '#111'); P(c, [[24, 18], [28, 18], [28, 20], [24, 20]], '#111');
+      P(c, [[90, 23], [93, 23], [93, 27], [90, 27]], '#111');
+    },
+    p99(c) {
+      P(c, [[28, 34], [50, 34], [46, 38], [43, 56], [28, 57], [25, 52], [27, 39]], '#1a1a1a');
+      P(c, [[30, 40], [42, 40], [41, 54], [29, 54]], '#2b2b2b');
+      P(c, [[26, 30], [86, 30], [84, 36], [52, 36], [46, 37], [26, 36]], '#202020');
+      guard(c, 48, 36, 15, 9);
+      P(c, [[22, 19], [86, 19], [90, 23], [90, 30], [22, 30], [20, 23]], metal(c, 19, 30, '#33363a'));
+      lines(c, 24, 20, 33, 29, 7); hl(c, 24, 20, 86);
+      P(c, [[56, 21], [71, 21], [71, 24], [56, 24]], '#101010');
+      P(c, [[86, 16], [89, 16], [89, 19], [86, 19]], '#111');
+    },
+    revolver(c) {
+      P(c, [[22, 30], [34, 30], [36, 36], [32, 56], [20, 57], [16, 52], [20, 38]], wood(c, 30, 57, '#6b3a1a')); grain(c, 18, 34, 34, 54, 6);
+      P(c, [[22, 22], [52, 22], [54, 36], [24, 36]], metal(c, 22, 36, '#8a8f96'));
+      c.fillStyle = metal(c, 22, 38, '#9aa0a6'); c.beginPath(); c.roundRect(34, 20, 22, 17, 4); c.fill(); // Trommel
+      c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 0.7; for (let x = 38; x < 56; x += 4.5) { c.beginPath(); c.moveTo(x, 21); c.lineTo(x, 36); c.stroke(); }
+      P(c, [[52, 22], [104, 22], [104, 30], [56, 30]], metal(c, 22, 30, '#9399a0')); // Lauf
+      P(c, [[56, 18], [104, 18], [104, 22], [56, 22]], metal(c, 18, 22, '#7d838a'));
+      hl(c, 56, 19, 103); P(c, [[100, 15], [103, 15], [103, 18], [100, 18]], '#555');
+      P(c, [[18, 18], [24, 16], [26, 22], [21, 23]], '#555'); guard(c, 36, 36, 14, 9);
+    },
+    mp5(c) {
+      P(c, [[4, 22], [8, 18], [24, 22], [24, 34], [8, 36], [4, 32]], '#1b1b1b'); // Schaft
+      P(c, [[24, 18], [96, 18], [96, 30], [24, 30]], metal(c, 18, 30, '#2a2c2f'));
+      hl(c, 26, 19, 94); P(c, [[34, 14], [60, 14], [60, 18], [34, 18]], '#1d1d1d'); // Visierschiene
+      P(c, [[90, 12], [94, 12], [94, 18], [90, 18]], '#222');
+      P(c, [[66, 30], [96, 30], [94, 38], [68, 38]], '#1a1a1a'); // Handschutz
+      lines(c, 70, 31, 92, 37, 6, 'rgba(255,255,255,0.08)');
+      P(c, [[96, 21], [112, 21], [112, 27], [96, 27]], metal(c, 21, 27, '#262626'));
+      P(c, [[30, 30], [46, 30], [44, 36], [42, 52], [30, 52], [28, 46]], '#1c1c1c'); // Griff
+      guard(c, 44, 30, 12, 8);
+      P(c, [[54, 30], [62, 30], [68, 56], [60, 58], [52, 36]], metal(c, 30, 58, '#2e3033')); // gebogenes Magazin
+    },
+    shotgun(c) {
+      P(c, [[2, 26], [8, 20], [30, 22], [36, 28], [34, 34], [10, 40], [2, 38]], wood(c, 20, 40, '#5e3415')); grain(c, 4, 24, 32, 36, 5);
+      P(c, [[34, 22], [56, 22], [56, 32], [36, 34]], metal(c, 22, 34, '#2b2d30'));
+      P(c, [[56, 22], [118, 22], [118, 26], [56, 26]], metal(c, 22, 26, '#3a3d40')); hl(c, 56, 23, 117);
+      P(c, [[56, 27], [104, 27], [104, 31], [56, 31]], metal(c, 27, 31, '#2a2c2e')); // Magazinrohr
+      P(c, [[66, 26], [90, 26], [90, 34], [66, 34]], wood(c, 26, 34, '#5e3415')); // Vorderschaft
+      lines(c, 68, 27, 88, 33, 8, 'rgba(0,0,0,0.35)');
+      guard(c, 40, 32, 12, 8); P(c, [[115, 19], [117, 19], [117, 22], [115, 22]], '#ccc');
+    },
+    g36(c) {
+      P(c, [[2, 18], [30, 20], [30, 32], [2, 36], [2, 30], [10, 28], [10, 24], [2, 24]], '#2c302d'); // Skelettschaft
+      P(c, [[28, 18], [86, 18], [86, 32], [28, 32]], '#3b403c');
+      P(c, [[36, 6], [72, 6], [74, 10], [70, 18], [66, 18], [66, 10], [42, 10], [42, 18], [38, 18]], '#232624'); // Tragegriff
+      P(c, [[44, 7], [52, 7], [52, 10], [44, 10]], '#0d3b55');
+      P(c, [[86, 19], [108, 19], [108, 30], [86, 30]], '#343934'); lines(c, 88, 21, 106, 28, 7, 'rgba(0,0,0,0.5)');
+      P(c, [[108, 22], [118, 22], [118, 26], [108, 26]], '#1a1a1a');
+      P(c, [[38, 32], [50, 32], [47, 50], [37, 50], [35, 44]], '#1e211f'); guard(c, 48, 32, 10, 7);
+      P(c, [[58, 32], [70, 32], [72, 56], [62, 57]], 'rgba(60,70,70,0.85)', '#111'); // transparentes Magazin
+      c.fillStyle = '#b08d3a'; for (let y = 36; y < 54; y += 3) c.fillRect(62 + (y - 36) * 0.15, y, 6, 1.5);
+    },
+    ak(c) {
+      P(c, [[2, 24], [30, 21], [32, 30], [6, 40], [2, 38]], wood(c, 20, 40, '#8a4a1c')); grain(c, 4, 25, 30, 35, 4);
+      P(c, [[30, 19], [74, 19], [74, 31], [30, 31]], metal(c, 19, 31, '#33363a')); hl(c, 31, 20, 73);
+      P(c, [[74, 22], [96, 22], [96, 30], [74, 30]], wood(c, 22, 30, '#8a4a1c'));
+      P(c, [[74, 17], [92, 17], [92, 21], [74, 21]], wood(c, 17, 21, '#7a3f14'));
+      P(c, [[92, 21], [116, 21], [116, 25], [92, 25]], metal(c, 21, 25, '#2a2a2a'));
+      P(c, [[112, 16], [114, 16], [114, 21], [112, 21]], '#222');
+      P(c, [[34, 31], [44, 31], [40, 48], [32, 48]], wood(c, 31, 48, '#6e3612')); guard(c, 43, 31, 10, 7);
+      c.fillStyle = metal(c, 31, 58, '#2b2d30'); c.beginPath(); c.moveTo(52, 31); c.lineTo(62, 31); c.quadraticCurveTo(64, 48, 74, 56); c.lineTo(64, 59); c.quadraticCurveTo(54, 48, 52, 31); c.fill();
+    },
+    k98(c) {
+      c.fillStyle = wood(c, 20, 42, '#7b4b26'); c.beginPath(); c.moveTo(0, 28); c.lineTo(6, 22); c.lineTo(30, 24); c.lineTo(42, 29); c.lineTo(96, 27); c.lineTo(96, 31); c.lineTo(44, 34); c.quadraticCurveTo(34, 36, 26, 40); c.lineTo(4, 42); c.lineTo(0, 40); c.fill();
+      grain(c, 2, 25, 40, 40, 5); grain(c, 44, 28, 96, 33, 2);
+      P(c, [[36, 23], [64, 23], [64, 28], [36, 28]], metal(c, 23, 28, '#3a3c40'));
+      P(c, [[64, 23], [118, 23], [118, 26], [64, 26]], metal(c, 23, 26, '#2e3033')); hl(c, 64, 24, 117);
+      c.strokeStyle = '#555'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(46, 25); c.lineTo(50, 33); c.stroke(); c.fillStyle = '#777'; c.beginPath(); c.arc(50, 34, 2, 0, TAU); c.fill(); // Kammerstängel
+      P(c, [[80, 26], [84, 26], [84, 32], [80, 32]], '#3a3c40'); guard(c, 40, 32, 10, 6);
+      P(c, [[115, 20], [117, 20], [117, 23], [115, 23]], '#333');
+    },
+    messer(c) {
+      P(c, [[14, 27], [46, 25], [48, 27], [48, 33], [46, 35], [14, 33], [10, 30]], '#1a1a1a');
+      c.fillStyle = '#c0c0c0'; for (const x of [22, 32, 42]) { c.beginPath(); c.arc(x, 30, 1.3, 0, TAU); c.fill(); }
+      c.fillStyle = metal(c, 24, 36, '#c9ced4'); c.beginPath(); c.moveTo(48, 25); c.lineTo(104, 26); c.quadraticCurveTo(112, 28, 110, 30); c.quadraticCurveTo(92, 36, 48, 35); c.fill();
+      hl(c, 50, 26, 100);
+    },
+    baseball(c) {
+      const g = c.createLinearGradient(0, 18, 0, 42); g.addColorStop(0, '#e0b783'); g.addColorStop(0.5, '#c18b4f'); g.addColorStop(1, '#7a5228'); c.fillStyle = g;
+      c.beginPath(); c.moveTo(8, 28); c.lineTo(40, 28.5); c.quadraticCurveTo(70, 23, 108, 22); c.quadraticCurveTo(116, 23, 116, 30); c.quadraticCurveTo(116, 37, 108, 38); c.quadraticCurveTo(70, 37, 40, 31.5); c.lineTo(8, 32); c.closePath(); c.fill();
+      c.fillStyle = '#222'; c.fillRect(8, 27.5, 22, 5); c.strokeStyle = '#444'; for (let x = 10; x < 30; x += 3) { c.beginPath(); c.moveTo(x, 27.5); c.lineTo(x + 2, 32.5); c.stroke(); }
+      c.fillStyle = '#c18b4f'; c.beginPath(); c.ellipse(7, 30, 2.5, 4, 0, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(120,0,0,0.6)'; c.beginPath(); c.ellipse(100, 28, 8, 4, 0.2, 0, TAU); c.fill();
+    },
+    brechstange(c) {
+      c.strokeStyle = metal(c, 24, 36, '#5a1e1e'); c.lineWidth = 5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(10, 34); c.quadraticCurveTo(6, 22, 14, 20); c.stroke(); c.beginPath(); c.moveTo(10, 34); c.lineTo(108, 30); c.quadraticCurveTo(114, 29, 116, 24); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(14, 32); c.lineTo(106, 28.5); c.stroke(); c.lineCap = 'butt';
+    },
+    machete(c) {
+      P(c, [[6, 27], [36, 26], [38, 34], [6, 35], [3, 31]], '#2b1a10'); c.fillStyle = '#ccc'; c.beginPath(); c.arc(14, 30.5, 1.2, 0, TAU); c.arc(28, 30.5, 1.2, 0, TAU); c.fill();
+      c.fillStyle = metal(c, 20, 38, '#9ea5ab'); c.beginPath(); c.moveTo(38, 25); c.lineTo(100, 22); c.quadraticCurveTo(116, 22, 116, 28); c.quadraticCurveTo(110, 36, 38, 35); c.closePath(); c.fill();
+      hl(c, 40, 26, 104); c.fillStyle = 'rgba(110,60,20,0.35)'; c.beginPath(); c.ellipse(70, 30, 12, 3, 0, 0, TAU); c.fill();
+    },
+    axt(c) {
+      const g = c.createLinearGradient(0, 26, 0, 36); g.addColorStop(0, '#d9b07a'); g.addColorStop(1, '#8a5f30'); c.fillStyle = g; c.fillRect(6, 27, 92, 6);
+      P(c, [[86, 14], [100, 14], [100, 30], [116, 40], [112, 50], [100, 36], [86, 36]], '#b01e1e');
+      P(c, [[100, 30], [116, 40], [112, 50], [100, 36]], metal(c, 30, 50, '#b8bcc0'));
+      P(c, [[86, 14], [92, 8], [100, 10], [100, 14]], '#9c1a1a'); hl(c, 8, 28, 96);
+    },
+  };
+  function food(c, id) {
+    const can = (label, col, stripe) => {
+      const g = c.createLinearGradient(20, 0, 44, 0); g.addColorStop(0, '#777'); g.addColorStop(0.4, '#ddd'); g.addColorStop(1, '#666');
+      c.fillStyle = g; c.beginPath(); c.roundRect(18, 14, 28, 38, 3); c.fill();
+      const l = c.createLinearGradient(18, 0, 46, 0); l.addColorStop(0, shade(col, -0.4)); l.addColorStop(0.4, col); l.addColorStop(1, shade(col, -0.5)); c.fillStyle = l; c.fillRect(18, 20, 28, 26);
+      if (stripe) { c.fillStyle = stripe; c.fillRect(18, 28, 28, 6); }
+      c.fillStyle = '#fff'; c.font = 'bold 7px sans-serif'; c.textAlign = 'center'; c.fillText(label, 32, 41);
+      c.fillStyle = '#aaa'; c.beginPath(); c.ellipse(32, 14, 14, 3, 0, 0, TAU); c.fill(); c.strokeStyle = '#888'; c.stroke();
+    };
+    const bottle = (col, cap, label, h = 44) => {
+      const g = c.createLinearGradient(22, 0, 42, 0); g.addColorStop(0, shade(col, -0.3)); g.addColorStop(0.35, shade(col, 0.4)); g.addColorStop(1, shade(col, -0.4)); c.fillStyle = g;
+      c.beginPath(); c.moveTo(28, 6); c.lineTo(36, 6); c.lineTo(36, 14); c.quadraticCurveTo(43, 16, 43, 24); c.lineTo(43, 6 + h); c.quadraticCurveTo(32, 8 + h, 21, 6 + h); c.lineTo(21, 24); c.quadraticCurveTo(21, 16, 28, 14); c.fill();
+      c.fillStyle = cap; c.fillRect(27, 3, 10, 5); if (label) { c.fillStyle = label; c.fillRect(21, 26, 22, 14); }
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(24, 18, 2, 30);
+    };
+    const pack = (col, txt, col2) => { const g = c.createLinearGradient(0, 10, 0, 54); g.addColorStop(0, shade(col, 0.2)); g.addColorStop(1, shade(col, -0.35)); c.fillStyle = g; c.beginPath(); c.moveTo(14, 12); c.lineTo(50, 10); c.lineTo(52, 54); c.lineTo(12, 54); c.fill(); c.fillStyle = col2 || '#fff'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.fillText(txt, 32, 36); };
+    switch (id) {
+      case 'suppe': can('SUPPE', '#c0392b', '#f1c40f'); break;
+      case 'ravioli': can('RAVIOLI', '#d35400', '#27ae60'); break;
+      case 'eintopf': can('ERBSEN', '#2e7d32', '#ffe082'); break;
+      case 'thunfisch': c.save(); c.translate(0, 14); c.scale(1, 0.6); can('THUN', '#1565c0', '#fff'); c.restore(); break;
+      case 'hundefutter': can('WAU', '#6d4c41', '#ffca28'); break;
+      case 'chips': pack('#e53935', 'CHIPS', '#ffeb3b'); break;
+      case 'knaecke': pack('#d7a86e', 'KNÄCKE', '#5d4037'); break;
+      case 'schoko': c.fillStyle = '#5d2e0c'; c.beginPath(); c.roundRect(8, 24, 48, 16, 3); c.fill(); c.fillStyle = '#7b1fa2'; c.fillRect(20, 24, 26, 16); c.fillStyle = '#fff'; c.font = 'bold 7px sans-serif'; c.textAlign = 'center'; c.fillText('SCHOKO', 33, 35); break;
+      case 'apfel': { const g = c.createRadialGradient(26, 28, 3, 32, 34, 18); g.addColorStop(0, '#ff8a80'); g.addColorStop(1, '#a31515'); c.fillStyle = g; c.beginPath(); c.arc(32, 35, 16, 0, TAU); c.fill(); c.strokeStyle = '#4e342e'; c.lineWidth = 2; c.beginPath(); c.moveTo(32, 20); c.lineTo(34, 13); c.stroke(); c.fillStyle = '#558b2f'; c.beginPath(); c.ellipse(39, 15, 6, 3, -0.4, 0, TAU); c.fill(); break; }
+      case 'brot': { const g = c.createLinearGradient(0, 20, 0, 48); g.addColorStop(0, '#d9a066'); g.addColorStop(1, '#7a4a1e'); c.fillStyle = g; c.beginPath(); c.ellipse(32, 36, 24, 13, 0, 0, TAU); c.fill(); c.strokeStyle = '#5d3a17'; for (const x of [22, 32, 42]) { c.beginPath(); c.moveTo(x - 3, 28); c.lineTo(x + 3, 42); c.stroke(); } c.fillStyle = 'rgba(80,120,60,0.6)'; c.beginPath(); c.arc(40, 40, 4, 0, TAU); c.fill(); break; }
+      case 'wasser': bottle('#7ec8e3', '#1565c0', 'rgba(21,101,192,0.7)'); break;
+      case 'dreckwasser': bottle('#8d8d5a', '#555', 'rgba(80,80,40,0.6)'); break;
+      case 'cola': { const g = c.createLinearGradient(20, 0, 44, 0); g.addColorStop(0, '#7f0000'); g.addColorStop(0.4, '#e53935'); g.addColorStop(1, '#6d0000'); c.fillStyle = g; c.beginPath(); c.roundRect(20, 12, 24, 42, 4); c.fill(); c.fillStyle = '#fff'; c.font = 'italic bold 8px serif'; c.textAlign = 'center'; c.fillText('Cola', 32, 36); c.fillStyle = '#bbb'; c.fillRect(22, 11, 20, 3); break; }
+      case 'energy': { const g = c.createLinearGradient(22, 0, 42, 0); g.addColorStop(0, '#1b5e20'); g.addColorStop(0.4, '#76ff03'); g.addColorStop(1, '#1b5e20'); c.fillStyle = g; c.beginPath(); c.roundRect(22, 8, 20, 48, 3); c.fill(); c.fillStyle = '#111'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('⚡', 32, 36); c.fillStyle = '#bbb'; c.fillRect(23, 7, 18, 3); break; }
+      case 'bier': bottle('#5d3a0f', '#c9a227', '#f5f5dc'); c.fillStyle = '#5d3a0f'; c.font = 'bold 6px serif'; c.textAlign = 'center'; c.fillText('ALT', 32, 36); break;
+      case 'saft': pack('#fbc02d', 'SAFT', '#2e7d32'); break;
+    }
+  }
+  function other(c, id) {
+    const box = (col, txt, tcol = '#fff') => { const g = c.createLinearGradient(0, 14, 0, 52); g.addColorStop(0, shade(col, 0.25)); g.addColorStop(1, shade(col, -0.4)); c.fillStyle = g; c.beginPath(); c.roundRect(10, 16, 44, 34, 4); c.fill(); c.fillStyle = tcol; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText(txt, 32, 38); };
+    const bag = (col, big, straps) => {
+      const g = c.createLinearGradient(14, 0, 50, 0); g.addColorStop(0, shade(col, -0.4)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.5));
+      c.fillStyle = g; c.beginPath(); c.roundRect(14 - big, 12 - big, 36 + big * 2, 44 + big, 10); c.fill();
+      c.fillStyle = shade(col, -0.25); c.beginPath(); c.roundRect(18 - big / 2, 30, 28 + big, 20, 5); c.fill();
+      c.strokeStyle = shade(col, -0.6); c.lineWidth = 2; c.beginPath(); c.arc(32, 12 - big, 6, Math.PI, 0); c.stroke();
+      if (straps) { c.fillStyle = '#222'; c.fillRect(20, 20, 4, 30); c.fillRect(40, 20, 4, 30); }
+      c.fillStyle = '#999'; c.fillRect(24, 32, 16, 2);
+    };
+    switch (id) {
+      case '9mm': case '357': case '556': case '762': case '8mm': case '12g': {
+        const shot = id === '12g'; const long = id === '556' || id === '762' || id === '8mm';
+        for (let i = 0; i < 4; i++) {
+          const x = 14 + i * 10, top = long ? 8 : shot ? 14 : 22;
+          if (shot) { c.fillStyle = '#b71c1c'; c.fillRect(x, top, 8, 32); c.fillStyle = '#c9a227'; c.fillRect(x, top + 32, 8, 8); }
+          else { const g = c.createLinearGradient(x, 0, x + 8, 0); g.addColorStop(0, '#8a6d1a'); g.addColorStop(0.5, '#f0d060'); g.addColorStop(1, '#7a5d10'); c.fillStyle = g; c.fillRect(x, top + 10, 8, 46 - top - 4); c.fillStyle = id === '357' ? '#9e9e9e' : '#b8733a'; c.beginPath(); c.moveTo(x, top + 10); c.quadraticCurveTo(x + 4, top - (long ? 6 : 2), x + 8, top + 10); c.fill(); }
+        }
+        c.fillStyle = '#fff'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.fillText({ '9mm': '9mm', '357': '.357', '556': '5.56', '762': '7.62', '8mm': '8x57', '12g': '12/70' }[id], 32, 61); break;
+      }
+      case 'verband': c.fillStyle = '#f5f5f0'; c.beginPath(); c.arc(32, 32, 18, 0, TAU); c.fill(); c.fillStyle = '#ddd'; c.beginPath(); c.arc(32, 32, 7, 0, TAU); c.fill(); c.strokeStyle = '#ccc'; c.beginPath(); c.arc(32, 32, 13, 0, TAU); c.stroke(); c.fillStyle = '#f5f5f0'; c.fillRect(32, 46, 22, 6); break;
+      case 'medkit': box('#c62828', ''); c.fillStyle = '#fff'; c.fillRect(28, 22, 8, 22); c.fillRect(21, 29, 22, 8); c.fillStyle = '#333'; c.fillRect(26, 12, 12, 5); break;
+      case 'schmerz': box('#eceff1', 'IBU', '#1565c0'); break;
+      case 'jod': box('#fff176', 'JOD', '#333'); break;
+      case 'radaway': c.fillStyle = 'rgba(255,152,0,0.85)'; c.beginPath(); c.roundRect(18, 8, 28, 40, 6); c.fill(); c.fillStyle = '#333'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.fillText('☢', 32, 32); c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.moveTo(32, 48); c.lineTo(32, 60); c.stroke(); break;
+      case 'kanister': case 'leerkanister': { const col = id === 'kanister' ? '#c62828' : '#6d6d6d'; const g = c.createLinearGradient(10, 0, 54, 0); g.addColorStop(0, shade(col, -0.4)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.5)); c.fillStyle = g; c.beginPath(); c.moveTo(12, 18); c.lineTo(42, 14); c.lineTo(52, 22); c.lineTo(52, 56); c.lineTo(12, 56); c.fill(); c.fillStyle = shade(col, -0.3); c.fillRect(18, 8, 18, 6); c.fillStyle = '#222'; c.fillRect(44, 8, 6, 8); c.strokeStyle = shade(col, -0.5); c.lineWidth = 1.5; c.beginPath(); c.moveTo(14, 22); c.lineTo(50, 54); c.moveTo(50, 24); c.lineTo(14, 54); c.stroke(); break; }
+      case 'zigaretten': box('#eeeeee', 'MARL', '#b71c1c'); c.fillStyle = '#b71c1c'; c.beginPath(); c.moveTo(10, 16); c.lineTo(54, 16); c.lineTo(54, 26); c.lineTo(32, 30); c.lineTo(10, 26); c.fill(); break;
+      case 'uhr': c.fillStyle = '#5d4037'; c.fillRect(27, 6, 10, 52); { const g = c.createRadialGradient(30, 30, 2, 32, 32, 13); g.addColorStop(0, '#fff8e1'); g.addColorStop(1, '#bfa36a'); c.fillStyle = '#c9a227'; c.beginPath(); c.arc(32, 32, 13, 0, TAU); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(32, 32, 10, 0, TAU); c.fill(); } c.strokeStyle = '#222'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(32, 32); c.lineTo(32, 25); c.moveTo(32, 32); c.lineTo(37, 34); c.stroke(); break;
+      case 'schmuck': c.strokeStyle = '#d4af37'; c.lineWidth = 2.5; c.setLineDash([3, 1.5]); c.beginPath(); c.ellipse(32, 26, 18, 14, 0, 0.2, Math.PI - 0.2); c.stroke(); c.setLineDash([]); c.fillStyle = '#d4af37'; c.beginPath(); c.arc(32, 44, 5, 0, TAU); c.fill(); c.fillStyle = '#e53935'; c.beginPath(); c.arc(32, 44, 2.5, 0, TAU); c.fill(); break;
+      case 'handy': c.fillStyle = '#212121'; c.beginPath(); c.roundRect(20, 8, 24, 48, 4); c.fill(); { const g = c.createLinearGradient(22, 12, 42, 50); g.addColorStop(0, '#37474f'); g.addColorStop(1, '#0d1418'); c.fillStyle = g; c.fillRect(22, 13, 20, 36); } c.strokeStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.moveTo(24, 40); c.lineTo(38, 16); c.stroke(); break;
+      case 'werkzeug': { const g = c.createLinearGradient(0, 22, 0, 52); g.addColorStop(0, '#e53935'); g.addColorStop(1, '#7f0000'); c.fillStyle = g; c.fillRect(8, 24, 48, 28); c.fillStyle = '#8e0000'; c.fillRect(8, 24, 48, 6); c.strokeStyle = '#333'; c.lineWidth = 3; c.beginPath(); c.moveTo(22, 24); c.lineTo(22, 16); c.lineTo(42, 16); c.lineTo(42, 24); c.stroke(); c.fillStyle = '#ccc'; c.fillRect(30, 30, 4, 4); break; }
+      case 'klebeband': c.fillStyle = '#9e9e9e'; c.beginPath(); c.arc(32, 32, 20, 0, TAU); c.fill(); c.fillStyle = '#c8a96e'; c.beginPath(); c.arc(32, 32, 10, 0, TAU); c.fill(); c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(32, 32, 7, 0, TAU); c.fill(); c.fillStyle = '#9e9e9e'; c.fillRect(32, 48, 20, 5); break;
+      case 'batterie': for (let i = 0; i < 3; i++) { const x = 14 + i * 13; const g = c.createLinearGradient(x, 0, x + 10, 0); g.addColorStop(0, '#222'); g.addColorStop(0.5, '#555'); g.addColorStop(1, '#111'); c.fillStyle = g; c.fillRect(x, 16, 10, 36); c.fillStyle = '#c9a227'; c.fillRect(x, 16, 10, 10); c.fillStyle = '#bbb'; c.fillRect(x + 3, 13, 4, 3); } break;
+      case 'turnbeutel': c.fillStyle = '#1565c0'; c.beginPath(); c.moveTo(14, 14); c.lineTo(50, 14); c.lineTo(52, 56); c.lineTo(12, 56); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(14, 14); c.lineTo(32, 6); c.lineTo(50, 14); c.stroke(); break;
+      case 'schulrucksack': bag('#7b1fa2', 0, false); break;
+      case 'wanderrucksack': bag('#2e7d32', 3, true); break;
+      case 'militaerrucksack': bag('#556b2f', 6, true); c.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 12; i++) c.fillRect(10 + (i * 7) % 44, 10 + (i * 13) % 44, 6, 4); break;
+      case 'weste': case 'bwweste': { const col = id === 'weste' ? '#263238' : '#5b6236'; const g = c.createLinearGradient(10, 0, 54, 0); g.addColorStop(0, shade(col, -0.4)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.4)); c.fillStyle = g; c.beginPath(); c.moveTo(14, 8); c.lineTo(24, 8); c.quadraticCurveTo(32, 16, 40, 8); c.lineTo(50, 8); c.lineTo(54, 56); c.lineTo(10, 56); c.fill(); c.fillStyle = shade(col, -0.25); for (let i = 0; i < 3; i++) c.fillRect(16 + i * 11, 36, 9, 14); if (id === 'weste') { c.fillStyle = '#fff'; c.font = 'bold 7px sans-serif'; c.textAlign = 'center'; c.fillText('POLIZEI', 32, 30); } break; }
+    }
+  }
+  const BB = { glock: [18, 14, 96, 58], p99: [18, 14, 94, 58], revolver: [14, 13, 106, 58], messer: [8, 22, 112, 38], baseball: [4, 20, 118, 40], brechstange: [4, 16, 118, 38], machete: [2, 20, 118, 38], axt: [4, 6, 118, 52], mp5: [2, 10, 114, 60], shotgun: [0, 16, 120, 42], g36: [0, 4, 120, 58], ak: [0, 14, 118, 60], k98: [0, 14, 120, 44] };
+  function draw(c, id, s) {
+    const d = ITEMS[id]; c.save();
+    if (d.cat === 'weapon') { const bb = BB[id] || [0, 0, 120, 60]; const bw = bb[2] - bb[0], bh = bb[3] - bb[1]; const k = Math.min(s * 0.94 / bw, s * 0.94 / bh); c.translate(s / 2, s / 2); c.scale(k, k); c.translate(-(bb[0] + bw / 2), -(bb[1] + bh / 2)); W[id](c); }
+    else { c.scale(s / 64, s / 64); if (d.cat === 'food' || d.cat === 'drink') food(c, id); else other(c, id); }
+    c.restore();
+  }
+  function get(id, s = 64) {
+    const k = id + '@' + s; if (cache.has(k)) return cache.get(k);
+    const cv = makeCanvas(s, s); const c = cv.getContext('2d'); draw(c, id, s); cache.set(k, cv); return cv;
+  }
+  function url(id) { const k = id + '#url'; if (!cache.has(k)) cache.set(k, get(id, 96).toDataURL()); return cache.get(k); }
+  // Draufsicht-Zeichnung der gehaltenen Waffe (x nach vorne)
+  function held(c, id) {
+    const d = ITEMS[id]; if (!d || !d.w) return;
+    const len = { glock: 14, p99: 14, revolver: 16, mp5: 22, shotgun: 30, g36: 30, ak: 30, k98: 36, messer: 12, baseball: 24, brechstange: 24, machete: 22, axt: 24 }[id] || 16;
+    if (d.w.type === 'gun') {
+      c.fillStyle = '#1d1e20'; c.fillRect(4, -2, len, 4);
+      c.fillStyle = id === 'k98' || id === 'shotgun' || id === 'ak' ? '#6b4020' : '#2a2c2f'; c.fillRect(0, -2.5, len * 0.45, 5);
+      c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(4, -1.5, len, 1);
+    } else {
+      const col = { messer: '#cfd4d8', baseball: '#c9955c', brechstange: '#6b2020', machete: '#a8afb5', axt: '#8a5f30' }[id];
+      c.fillStyle = col; c.fillRect(2, -1.5, len, 3);
+      if (id === 'axt') { c.fillStyle = '#b01e1e'; c.fillRect(len - 4, -6, 6, 12); c.fillStyle = '#ccc'; c.fillRect(len - 2, 2, 4, 5); }
+      if (id === 'messer' || id === 'machete') { c.fillStyle = '#222'; c.fillRect(0, -2, 6, 4); }
+    }
+  }
+  return { get, url, held, draw };
+})();
