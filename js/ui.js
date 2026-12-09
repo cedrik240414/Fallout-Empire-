@@ -39,21 +39,33 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); },
   renderTerminal() {
-    $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' offen · ' + (G.stats.missions || 0) + ' erledigt';
+    $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
     if (!NET.ok) { tb.innerHTML = '<tr><td>Rangliste nur auf der Website (online).</td></tr>'; return; }
     tb.innerHTML = '<tr><td>Lade …</td></tr>'; NET.submit(false);
     NET.board().then(j => { tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.slice(0, 10).map((r, i) => `<tr class="${r.name === NET.user ? 'me' : ''}"><td>${i + 1}</td><td>${escH(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5">Noch keine Einträge.</td></tr>'); }).catch(() => { tb.innerHTML = '<tr><td>Keine Verbindung.</td></tr>'; });
   },
+  renderTalk() {
+    MIS.ensure(); const got = MIS.turnIn(); const L = G.missions, O = MIS.offers(), full = L.length >= MIS.MAX;
+    $('talkinfo').textContent = L.length + '/' + MIS.MAX + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
+    $('talktext').textContent = got.length ? `„Danke für die Lieferung! Hier ist deine Bezahlung. Ich hab noch mehr Arbeit, wenn du willst.“` : !G.talkedJana ? `„Hey, du bist neu hier, oder? Ich bin Jana. Ich höre den Funk ab und weiß, wo draußen Arbeit wartet. Erledige Aufträge für mich und ich bezahle dich gut.“` : full ? `„Du hast schon genug zu tun. Komm wieder, wenn du einen Auftrag erledigt hast.“` : `„Schön, dich zu sehen. Was darf’s sein?“`;
+    G.talkedJana = true; const box = $('talklist'); box.innerHTML = '';
+    const head = t => { const h = document.createElement('div'); h.className = 'talkh'; h.textContent = t; box.appendChild(h); };
+    const card = (m, btn) => { const el = document.createElement('div'); el.className = 'mis'; const rw = m.reward.caps + ' D-Mark' + (m.reward.item && ITEMS[m.reward.item] ? ' + ' + ITEMS[m.reward.item].n : '');
+      el.innerHTML = '<div><b></b><p></p><small></small></div><div class="mbtn"></div>'; el.querySelector('b').textContent = m.title; el.querySelector('p').textContent = m.desc; el.querySelector('small').textContent = 'Belohnung: ' + rw; if (btn) el.querySelector('.mbtn').appendChild(btn); box.appendChild(el); };
+    if (L.length) { head('Deine Aufträge'); L.forEach(m => card(m, null)); }
+    head('Angebote'); O.forEach((m, i) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = full ? 'Voll (max. ' + MIS.MAX + ')' : 'Annehmen'; b.disabled = full; b.onclick = () => { MIS.accept(i); UI.renderTalk(); }; card(m, b); });
+  },
   renderMissions() {
     MIS.ensure(); const box = $('mislist'); box.innerHTML = ''; $('misdone').textContent = (G.stats.missions || 0) + ' erledigt';
+    if (!G.missions.length) box.innerHTML = '<div class="mis"><div><b>Keine aktiven Aufträge</b><p>Sprich mit Jana am Funkgerät im Bunker, um Aufträge anzunehmen.</p></div></div>';
     G.missions.forEach((m, i) => { const el = document.createElement('div'); el.className = 'mis' + (i === G.mTrack ? ' tr' : ''); const rw = m.reward.caps + ' D-Mark' + (m.reward.item && ITEMS[m.reward.item] ? ' + ' + ITEMS[m.reward.item].n : '');
       el.innerHTML = `<div><b></b><p></p><small></small></div><div class="mbtn"></div>`; el.querySelector('b').textContent = m.title; el.querySelector('p').textContent = m.desc; el.querySelector('small').textContent = 'Belohnung: ' + rw + ' · ' + MIS.status(m).split(' · ').slice(1).join(' · ');
       const bt = (t, f) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = f; el.querySelector('.mbtn').appendChild(b); };
       if (i !== G.mTrack) bt('Verfolgen', () => { G.mTrack = i; UI.renderMissions(); }); else { const s = document.createElement('span'); s.className = 'muted'; s.textContent = '◆ wird verfolgt'; el.querySelector('.mbtn').appendChild(s); }
-      bt('Ablehnen', () => { MIS.drop(i); UI.renderMissions(); }); box.appendChild(el); });
+      bt('Abbrechen', () => { MIS.drop(i); UI.renderMissions(); }); box.appendChild(el); });
   },
   renderRank() {
     const tb = $('ranktable'); if (NET.ok && NET.user) NET.submit(false); if (!NET.ok) { tb.innerHTML = '<tr><td>Die Rangliste gibt es nur auf der Website (Online-Modus).</td></tr>'; $('rankinfo').textContent = ''; return; }

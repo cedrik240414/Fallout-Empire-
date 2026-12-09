@@ -575,8 +575,8 @@ const R3 = (() => {
 
   // ---------- Innenraum ----------
   let curI = null, curFp = null, IG = null, IT = null; const IFX = { hl: [] };
-  const FH = { terminal: 26, bed: 18, nightstand: 22, wardrobe: 64, sofa: 24, table: 24, tv: 30, kitchen: 30, stove: 30, sink: 30, fridge: 60, toilet: 14, bathcab: 40, tub: 18, desk: 24, shelf: 56, cooler: 58, register: 30, locker: 60, gunsafe: 60, crate: 26, pew: 16, altar: 30, plant: 34, hbed: 20, medcab: 52, armory: 24, workbench: 30, carlift: 5, counter: 34, oven: 40, trader: 34, cot: 12, stash: 26, pallet: 12 };
-  const FC = { terminal: '#4a3a26', bed: '#5a4a3a', wardrobe: '#6b4a2c', sofa: '#4a3a3a', table: '#6a4a2a', tv: '#1a1a1a', kitchen: '#8a6a4a', stove: '#cfcfcf', sink: '#d8d8d8', fridge: '#e0e0e0', toilet: '#e8e8e8', tub: '#e8e8e8', desk: '#6a5038', shelf: '#7a7a7a', cooler: '#c8d0d8', register: '#555555', locker: '#5a6a7a', gunsafe: '#3a3a3a', crate: '#7a6040', pew: '#5a3a20', altar: '#8a7a6a', plant: '#3a5a2a', hbed: '#c8ccd0', medcab: '#d8d8d8', armory: '#4b5320', workbench: '#6a5a4a', counter: '#8a8a8a', oven: '#6a6a6a', trader: '#5a4a32', cot: '#4b5320', stash: '#6a5a3a', pallet: '#9a7a50' };
+  const FH = { radio: 28, terminal: 26, bed: 18, nightstand: 22, wardrobe: 64, sofa: 24, table: 24, tv: 30, kitchen: 30, stove: 30, sink: 30, fridge: 60, toilet: 14, bathcab: 40, tub: 18, desk: 24, shelf: 56, cooler: 58, register: 30, locker: 60, gunsafe: 60, crate: 26, pew: 16, altar: 30, plant: 34, hbed: 20, medcab: 52, armory: 24, workbench: 30, carlift: 5, counter: 34, oven: 40, trader: 34, cot: 12, stash: 26, pallet: 12 };
+  const FC = { radio: '#3e4424', terminal: '#4a3a26', bed: '#5a4a3a', wardrobe: '#6b4a2c', sofa: '#4a3a3a', table: '#6a4a2a', tv: '#1a1a1a', kitchen: '#8a6a4a', stove: '#cfcfcf', sink: '#d8d8d8', fridge: '#e0e0e0', toilet: '#e8e8e8', tub: '#e8e8e8', desk: '#6a5038', shelf: '#7a7a7a', cooler: '#c8d0d8', register: '#555555', locker: '#5a6a7a', gunsafe: '#3a3a3a', crate: '#7a6040', pew: '#5a3a20', altar: '#8a7a6a', plant: '#3a5a2a', hbed: '#c8ccd0', medcab: '#d8d8d8', armory: '#4b5320', workbench: '#6a5a4a', counter: '#8a8a8a', oven: '#6a6a6a', trader: '#5a4a32', cot: '#4b5320', stash: '#6a5a3a', pallet: '#9a7a50' };
   const HLM = new THREE.LineBasicMaterial({ color: '#e8c21a', transparent: true, opacity: 0.6 });
   function buildInterior(I) {
     if (IG) { iscene.remove(IG); disposeGroup(IG); IT && IT.dispose(); }
@@ -601,6 +601,11 @@ const R3 = (() => {
       fs.box((x0 + x1) / 2, (z0 + z1) / 2, 0, x1 - x0, z1 - z0, h, 0, c, { top: false, sides: [shade(c, -0.15), c, shade(c, 0.05), c] });
       if (f.loot && f.type !== 'stash') { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(x1 - x0 + 2, h + 2, z1 - z0 + 2)), HLM); e.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); IG.add(e); IFX.hl.push([f, e]); } }
     for (const [gb, mat] of [[g, VCM], [top, VCM], [fs, VCM], [ft, new THREE.MeshPhongMaterial(Object.assign({ map: IT }, PH))]]) { const m = gb.mesh(mat); if (m) IG.add(m); }
+    for (const f of I.furn) if (f.type === 'radio') { // Funkgerät mit Antenne und Lämpchen
+      const grp = new THREE.Group(); grp.position.set((f.x + f.w / 2) * T, FH.radio, (f.y + f.h / 2) * T); IG.add(grp);
+      const bx = (w, h, d, col, x, y, z) => { const m = new THREE.Mesh(BOX, lam(col)); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; grp.add(m); return m; };
+      bx(20, 10, 9, '#3a3f2a', -18, 5, 0); bx(16, 4, 0.6, '#1a1a1a', -18, 7, 4.6); bx(0.8, 34, 0.8, '#222', -26, 17, -2); bx(7, 2, 5, '#2a2a2a', 14, 1, 3); bx(3, 3, 3, '#e8c21a', -24, 3, 4.8);
+      const pl = new THREE.PointLight('#ffb040', 0.5, 120, 2); pl.position.set(-18, 12, 14); grp.add(pl); }
     for (const f of I.furn) if (f.type === 'terminal') { // Computer mit leuchtendem Bildschirm
       const cx = (f.x + f.w / 2) * T, cz = (f.y + f.h / 2) * T, y0 = FH.terminal; const grp = new THREE.Group(); grp.position.set(cx, y0, cz); IG.add(grp);
       const box = (w, h, d, col, x, y, z) => { const m = new THREE.Mesh(BOX, lam(col)); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; grp.add(m); return m; };
@@ -614,7 +619,7 @@ const R3 = (() => {
     const wl = I.windows.slice().sort((a, b) => hash2(a[0], a[1]) - hash2(b[0], b[1])); iwin.forEach((l, i) => { const w = wl[i]; if (w) { const [x, y] = w; l.position.set((x + 0.5) * T + (x === 0 ? 40 : x === I.W - 1 ? -40 : 0), 50, (y + 0.5) * T + (y === 0 ? 40 : y === I.H - 1 ? -40 : 0)); l.userData.on = 1; } else l.userData.on = 0; });
     ilamp.forEach((l, i) => l.position.set(W * (0.3 + i * 0.4), G.fp ? 80 : 90, H * 0.45));
     idir.position.set(W * 0.7, 700, H + 300); idir.target.position.set(W / 2, 0, H / 2); const sc = idir.shadow.camera; const ext = Math.max(W, H); sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 10; sc.far = 2000; sc.updateProjectionMatrix();
-    if (I.safe) { const k = hum({ skin: '#c99a74', shirt: '#5a4a2a', pants: '#3a3020', hair: '#8a8a8a', cap: true, capC: '#4b5320', vest: '#4a4a32' }); k.position.set(7 * T, 0, 1.6 * T); k.rotation.y = -Math.PI / 2; IG.add(k); IFX.kalle = k; } else IFX.kalle = null;
+    if (I.safe) { const k = hum({ skin: '#c99a74', shirt: '#5a4a2a', pants: '#3a3020', hair: '#8a8a8a', cap: true, capC: '#4b5320', vest: '#4a4a32' }); k.position.set(7 * T, 0, 1.6 * T); k.rotation.y = -Math.PI / 2; IG.add(k); IFX.kalle = k; const j = hum({ skin: '#e0b090', shirt: '#4b5320', pants: '#2e3322', hair: '#6a3a1a', vest: '#38402a' }); j.position.set(12 * T, 0, 1.6 * T); j.rotation.y = -Math.PI / 2; IG.add(j); IFX.jana = j; } else { IFX.kalle = null; IFX.jana = null; }
     iscene.add(IG);
   }
 
@@ -733,6 +738,7 @@ const R3 = (() => {
       imuzzle.position.set(P.x + Math.cos(P.a) * 30, 40, P.y + Math.sin(P.a) * 30); imuzzle.intensity = P.flash > 0 ? 2.5 : 0;
       HLM.opacity = 0.3 + Math.sin(t * 3) * 0.25; for (const [f, e] of IFX.hl) e.visible = !f.searched;
       if (IFX.kalle) { const u = IFX.kalle.userData; resetPose(u); u.body.position.y = Math.sin(t * 1.6) * 0.5; u.head.rotation.y = Math.sin(t * 0.5) * 0.4 + clamp(Math.atan2(P.x - 7 * T, P.y - 1.6 * T) * 0.3, -0.5, 0.5); u.armR.rotation.z = 0.5; }
+      if (IFX.jana) { const u = IFX.jana.userData; resetPose(u); u.body.position.y = Math.sin(t * 1.3 + 1) * 0.4; u.head.rotation.y = clamp(Math.atan2(P.x - 12 * T, P.y - 1.6 * T) * 0.3, -0.5, 0.5); u.armL.rotation.x = -0.6 + Math.sin(t * 2) * 0.05; }
       for (const c of (I.corpses || [])) syncCorpse(c, wdyn, dt, t);
       for (const g of I.items) syncItem(g, wdyn, t);
       for (const z of I.zombies) syncZombie(z, wdyn, t);

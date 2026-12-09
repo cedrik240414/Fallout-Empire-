@@ -14,7 +14,7 @@ const FURN = {
   crate: { w: 1, h: 1, loot: 'tools', n: 'Kiste' }, pew: { w: 4, h: 1, solid: true }, altar: { w: 3, h: 1, loot: 'church', n: 'Altar' }, plant: { w: 1, h: 1, solid: true },
   hbed: { w: 1, h: 2, loot: 'hospital', n: 'Krankenbett' }, medcab: { w: 1, h: 1, loot: 'hospital', n: 'Medikamentenschrank' }, armory: { w: 2, h: 1, loot: 'military', n: 'Munitionskiste' },
   workbench: { w: 2, h: 1, loot: 'garage', n: 'Werkbank' }, carlift: { w: 2, h: 3, solid: false }, counter: { w: 3, h: 1, loot: 'fastfood', n: 'Theke' }, oven: { w: 2, h: 1, loot: 'bakery', n: 'Backstube' },
-  trader: { w: 2, h: 1, solid: true }, terminal: { w: 2, h: 1, solid: true, n: 'Terminal' }, cot: { w: 1, h: 2, solid: true, n: 'Feldbett' }, stash: { w: 1, h: 1, loot: null, n: 'Vorratskiste' }, pallet: { w: 2, h: 2, loot: 'tools', n: 'Palette' },
+  trader: { w: 2, h: 1, solid: true }, terminal: { w: 2, h: 1, solid: true, n: 'Terminal' }, radio: { w: 2, h: 1, solid: true, n: 'Funkgerät' }, cot: { w: 1, h: 2, solid: true, n: 'Feldbett' }, stash: { w: 1, h: 1, loot: null, n: 'Vorratskiste' }, pallet: { w: 2, h: 2, loot: 'tools', n: 'Palette' },
 };
 
 function genInterior(b) {
@@ -72,7 +72,7 @@ function genInterior(b) {
   } else if (kind === 'fastfood' || kind === 'bakery') {
     I.floor = 'tile'; wallH(4, 1, W - 2, 2); place(kind === 'bakery' ? 'oven' : 'counter', 2, 5); place(kind === 'bakery' ? 'oven' : 'counter', 6, 5); place('fridge', 1, 1); place('fridge', 2, 1, 0, 'fridge'); place('kitchen', 4, 1, 0, kind === 'bakery' ? 'bakery' : 'fastfood'); for (let x = 2; x < W - 2; x += 4) place('table', x, 7);
   } else if (kind === 'bunker') {
-    I.floor = 'concrete'; I.safe = true; place('trader', 6, 2); place('cot', 1, 2); place('cot', 1, 6); place('stash', W - 2, 1); place('crate', W - 2, 3, 0, null); place('terminal', 9, 6);
+    I.floor = 'concrete'; I.safe = true; place('trader', 6, 2); place('cot', 1, 2); place('cot', 1, 6); place('stash', W - 2, 1); place('crate', W - 2, 3, 0, null); place('terminal', 9, 6); place('radio', 11, 2);
   } else if (kind === 'school' || kind === 'office' || kind === 'museum' || kind === 'station' || kind === 'bank') {
     I.floor = kind === 'museum' ? 'wood' : 'tile'; for (let x = 2; x < W - 3; x += 4) for (let y = 2; y < H - 3; y += 3) place('desk', x, y, 0, kind === 'school' ? 'school' : 'desk'); along('wardrobe', 1, 1, W - 1, H - 1, 2, kind === 'bank' ? 'night' : 'desk');
   } else { // Hallen: Arena, Bad, Zoo, Hof
@@ -161,6 +161,7 @@ function drawFurniture(g, f, rng) {
     case 'carlift': g.strokeStyle = '#e8c21a'; g.lineWidth = 3; g.strokeRect(x + 4, y + 4, w - 8, h - 8); break;
     case 'counter': box('#8a6a4a'); g.fillStyle = '#ccc'; g.fillRect(x + 6, y + 6, 20, 10); break;
     case 'oven': box('#9a9a9a'); g.fillStyle = '#222'; g.fillRect(x + 6, y + 8, w - 12, h - 14); g.fillStyle = 'rgba(255,120,30,0.3)'; g.fillRect(x + 8, y + 10, w - 16, h - 18); break;
+    case 'radio': box('#4b5320'); g.fillStyle = '#e8c21a'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.fillText('FUNK', x + w / 2, y + 20); break;
     case 'trader': box('#6a5a3a'); g.fillStyle = '#c9a227'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.fillText('HANDEL', x + w / 2, y + 20); break;
     case 'cot': box('#4b5320', 3, 2); g.fillStyle = '#ddd'; g.fillRect(x + 6, y + 6, w - 12, 10); break;
     case 'stash': box('#3a5a3a', 2, 2); g.fillStyle = '#e8c21a'; g.fillRect(x + 6, y + 14, w - 12, 3); break;
