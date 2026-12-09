@@ -18,7 +18,7 @@
   <div id="stats">
     <div class="stat" id="st-hp"><span class="ic">✚</span><div class="bar"><i></i></div></div>
     <div class="stat" id="st-food"><span class="ic">🍖︎</span><div class="bar"><i></i></div></div>
-    <div class="stat" id="st-water"><span class="ic">💧︎</span><div class="bar"><i></i></div></div>
+    <div class="stat hidden" id="st-water"><span class="ic">💧︎</span><div class="bar"><i></i></div></div>
     <div class="stat" id="st-stam"><span class="ic">⚡︎</span><div class="bar"><i></i></div></div>
     <div class="stat" id="st-rad"><span class="ic">☢</span><div class="bar"><i></i></div></div>
     <div id="status-fx"></div>
@@ -26,6 +26,8 @@
   <div id="topright">
     <div id="clock">Tag 1 · 08:00</div>
     <div id="caps"><span class="capico"></span><b>0</b> D-Mark</div>
+    <div id="netinfo" class="hidden"></div>
+    <div id="mtrack" class="hidden"></div>
     <canvas id="minimap" width="200" height="200"></canvas>
     <div id="area">Ratingen</div>
   </div>
@@ -35,16 +37,17 @@
   <div id="prompt" class="hidden"></div>
   <div id="progress" class="hidden"><div class="lbl"></div><div class="bar"><i></i></div></div>
   <div id="msgs"></div>
-  <div id="hint">WASD Bewegen · Maus Umsehen/Schießen · V Ego-/Draufsicht · E Interagieren (halten = durchsuchen) · F Auto · R Nachladen · Tab Inventar · M Karte · L Lampe · Shift Sprinten</div>
+  <div id="hint">WASD Bewegen · Maus Umsehen/Schießen · Rechte Maustaste Zielen · V Ego-/Draufsicht · E Interagieren (halten = durchsuchen) · F Auto · R Nachladen · Tab Inventar · M Karte · L Lampe · Shift Sprinten · C Schleichen · J Aufträge · K Rangliste</div>
 </div>
 
 <div id="touch" class="hidden">
   <div id="tpad"></div>
   <div id="stickL" class="stick"><div class="knob"></div></div>
+  <button class="rbtn" id="btnCar" data-k="f">🚗︎</button><button class="rbtn" id="btnSneak" data-k="c">Schlei-<br>chen</button>
   <button id="btnFire" aria-label="Feuern / Angreifen"><span>FEUER</span><small id="fireAmmo"></small></button>
   <div id="tbtns">
-    <button data-k="e">E</button><button data-k="f">🚗︎</button><button data-k="r">R</button><button data-k="shift">Sprint</button>
-    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button>
+    <button data-k="aim">Zielen</button><button data-k="shift">Sprint</button><button data-k="e">E</button><button data-k="r">R</button>
+    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="k" class="onl">Rang</button>
   </div>
 </div>
 
@@ -77,6 +80,15 @@
   <div class="pbody mapbody"><canvas id="bigmap"></canvas></div>
 </div>
 
+<div id="panel-missions" class="panel hidden">
+  <div class="phead"><h2>Aufträge</h2><span class="muted" id="misdone"></span><button class="x" data-close>✕</button></div>
+  <div class="pbody"><p class="muted">Kalle zahlt für erledigte Aufträge. Das verfolgte Ziel ist auf der Karte und im Bild gelb markiert. Lieferungen gibst du im Bunker ab.</p><div id="mislist"></div></div>
+</div>
+<div id="panel-rank" class="panel hidden">
+  <div class="phead"><h2>Rangliste</h2><span class="muted" id="rankinfo"></span><button class="x" data-close>✕</button></div>
+  <div class="pbody"><p class="muted">Punkte: 100 je überlebtem Tag, 4 je Stunde, 10 je Zombie, 2 je durchsuchtem Behälter. Dein bester Lauf zählt.</p><table id="ranktable"></table></div>
+</div>
+
 <div id="title" class="screen">
   <div class="tbox">
     <div class="sub">Tag 0 nach dem Fall · Kreis Mettmann</div>
@@ -89,7 +101,8 @@
       <li>Autos haben nur wenig Benzin – Kanister finden!</li>
       <li>Im Bunker bist du sicher: Handel, Schlafen, Lager</li>
     </ul>
-    <div class="tbtns"><button id="btn-new" class="btn big">Neues Spiel</button><button id="btn-cont" class="btn big hidden">Weiterspielen</button></div>
+    <div id="onlinebox" class="hidden"><label>Spielername <input id="pname" maxlength="16" autocomplete="off" spellcheck="false"></label><span id="onlinestat">● Online</span></div>
+    <div class="tbtns"><button id="btn-new" class="btn big">Neues Spiel</button><button id="btn-cont" class="btn big hidden">Weiterspielen</button><button id="btn-rank" class="btn big hidden">Rangliste</button></div>
     <div id="loading" class="muted">Ratingen wird geladen …</div>
   </div>
 </div>
@@ -106,6 +119,8 @@
 <script src="js/audio.js"></script>
 <script src="js/render3d.js"></script>
 <script src="js/game.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/online.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

@@ -475,7 +475,17 @@ const R3 = (() => {
       else { u.armR.rotation.set(0, rifle ? -0.05 : -0.18, Math.PI / 2 - 0.05 + k); u.armL.rotation.set(0, rifle ? 0.3 : 0.5, Math.PI / 2 - (rifle ? 0.15 : 0.02) + k); u.body.position.x = -P.kick * 0.5; }
     } else if (P.swingT > 0) { const s = 1 - P.swingT / 0.28; if (d) { u.armR.rotation.set(0, lerp(-1.1, 1.0, s), lerp(2.6, 0.9, s)); u.body.rotation.y = lerp(0.45, -0.45, s); } else { u.armR.rotation.set(0, 0.1, 0.3 + Math.sin(s * Math.PI) * 1.4); u.armL.rotation.z = 0.8; } }
     else if (d) { u.armR.rotation.z = 0.35 + (P.moving ? Math.sin(P.phase * 0.45) * 0.3 : 0); }
+    if (P.sneak && !G.search) { u.body.position.y -= 9; u.body.rotation.z -= 0.28; u.legL.rotation.z += 0.55; u.legR.rotation.z += 0.55; u.head.rotation.z += 0.2; }
     if (G.search) { u.body.rotation.z = -0.45; u.armL.rotation.z = 0.9 + Math.sin(t * 9) * 0.3; u.armR.rotation.z = 0.9 - Math.sin(t * 9) * 0.3; u.legL.rotation.z = 0.5; u.legR.rotation.z = 0.5; u.body.position.y = -5; }
+  }
+  const RLOOK = { skin: '#c99a74', shirt: '#4a5a6a', pants: '#2e2e34', hair: '#3a2a1a', backpack: '#5a4a2a' };
+  function remoteMesh(r) { const L = Object.assign({}, RLOOK, r.look || {}); for (const k of ['skin', 'shirt', 'pants', 'hair', 'backpack', 'vest', 'capC']) if (L[k] && !/^#[0-9a-fA-F]{3,8}$/.test(L[k])) L[k] = RLOOK[k] || null; L.glow = false; const h = hum(L); h.userData.lookKey = JSON.stringify(r.look || 0); return h; }
+  function poseRemote(u, r, t) {
+    resetPose(u); const d = r.w && ITEMS[r.w] ? ITEMS[r.w].w : null; setWeapon(u, d ? r.w : null);
+    poseWalk(u, r.ph * 0.45, r.mv ? (r.sp ? 1.2 : 1) : 0, !d || d.type === 'melee'); if (!r.mv) u.body.position.y = Math.sin(t * 2) * 0.4;
+    if (d && d.type === 'gun') { const rifle = !['glock', 'p99', 'revolver'].includes(r.w); const k = r.kick * 0.2; u.armR.rotation.set(0, rifle ? -0.05 : -0.18, Math.PI / 2 - 0.05 + k); u.armL.rotation.set(0, rifle ? 0.3 : 0.5, Math.PI / 2 - (rifle ? 0.15 : 0.02) + k); }
+    else if (d) u.armR.rotation.z = 0.35;
+    if (r.sp) u.body.rotation.z = -0.2; if (r.sn) { u.body.position.y -= 9; u.body.rotation.z -= 0.28; u.legL.rotation.z += 0.55; u.legR.rotation.z += 0.55; }
   }
   function poseDead(u, seed, k) { const r = RNG(seed | 0); const back = r() < 0.5; resetPose(u); u.body.rotation.z = (back ? 1 : -1) * Math.PI / 2 * k; u.body.position.y = 5 * k; u.armL.rotation.x = -r.range(0.3, 1.5) * k; u.armR.rotation.x = r.range(0.3, 1.5) * k; u.armL.rotation.z = r.range(-0.6, 0.6) * k; u.legL.rotation.x = -r.range(0.05, 0.4) * k; u.legR.rotation.x = r.range(0.05, 0.4) * k; u.head.rotation.y = r.range(-0.7, 0.7) * k; }
 
@@ -487,13 +497,32 @@ const R3 = (() => {
     const P = { golf: [30, 0.48, -0.06, 16, 0.84], polo: [29, 0.46, -0.04, 15, 0.84], kombi: [30, 0.62, -0.12, 16, 0.86], mercedes: [29, 0.44, -0.04, 15, 0.84], polizei: [30, 0.56, -0.1, 16, 0.86], wolf: [33, 0.62, -0.1, 23, 0.9], transporter: [34, 0.84, -0.06, 30, 0.94] }[m];
     if (m === 'lkw') { g.box(L / 2 - 40, 0, 14, 78, W, 74, 0, '#d0d0c8'); g.box(L / 2 - 34, 0, 60, 70, W * 0.97, 26, 0, glass, { topc: '#d0d0c8', sides: ['#d0d0c8', glass, '#d0d0c8', '#d0d0c8'] }); g.box(-42, 0, 18, L - 90, W, 110, 0, col, { topc: mix(col, '#ffffff', 0.15) }); g.box(-42, 0, 12, L - 90, W * 0.9, 6, 0, dark); for (const x of [L / 2 - 50, -L / 2 + 50, -L / 2 + 90]) for (const s of [-1, 1]) g.wheel(x, 14, s * (W / 2 - 7), 14, 10, 12, dark, '#555'); gl.box(L / 2 - 1, W * 0.36, 24, 3, 10, 7, 0, '#fff2c0'); gl.box(L / 2 - 1, -W * 0.36, 24, 3, 10, 7, 0, '#fff2c0'); }
     else {
-      const [lt, cl, co, ch, cw] = P; g.box(0, 0, 9, L, W, lt - 9, 0, col); g.box(L / 2 - 1, 0, 9, 4, W * 1.02, 8, 0, dark); g.box(-L / 2 + 1, 0, 9, 4, W * 1.02, 8, 0, dark);
-      if (m === 'polizei') { g.box(0, 0, 16, L * 1.005, W * 1.01, 6, 0, '#1f4a9a', { top: false }); }
-      const cx = L * co, clen = L * cl; g.box(cx, 0, lt, clen, W * cw, ch, 0, glass, { topc: col, sides: [col, glass, col, glass] }); g.box(cx, 0, lt + ch - 2, clen * 0.96, W * cw * 0.98, 3, 0, col);
-      if (m === 'polizei') gl.box(cx, 0, lt + ch + 1, 9, W * 0.62, 4, 0, '#2050ff');
-      if (m === 'wolf') { g.box(-L / 2 - 4, 0, 22, 6, 18, 18, 0, '#2a2a20'); }
-      for (const [x, s] of [[L * 0.32, 1], [L * 0.32, -1], [-L * 0.32, 1], [-L * 0.32, -1]]) { if (c.wreck && r() < 0.25) continue; g.wheel(x, 10, s * (W / 2 - 5), 10, 7, 12, dark, '#5a5a5a'); }
-      gl.box(L / 2 - 1, W * 0.33, 19, 3, 9, 5, 0, c.wreck ? '#333' : '#fff2c0'); gl.box(L / 2 - 1, -W * 0.33, 19, 3, 9, 5, 0, c.wreck ? '#333' : '#fff2c0'); gl.box(-L / 2 + 1, W * 0.35, 21, 3, 8, 5, 0, '#a01414'); gl.box(-L / 2 + 1, -W * 0.35, 21, 3, 8, 5, 0, '#a01414');
+      const [lt, cl, co, ch, cw] = P; const hw = W / 2 - 1.5, chrome = '#9aa0a4', trim = '#1c1c1c';
+      // Profil-Extrusion (konvexes Seitenprofil x/y, Breite ±z)
+      const extrude = (prof, z0, z1, side, edge) => { const cxm = prof.reduce((a, p) => a + p[0], 0) / prof.length, cym = prof.reduce((a, p) => a + p[1], 0) / prof.length;
+        for (let i = 1; i < prof.length - 1; i++) for (const [z, o] of [[z0, -1], [z1, 1]]) g.tri([prof[0][0], prof[0][1], z], [prof[i][0], prof[i][1], z], [prof[i + 1][0], prof[i + 1][1], z], Q0, Q0, Q0, typeof side === 'function' ? side(o) : side, [0, 0, o]);
+        for (let i = 0; i < prof.length; i++) { const a = prof[i], b = prof[(i + 1) % prof.length]; let nx = b[1] - a[1], ny = -(b[0] - a[0]); const mx = (a[0] + b[0]) / 2 - cxm, my = (a[1] + b[1]) / 2 - cym; if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+          g.quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1], null, edge ? edge(i, nx, ny) || side : side, [nx, ny, 0]); } };
+      const fx = L / 2, rx = -L / 2, tall = m === 'transporter' || m === 'wolf';
+      // Karosserie unten: Stoßfänger-Rundung, abfallende Motorhaube
+      extrude([[rx + 2, 11], [fx - 2, 11], [fx, 16], [fx - 1, lt - 6], [fx - L * 0.07, lt - (tall ? 1 : 2)], [rx + L * 0.05, lt], [rx, lt - 5], [rx, 15]], -hw, hw, col);
+      // Kabine (Glas-Trapez): Frontscheibe, Dach, Heckscheibe
+      const cx = L * co, clen = L * cl, cf = cx + clen / 2, cr = cx - clen / 2, rakeF = clen * (tall ? 0.12 : 0.3), rakeR = clen * (m === 'kombi' || tall ? 0.05 : 0.2), cwh = W * cw / 2;
+      extrude([[cr, lt], [cf, lt], [cf - rakeF, lt + ch], [cr + rakeR, lt + ch]], -cwh, cwh, glass, (i) => i === 2 ? col : null);
+      g.box(cx - (rakeF - rakeR) / 2, 0, lt + ch - 0.5, clen - rakeF - rakeR + 2, W * cw + 1, 2.4, 0, col);                      // Dachhaut
+      for (const s2 of [-1, 1]) { g.box(cx + (rakeR - rakeF) * 0.5, s2 * (cwh - 0.6), lt, 3.2, 1.6, ch, 0, col); // B-Säule
+        g.box(cf - rakeF * 0.55, s2 * (cwh + 2.5), lt - 1, 3, 5, 3.5, 0, trim);                                                // Spiegel
+        g.box(0, s2 * (hw + 0.3), lt - 9, L * 0.86, 0.8, 1.6, 0, trim);                                                         // Zierleiste
+        g.box(L * 0.06, s2 * (hw + 0.4), lt - 4, 3, 0.8, 1, 0, chrome); g.box(-L * 0.12, s2 * (hw + 0.4), lt - 4, 3, 0.8, 1, 0, chrome); } // Türgriffe
+      g.box(fx + 0.5, 0, 9, 4, W * 1.0, 8, 0, trim); g.box(rx - 0.5, 0, 9, 4, W * 1.0, 8, 0, trim);                              // Stoßstangen
+      g.box(fx + 0.3, 0, 18, 2, W * 0.42, 6, 0, '#0e0e0e');                                                                        // Kühlergrill
+      g.box(fx + 2.6, 0, 11, 0.6, 13, 4, 0, '#e8e8e0'); g.box(rx - 2.6, 0, 11, 0.6, 13, 4, 0, '#e8e8e0');                         // Nummernschilder
+      if (m === 'polizei') { g.box(0, 0, lt - 12, L * 1.004, W - 2.6, 6, 0, '#1f4a9a', { top: false }); g.box(cx, 0, lt + ch + 1.6, 9, W * 0.62, 3, 0, '#e0e0e0'); gl.box(cx, W * 0.18, lt + ch + 2, 8, W * 0.2, 4, 0, '#2050ff'); gl.box(cx, -W * 0.18, lt + ch + 2, 8, W * 0.2, 4, 0, '#2050ff'); }
+      if (m === 'wolf') { g.box(rx - 4, 0, 22, 6, 18, 18, 0, '#2a2a20'); g.box(cx, 0, lt + ch + 1, clen * 0.7, W * cw * 0.9, 2, 0, '#2a2a20'); }
+      if (m === 'kombi' || m === 'wolf') for (const s2 of [-1, 1]) g.box(cx - 4, s2 * (cwh - 3), lt + ch + 1.4, clen * 0.8, 1.4, 1.4, 0, chrome); // Dachreling
+      for (const [x, s2] of [[L * 0.32, 1], [L * 0.32, -1], [-L * 0.32, 1], [-L * 0.32, -1]]) { if (c.wreck && r() < 0.25) continue; g.wheel(x, 10.5, s2 * (hw - 2), 10.5, 7, 14, dark, c.wreck ? '#4a3a2a' : '#8a8e92'); g.box(x, s2 * (hw - 1.2), 17, 25, 1.6, 4, 0, trim); }
+      gl.box(fx - 0.5, W * 0.32, lt - 8, 2.4, 9, 4.5, 0, c.wreck ? '#333' : '#fff2c0'); gl.box(fx - 0.5, -W * 0.32, lt - 8, 2.4, 9, 4.5, 0, c.wreck ? '#333' : '#fff2c0');
+      gl.box(rx + 0.4, W * 0.34, lt - 9, 2.4, 9, 5, 0, '#a01414'); gl.box(rx + 0.4, -W * 0.34, lt - 9, 2.4, 9, 5, 0, '#a01414');
     }
     const grp = new THREE.Group(); const bm = g.mesh(VCM); grp.add(bm); const lm = gl.mesh(LIGHTOFF, false); grp.add(lm); grp.userData = { lm, dispose: () => { bm.geometry.dispose(); lm.geometry.dispose(); } };
     if (c.wreck) { grp.userData.tilt = [r.range(-0.05, 0.05), r.range(-0.04, 0.04)]; }
@@ -535,7 +564,7 @@ const R3 = (() => {
   }
 
   // ---------- Dynamische Objekte ----------
-  const MAPS = { z: new Map(), c: new Map(), car: new Map(), it: new Map() };
+  const MAPS = { z: new Map(), c: new Map(), car: new Map(), it: new Map(), rp: new Map() };
   function touch(map, obj, make, parent) { let m = map.get(obj); if (!m) { m = make(obj); if (!m) return null; map.set(obj, m); } if (m.parent !== parent) parent.add(m); m.userData.f = frameId; return m; }
   function sweep(map) { for (const [o, m] of map) if (m.userData.f !== frameId) { if (m.parent) m.parent.remove(m); if (m.userData.dispose) m.userData.dispose(); map.delete(o); } }
   const ITEMPL = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -585,7 +614,7 @@ const R3 = (() => {
   const VM = new THREE.Group(); vmScene.add(VM); let vmKey = ''; const VMP = {};
   const vmFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: '#ffd080' })); vmFlash.visible = false;
   function buildVM() {
-    while (VM.children.length) VM.remove(VM.children[0]);
+    while (VM.children.length) VM.remove(VM.children[0]); VMP.H = null; VMP.grip = null;
     const it = P.weapon; const id = it ? it.id : null; const d = id ? ITEMS[id].w : null; const gun = d && d.type === 'gun'; const rifle = gun && !['glock', 'p99', 'revolver'].includes(id);
     const sleeve = lam(P.look.shirt), skin = lam(P.look.skin);
     const bx = (par, w, h, dd, m, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(BOX, m); o.scale.set(w, h, dd); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); par.add(o); return o; };
@@ -596,7 +625,7 @@ const R3 = (() => {
       bx(right, 2.6, 2.6, 3, skin, H.x, H.y - 2.2, H.z + 0.6); bx(right, 3.4, 3.4, 22, sleeve, H.x + 2.2, H.y - 4.6, H.z + 12.5, 0.22, -0.12);
       const lx = H.x - (rifle ? 0.6 : 1.6), ly = H.y - (rifle ? 1.4 : 2.6), lz = H.z - (rifle ? 6.5 : -0.6);
       bx(left, 2.6, 2.6, 3, skin, lx, ly, lz); bx(left, 3.4, 3.4, 24, sleeve, lx - 5, ly - 3.5, lz + 12, 0.2, 0.42);
-      vmFlash.material.map = TX.star; vmFlash.position.set(H.x - (rifle ? 1.2 : 0), H.y + 1.2, H.z - (rifle ? 15 : 8.5)); VM.add(vmFlash); VMP.flashS = rifle ? 1.4 : 1;
+      vmFlash.material.map = TX.star; vmFlash.position.set(H.x - (rifle ? 1.2 : 0), H.y + 1.2, H.z - (rifle ? 15 : 8.5)); VM.add(vmFlash); VMP.flashS = rifle ? 1.4 : 1; VMP.H = H.clone(); VMP.rot = hold.rotation.y; VMP.rifle = rifle;
     } else if (id) {
       const w = weaponMesh(id); w.scale.setScalar(0.5); hold.add(w); hold.position.set(0, 0, 0); hold.rotation.set(-0.75, 0, 1.85); const grip = new THREE.Group(); grip.position.set(8, -10.5, -20); grip.add(hold); right.add(grip); VMP.grip = grip;
       bx(grip, 3, 3, 3, skin, 0, -0.6, 0.6); bx(right, 3.6, 3.6, 22, sleeve, 10.5, -13, -8, 0.35, -0.2);
@@ -611,6 +640,9 @@ const R3 = (() => {
     VM.position.set(Math.sin(ph) * 0.9 * mov, -Math.abs(Math.cos(ph)) * 0.9 * mov + Math.sin(t * 1.8) * 0.25 - (G.search ? 14 : 0), P.kick * 0.9);
     VM.rotation.set(P.kick * 0.035 + (P.reloadT > 0 ? -0.55 : 0), 0, (P.reloadT > 0 ? 0.35 : 0));
     VMP.right.position.set(0, 0, 0); VMP.right.rotation.set(0, 0, 0); VMP.left.position.set(0, 0, 0);
+    const ak = P.aimK || 0, sk = P.sprintK || 0;
+    if (VMP.H && ak > 0.001) { VM.position.x = VM.position.x * (1 - ak) - VMP.H.x * ak; VM.position.y = VM.position.y * (1 - ak * 0.8) + (-(VMP.rifle ? 3.0 : 3.3) - VMP.H.y) * ak; VM.position.z += (VMP.rifle ? 3 : 4) * ak; VMP.hold.rotation.y = VMP.rot * (1 - ak); } else if (VMP.H) VMP.hold.rotation.y = VMP.rot;
+    if (sk > 0.001) { VM.rotation.y += 0.55 * sk; VM.rotation.x -= 0.35 * sk; VM.position.y -= 2.5 * sk; VM.position.x += 1.5 * sk; }
     if (P.swingT > 0) { const s = 1 - P.swingT / 0.28; if (d && VMP.grip) { VMP.right.rotation.set(-0.3 + Math.sin(s * Math.PI) * 0.5, lerp(-0.5, 0.7, s), lerp(-0.7, 1.0, s)); VMP.right.position.set(lerp(4, -10, s), lerp(4, -2, s), -Math.sin(s * Math.PI) * 8); } else if (!d) { VMP.right.position.z = -Math.sin(s * Math.PI) * 14; VMP.right.position.x = -Math.sin(s * Math.PI) * 4; } }
     vmFlash.visible = P.flash > 0 && !!(d && d.type === 'gun'); if (vmFlash.visible) { const k = (4.5 + Math.random() * 3) * (VMP.flashS || 1); vmFlash.scale.set(k, k, 1); vmFlash.material.rotation = Math.random() * 3; }
     const lampB = P.lamp ? 0.25 : 0; const base = interior ? (G.I.safe ? 0.6 : 0.2 + day * 0.35) : 0.18 + day * 0.6; vmHemi.intensity = base + lampB + (P.flash > 0 ? 0.6 : 0); vmDir.intensity = base * 0.8;
@@ -619,7 +651,7 @@ const R3 = (() => {
   const skyM = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); skyM.renderOrder = -1; skyM.frustumCulled = false; scene.add(skyM);
 
   // ---------- Hauptschleife ----------
-  let frameId = 0, FXW = null, FXI = null, PM = null, PMkey = '', inited = false, lastT = performance.now();
+  let chYaw = null, chCar = null; let frameId = 0, FXW = null, FXI = null, PM = null, PMkey = '', inited = false, lastT = performance.now();
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -36), _w = new THREE.Vector3(), _v = new THREE.Vector3();
   function init() {
     buildTex(); buildMats(); buildStatic(); FXW = mkFX(scene); FXI = mkFX(iscene); inited = true;
@@ -631,13 +663,19 @@ const R3 = (() => {
     const world = G.scene === 'world'; const sc = world ? scene : iscene; const fx = world ? FXW : FXI;
     const dk = darkness(); const day = clamp((0.86 - dk) / 0.81, 0, 1); const lamp = P.lamp && !P.car;
     // Kamera
-    const cam = G.cam; const fp = G.fp; const fov = fp ? 72 : 42; if (camera.fov !== fov) { camera.fov = fov; camera.near = fp ? 2 : 20; camera.updateProjectionMatrix(); }
+    const cam = G.cam; const fp = G.fp; const fov = fp ? (P.car ? 62 : Math.round((72 - 30 * (P.aimK || 0)) * 4) / 4) : 42; if (camera.fov !== fov) { camera.fov = fov; camera.near = fp ? 2 : 20; camera.updateProjectionMatrix(); }
     let lcx = cam.x, lcy = cam.y - 300;
     if (fp) {
-      let x = P.x, y = P.y, yaw = P.a, eye = 52 + (P.moving ? Math.abs(Math.sin(P.phase * 0.45)) * 1.4 : 0) - (G.search ? 20 : 0);
+      let x = P.x, y = P.y, yaw = P.a, eye = 52 + (P.moving ? Math.abs(Math.sin(P.phase * 0.45)) * 1.4 : 0) - (G.search ? 20 : 0) - (P.sneak ? 15 : 0);
       if (P.car) { const c = P.car, ca = Math.cos(c.a), sa = Math.sin(c.a); x = c.x - ca * c.w * 0.08 + sa * c.h * 0.22; y = c.y - sa * c.w * 0.08 - ca * c.h * 0.22; eye = c.model === 'lkw' ? 98 : c.model === 'transporter' ? 58 : c.model === 'wolf' ? 50 : 41; yaw = c.a + P.carLook; }
       const sh = cam.shake * 0.004; const pit = (P.pitch || 0) + (sh ? (Math.random() - 0.5) * sh : 0) + (P.car ? 0 : P.kick * 0.006); yaw += sh ? (Math.random() - 0.5) * sh : 0;
-      camera.position.set(x, eye, y); camera.lookAt(x + Math.cos(yaw) * Math.cos(pit) * 100, eye + Math.sin(pit) * 100, y + Math.sin(yaw) * Math.cos(pit) * 100); lcx = x; lcy = y;
+      if (P.car) { // Verfolgerkamera: von schräg oben hinter dem Auto
+        const c = P.car; if (chCar !== c || chYaw === null) { chYaw = c.a; chCar = c; } chYaw += angDiff(chYaw, c.a) * Math.min(1, dt * 2.6);
+        const yw = chYaw + P.carLook, spd = Math.hypot(c.vx || 0, c.vy || 0); const back = c.w * 1.05 + 105 + spd * 0.05, up = 78 + c.w * 0.18 + (c.model === 'lkw' ? 50 : 0);
+        x = c.x - Math.cos(yw) * back; y = c.y - Math.sin(yw) * back; camera.position.set(x + (sh ? (Math.random() - 0.5) * 6 : 0), up, y);
+        camera.lookAt(c.x + Math.cos(yw) * 230, 34, c.y + Math.sin(yw) * 230); lcx = c.x; lcy = c.y;
+      } else { chYaw = null;
+      camera.position.set(x, eye, y); camera.lookAt(x + Math.cos(yaw) * Math.cos(pit) * 100, eye + Math.sin(pit) * 100, y + Math.sin(yaw) * Math.cos(pit) * 100); lcx = x; lcy = y; }
       skyM.position.set(x, 0, y);
     } else {
       const zoom = cam.zoom || 1; const pitch = world ? 1.06 : 1.12; const dist = (world ? 880 : 700) / zoom;
@@ -652,7 +690,7 @@ const R3 = (() => {
       sky.copy(skyNight).lerp(skyDay, day); const dusk = day > 0.05 && day < 0.75 ? Math.sin((day - 0.05) / 0.7 * Math.PI) * 0.35 : 0; sky.lerp(skyDusk, dusk);
       sky.multiplyScalar(1 - G.weather.rain * 0.35); const rn = G.radNear !== undefined ? clamp(1 - G.radNear / 1600, 0, 1) : 0; sky.lerp(radC, rn * 0.55 * (0.4 + day * 0.6));
       scene.background = sky; if (!scene.fog) scene.fog = new THREE.Fog(sky, 1000, 3000); scene.fog.color.copy(sky);
-      if (fp) { scene.fog.near = 150 + day * 450 - G.weather.rain * 150 - rn * 150; scene.fog.far = 1100 + day * 1500 - G.weather.rain * 600 - rn * 500; skyM.material.color.copy(sky); } else { scene.fog.near = 1150 + day * 700 - G.weather.rain * 300 - rn * 500; scene.fog.far = 2300 + day * 1500 - G.weather.rain * 600 - rn * 900; }
+      if (fp && !P.car) { scene.fog.near = 150 + day * 450 - G.weather.rain * 150 - rn * 150; scene.fog.far = 1100 + day * 1500 - G.weather.rain * 600 - rn * 500; skyM.material.color.copy(sky); } else { scene.fog.near = 1150 + day * 700 - G.weather.rain * 300 - rn * 500; scene.fog.far = 2300 + day * 1500 - G.weather.rain * 600 - rn * 900; }
       hemi.intensity = 0.14 + day * 0.5; hemi.color.set('#9fb0d0').lerp(new THREE.Color('#e0e4e8'), day); hemi.groundColor.set('#1a1a1a').lerp(new THREE.Color('#5a5440'), day);
       const hh = (G.time / 60 - 6) / 14; const sa = clamp(hh, 0, 1) * Math.PI;
       if (day > 0.02) { sun.color.set('#ffe6c0').lerp(new THREE.Color('#fff6e6'), Math.sin(sa)); sun.intensity = 0.15 + day * 0.75 * (1 - G.weather.rain * 0.5); sun.position.set(cam.x + Math.cos(sa) * 900, 350 + Math.sin(sa) * 1300, cam.y + 700); }
@@ -673,6 +711,7 @@ const R3 = (() => {
       for (const c of WORLD.chash.query(cam.x - 1900, cam.y - 1900, cam.x + 1900, cam.y + 1900)) syncCorpse(c, wdyn, dt, t);
       for (const g of WORLD.ihash.query(cam.x - 1700, cam.y - 1700, cam.x + 1700, cam.y + 1700)) syncItem(g, wdyn, t);
       for (const z of G.zombies) syncZombie(z, wdyn, t);
+      if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); }
     } else {
       const I = G.I; if (I !== curI || curFp !== G.fp) buildInterior(I);
       if (!I.cv) { I.cv = renderInteriorBase(I); }
@@ -691,7 +730,7 @@ const R3 = (() => {
     // Spieler
     if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, 0, P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
     else if (PM) PM.visible = false;
-    sweep(MAPS.z); sweep(MAPS.c); sweep(MAPS.car); sweep(MAPS.it);
+    sweep(MAPS.z); sweep(MAPS.c); sweep(MAPS.car); sweep(MAPS.it); sweep(MAPS.rp);
     updateFX(fx, world ? G.decals : (G.I.decals2 || []), t);
     // Zeichnen + Röntgen-Umriss verdeckter Figuren
     camera.layers.set(0); renderer.autoClear = true; renderer.render(sc, camera);

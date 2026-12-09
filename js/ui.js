@@ -33,17 +33,33 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
   for (const c of WORLD.cars) if (!c.wreck && dist2(c.x, c.y, cx, cy) < 3000 * 3000) { g.fillStyle = c.fuel > 0 ? '#7ec8e3' : '#557'; g.fillRect(c.x / MS - 1.5 * k, c.y / MS - 1.5 * k, 3 * k, 3 * k); }
   const px = (G.scene === 'interior' ? (G.I.b.door.x) : P.x) / MS, py = (G.scene === 'interior' ? G.I.b.door.y : P.y) / MS;
   g.save(); g.translate(px, py); g.rotate(G.scene === 'interior' ? 0 : P.car ? P.car.a : P.a); g.fillStyle = '#ff4a2a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(8 * k, 0); g.lineTo(-5 * k, -5 * k); g.lineTo(-2 * k, 0); g.lineTo(-5 * k, 5 * k); g.closePath(); g.fill(); g.stroke(); g.restore();
+  { const tg = typeof MIS !== 'undefined' && G.mode === 'play' ? MIS.target() : null; if (tg) { const x = tg.x / MS, y = tg.y / MS; g.fillStyle = '#e8c21a'; g.strokeStyle = '#000'; g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(x, y - 7 * k); g.lineTo(x + 6 * k, y); g.lineTo(x, y + 7 * k); g.lineTo(x - 6 * k, y); g.closePath(); g.fill(); g.stroke(); } }
   g.restore();
 }
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); },
+  renderMissions() {
+    MIS.ensure(); const box = $('mislist'); box.innerHTML = ''; $('misdone').textContent = (G.stats.missions || 0) + ' erledigt';
+    G.missions.forEach((m, i) => { const el = document.createElement('div'); el.className = 'mis' + (i === G.mTrack ? ' tr' : ''); const rw = m.reward.caps + ' D-Mark' + (m.reward.item && ITEMS[m.reward.item] ? ' + ' + ITEMS[m.reward.item].n : '');
+      el.innerHTML = `<div><b></b><p></p><small></small></div><div class="mbtn"></div>`; el.querySelector('b').textContent = m.title; el.querySelector('p').textContent = m.desc; el.querySelector('small').textContent = 'Belohnung: ' + rw + ' · ' + MIS.status(m).split(' · ').slice(1).join(' · ');
+      const bt = (t, f) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = f; el.querySelector('.mbtn').appendChild(b); };
+      if (i !== G.mTrack) bt('Verfolgen', () => { G.mTrack = i; UI.renderMissions(); }); else { const s = document.createElement('span'); s.className = 'muted'; s.textContent = '◆ wird verfolgt'; el.querySelector('.mbtn').appendChild(s); }
+      bt('Ablehnen', () => { MIS.drop(i); UI.renderMissions(); }); box.appendChild(el); });
+  },
+  renderRank() {
+    const tb = $('ranktable'); if (!NET.ok) { tb.innerHTML = '<tr><td>Die Rangliste gibt es nur auf der Website (Online-Modus).</td></tr>'; $('rankinfo').textContent = ''; return; }
+    tb.innerHTML = '<tr><td class="muted">Lade …</td></tr>'; $('rankinfo').textContent = 'Aktueller Lauf: ' + NET.score() + ' Punkte';
+    NET.board().then(j => { const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.map((r, i) => `<tr class="${r.name === NET.name ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Noch keine Einträge – sei der Erste!</td></tr>');
+      $('rankinfo').textContent = `Aktueller Lauf: ${NET.score()} Punkte · ${j.online} online`; }).catch(() => { tb.innerHTML = '<tr><td>Rangliste nicht erreichbar.</td></tr>'; });
+  },
   close() { if (!G.panel) return; $('panel-' + G.panel).classList.add('hidden'); G.panel = null; },
   slotEl(it, extra = '') { const d = it ? ITEMS[it.id] : null; const el = document.createElement('div'); el.className = 'slot ' + extra; if (it) { const im = new Image(); im.src = ICON.url(it.id); im.alt = d.n; el.appendChild(im); if (it.q > 1) { const q = document.createElement('span'); q.className = 'q'; q.textContent = '×' + it.q; el.appendChild(q); } else if (d.w && d.w.type === 'gun') { const q = document.createElement('span'); q.className = 'q'; q.textContent = it.ammo + '/' + d.w.mag; el.appendChild(q); } el.title = d.n; } return el; },
   renderInv() {
     const grid = $('invgrid'); grid.innerHTML = ''; $('invcap').textContent = `${P.inv.filter(Boolean).length} / ${cap()} Plätze`;
-    P.inv.forEach((it, i) => { const el = UI.slotEl(it, (UI.sel === it && it ? 'sel ' : '') + (it && it === P.weapon ? 'eqd' : '')); if (i < 5) { const k = document.createElement('span'); k.className = 'k'; k.textContent = i + 1; el.appendChild(k); } el.onclick = () => { UI.sel = it; UI.renderInv(); }; el.ondblclick = () => { if (it) { useItem(it); UI.renderInv(); } }; grid.appendChild(el); });
+    P.inv.forEach((it, i) => { const el = UI.slotEl(it, (UI.sel === it && it ? 'sel ' : '') + (it && it === P.weapon ? 'eqd' : '')); if (i < 10) { const k = document.createElement('span'); k.className = 'k'; k.textContent = (i + 1) % 10; el.appendChild(k); } el.onclick = () => { UI.sel = it; UI.renderInv(); }; el.ondblclick = () => { if (it) { useItem(it); UI.renderInv(); } }; grid.appendChild(el); });
     for (const [slot, key] of [['eq-backpack', 'backpack'], ['eq-armor', 'armor']]) { const el = $(slot); el.querySelectorAll('img').forEach(i => i.remove()); const it = P[key]; if (it) { const im = new Image(); im.src = ICON.url(it.id); el.appendChild(im); } el.onclick = () => { UI.sel = it ? { equip: key, it } : null; UI.renderInv(); }; }
     const det = $('details'); const s = UI.sel; det.innerHTML = '';
     if (!s) { det.innerHTML = '<p class="muted">Wähle einen Gegenstand. Doppelklick = benutzen/ausrüsten.</p><p class="muted">Basis: 10 Plätze. Rucksäcke gibt es bei Kalle im Bunker oder in Schulen, Schränken und bei toten Soldaten.</p>'; return; }
@@ -63,7 +79,7 @@ const UI = {
   desc(it) {
     const d = ITEMS[it.id]; const parts = [];
     if (d.w) { const w = d.w; if (w.type === 'gun') parts.push(`Schusswaffe · ${ITEMS[w.ammo].n} · Magazin ${it.ammo}/${w.mag} · Schaden ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.auto ? 'Vollautomatisch' : 'Halbautomatisch'} · Lautstärke ${w.noise} m`); else parts.push(`Nahkampf · Schaden ${w.dmg} · leise`); }
-    if (d.food) parts.push(`Hunger +${d.food}`); if (d.water) parts.push(`Durst ${d.water > 0 ? '+' : ''}${d.water}`); if (d.hp) parts.push(`Gesundheit +${d.hp}`); if (d.rad) parts.push(`Strahlung ${d.rad > 0 ? '+' : ''}${d.rad}`); if (d.bleed) parts.push('stoppt Blutung'); if (d.stam) parts.push('füllt Ausdauer');
+    { const f = Math.round((d.food || 0) + Math.max(0, d.water || 0) * 0.7); if (f) parts.push(`Hunger +${f}`); } if (d.hp) parts.push(`Gesundheit +${d.hp}`); if (d.rad) parts.push(`Strahlung ${d.rad > 0 ? '+' : ''}${d.rad}`); if (d.bleed) parts.push('stoppt Blutung'); if (d.stam) parts.push('füllt Ausdauer');
     if (d.slots) parts.push(`+${d.slots} Inventarplätze`); if (d.armor) parts.push(`−${d.armor * 100}% Schaden`); if (d.fuel) parts.push('10 Liter Benzin für ein Auto in der Nähe'); if (d.repair) parts.push(`repariert Autos um ${d.repair}%`); if (d.battery) parts.push('lädt die Taschenlampe');
     parts.push(`Wert: ${Math.max(1, Math.round(d.v))} D-Mark`); return parts.join(' · ');
   },
@@ -74,12 +90,12 @@ const UI = {
   },
   renderLoot() {
     const list = UI.lootList; const lg = $('lootgrid'); lg.innerHTML = '';
-    list.forEach((it, i) => { const el = UI.slotEl(it); el.onclick = () => { if (invAdd(it)) { list.splice(i, 1); AUDIO.S.pickup(); if (ITEMS[it.id].cat === 'weapon' && !P.weapon) P.weapon = it; } else { if (it.id !== 'caps') msg('Inventar voll!', 'warn'); } UI.renderLoot(); }; lg.appendChild(el); });
+    list.forEach((it, i) => { const el = UI.slotEl(it); el.onclick = () => { list.splice(i, 1); if (takeItem(it, list)) { AUDIO.S.pickup(); } else { list.splice(i, 0, it); if (it.id !== 'caps') msg('Inventar voll!', 'warn'); } UI.renderLoot(); }; lg.appendChild(el); });
     if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Nichts mehr zu holen.'; lg.appendChild(p); }
     const ig = $('lootinv'); ig.innerHTML = ''; $('lootcap').textContent = `(${P.inv.filter(Boolean).length}/${cap()})`;
     P.inv.forEach(it => { const el = UI.slotEl(it, it && it === P.weapon ? 'eqd' : ''); el.onclick = () => { if (!it) return; if (UI.lootDeposit) { invRemove(it); list.push(it); } else { list.push(it); invRemove(it); } UI.renderLoot(); }; ig.appendChild(el); });
   },
-  takeAll() { const list = UI.lootList; if (!list) return; for (let i = 0; i < list.length;) { if (invAdd(list[i])) { if (ITEMS[list[i].id].cat === 'weapon' && !P.weapon) P.weapon = list[i]; list.splice(i, 1); } else i++; } if (list.length) msg('Inventar voll – nicht alles passt rein.', 'warn'); AUDIO.S.pickup(); UI.renderLoot(); },
+  takeAll() { const list = UI.lootList; if (!list) return; for (let i = 0; i < list.length;) { const it = list[i]; if (ITEMS[it.id].cat === 'weapon' && P.weapon) { i++; continue; } if (invAdd(it)) { if (ITEMS[it.id].cat === 'weapon' && !P.weapon) P.weapon = it; list.splice(i, 1); } else i++; } if (list.length) msg('Inventar voll – nicht alles passt rein.', 'warn'); AUDIO.S.pickup(); UI.renderLoot(); },
   SHOP: [['wasser', 6], ['suppe', 7], ['ravioli', 8], ['eintopf', 10], ['schoko', 4], ['cola', 5], ['verband', 8], ['medkit', 30], ['jod', 12], ['radaway', 40], ['batterie', 3], ['kanister', 25], ['klebeband', 6], ['werkzeug', 22], ['9mm', 1, 15], ['12g', 2, 8], ['556', 2, 15], ['357', 2, 6], ['8mm', 3, 5], ['turnbeutel', 15], ['schulrucksack', 45], ['wanderrucksack', 110], ['militaerrucksack', 220], ['messer', 8], ['machete', 30], ['glock', 90], ['shotgun', 180], ['weste', 120]],
   renderShop() {
     $('shopcaps').innerHTML = `<b style="color:var(--acc);font:700 18px Oswald">${P.caps}</b> D-Mark`;
@@ -100,7 +116,7 @@ const UI = {
   hud() {
     UI.hudT -= 1; const setBar = (id, v, low) => { const el = $(id); el.querySelector('i').style.width = clamp(v, 0, 100) + '%'; el.classList.toggle('low', !!low); };
     setBar('st-hp', P.hp, P.hp < 25); setBar('st-food', P.food, P.food < 15); setBar('st-water', P.water, P.water < 15); setBar('st-stam', P.stam); setBar('st-rad', P.rad, P.rad > 60);
-    const fx = []; if (P.bleed) fx.push('Blutung'); if (P.food <= 0) fx.push('Verhungern'); if (P.water <= 0) fx.push('Verdursten'); if (P.rad > 40) fx.push('Strahlenkrank'); if (P.lamp) fx.push('Lampe ' + (P.battery | 0) + '%'); $('status-fx').textContent = fx.join(' · ');
+    const fx = []; if (P.bleed) fx.push('Blutung'); if (P.food <= 0) fx.push('Verhungern'); if (P.rad > 40) fx.push('Strahlenkrank'); if (P.lamp) fx.push('Lampe ' + (P.battery | 0) + '%'); $('status-fx').textContent = fx.join(' · ');
     if (UI.hudT > 0) return; UI.hudT = 6;
     $('clock').textContent = timeStr(); $('caps').querySelector('b').textContent = P.caps;
     // Minimap
@@ -113,11 +129,13 @@ const UI = {
     const w = P.weapon; const wc = $('wicon').getContext('2d'); wc.clearRect(0, 0, 120, 60);
     if (w) { wc.save(); ICON.draw(wc, w.id, 110); wc.restore(); $('wname').textContent = ITEMS[w.id].n; const d = ITEMS[w.id].w; $('wammo').textContent = d.type === 'gun' ? (P.reloadT > 0 ? 'Lädt …' : `${w.ammo} / ${invCount(d.ammo)}`) : ''; }
     else { $('wname').textContent = 'Fäuste'; $('wammo').textContent = ''; }
+    { const mt = $('mtrack'); const tx = MIS.tracked() ? '◆ ' + MIS.status() : ''; if (mt.textContent !== tx) mt.textContent = tx; mt.classList.toggle('hidden', !tx); }
+    if (NET.ok) { const ni = $('netinfo'); const tx = NET.ws && NET.ws.readyState === 1 ? `● ${NET.count} online` : '○ verbinde …'; if (ni.textContent !== tx) ni.textContent = tx; ni.classList.remove('hidden'); }
     if (TOUCH.on) { const fa = $('fireAmmo'), tx = $('wammo').textContent; if (fa.textContent !== tx) fa.textContent = tx; }
     // Auto
     $('carhud').classList.toggle('hidden', !P.car); if (P.car) { $('speed').textContent = Math.round(P.car.spd * 0.116) + ' km/h'; $('carhud').querySelector('.gauge .bar i').style.width = (P.car.fuel / P.car.maxFuel * 100) + '%'; $('fuelnum').textContent = P.car.fuel.toFixed(1) + ' L'; $('carhud').querySelector('.bar.dmg i').style.width = P.car.hp + '%'; }
     // Hotbar
-    const hb = $('hotbar'); const sig = P.inv.slice(0, 5).map(i => i ? i.id + i.q + (i.ammo || '') + (i === P.weapon) : '-').join(); if (hb.dataset.sig !== sig) { hb.dataset.sig = sig; hb.innerHTML = ''; P.inv.slice(0, 5).forEach((it, i) => { const el = UI.slotEl(it, it && it === P.weapon ? 'eqd' : ''); const k = document.createElement('span'); k.className = 'k'; k.textContent = i + 1; el.appendChild(k); el.onclick = () => { if (it) useItem(it); }; hb.appendChild(el); }); }
+    const hb = $('hotbar'); const HB = Array.from({ length: cap() }, (_, i) => P.inv[i] || null); const sig = HB.map(i => i ? i.id + i.q + (i.ammo || '') + (i === P.weapon) : '-').join(); if (hb.dataset.sig !== sig) { hb.dataset.sig = sig; hb.innerHTML = ''; HB.forEach((it, i) => { const el = UI.slotEl(it, it && it === P.weapon ? 'eqd' : ''); const k = document.createElement('span'); k.className = 'k'; k.textContent = i < 9 ? i + 1 : i === 9 ? 0 : ''; el.appendChild(k); el.onclick = () => { if (it) useItem(it); }; hb.appendChild(el); }); }
     // Interaktionshinweis
     const it = G.panel ? null : findInteract(); const pr = $('prompt'); if (it && !G.search) { pr.textContent = TOUCH.on ? it.label.replace('[E halten]', '[E gedrückt halten]') : it.label; pr.classList.remove('hidden'); } else pr.classList.add('hidden');
     const pg = $('progress'); if (G.search) { pg.classList.remove('hidden'); pg.querySelector('.lbl').textContent = 'Durchsuche ' + G.search.title + ' …'; pg.querySelector('i').style.width = (G.search.t / G.search.dur * 100) + '%'; } else pg.classList.add('hidden');
@@ -142,13 +160,13 @@ function setupTouch() {
   { const col = document.createElement('div'); col.id = 'leftcol'; $('hud').appendChild(col); col.append($('stats'), $('minimap'), $('area')); }
   // Bewegungs-Stick erscheint dort, wo man links hintippt; überall sonst wischen = umsehen
   const pad = $('tpad'), sL = $('stickL'), knob = sL.querySelector('.knob'), R0 = 60; let mId = null, cx = 0, cy = 0, lId = null, lx = 0, ly = 0, sx = 0, sy = 0;
-  const homeL = () => { sL.style.left = ''; sL.style.top = ''; sL.style.bottom = ''; sL.classList.remove('act'); knob.style.transform = ''; };
+  const homeL = () => { TOUCH.stickSprint = false; sL.classList.remove('sprint'); sL.style.left = ''; sL.style.top = ''; sL.style.bottom = ''; sL.classList.remove('act'); knob.style.transform = ''; };
   pad.addEventListener('pointerdown', e => { AUDIO.init(); e.preventDefault();
     if (e.clientX < innerWidth * 0.42 && mId === null) { mId = e.pointerId; cx = e.clientX; cy = e.clientY; sL.style.left = (cx - 75) + 'px'; sL.style.top = (cy - 75) + 'px'; sL.style.bottom = 'auto'; sL.classList.add('act'); TOUCH.lx = TOUCH.ly = 0; }
     else if (lId === null) { lId = e.pointerId; lx = sx = e.clientX; ly = sy = e.clientY; if (!G.fp) { TOUCH.rx = TOUCH.ry = 0; TOUCH.rActive = true; } }
   });
   pad.addEventListener('pointermove', e => {
-    if (e.pointerId === mId) { let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > R0) { dx = dx / l * R0; dy = dy / l * R0; } knob.style.transform = `translate(${dx}px,${dy}px)`; TOUCH.lx = dx / R0; TOUCH.ly = dy / R0; }
+    if (e.pointerId === mId) { let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); TOUCH.stickSprint = l > R0 * 1.15; sL.classList.toggle('sprint', TOUCH.stickSprint); if (l > R0) { dx = dx / l * R0; dy = dy / l * R0; } knob.style.transform = `translate(${dx}px,${dy}px)`; TOUCH.lx = dx / R0; TOUCH.ly = dy / R0; }
     else if (e.pointerId === lId) { const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
       if (G.fp) { if (G.mode === 'play' && !G.panel) { const k = 0.0062; if (P.car) P.carLook = clamp(P.carLook + dx * k, -1.7, 1.7); else P.a += dx * k; P.pitch = clamp(P.pitch - dy * k * 0.8, -1.25, 1.25); } }
       else { let ax = e.clientX - sx, ay = e.clientY - sy; const l = Math.hypot(ax, ay); if (l > R0) { ax = ax / l * R0; ay = ay / l * R0; } TOUCH.rx = ax / R0; TOUCH.ry = ay / R0; TOUCH.rActive = true; } }
@@ -157,9 +175,9 @@ function setupTouch() {
   pad.addEventListener('pointerup', pup); pad.addEventListener('pointercancel', pup);
   TOUCH.isLooking = () => lId !== null;
   { const f = $('btnFire'); const dn = e => { e.preventDefault(); AUDIO.init(); f.setPointerCapture(e.pointerId); TOUCH.fire = true; TOUCH.fireTap = true; f.classList.add('on'); }; const up = () => { TOUCH.fire = false; f.classList.remove('on'); }; f.addEventListener('pointerdown', dn); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up); }
-  document.querySelectorAll('#tbtns button').forEach(b => { const k = b.dataset.k;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); AUDIO.init(); if (k === 'shift') { TOUCH.sprint = !TOUCH.sprint; b.classList.toggle('on', TOUCH.sprint); return; } KEY[k] = true; keyAction(k, true); b.classList.add('on'); });
-    const up = e => { if (k === 'shift') return; KEY[k] = false; keyAction(k, false); b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); });
+  document.querySelectorAll('#tbtns button, .rbtn').forEach(b => { const k = b.dataset.k;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); AUDIO.init(); if (k === 'shift') { TOUCH.sprint = !TOUCH.sprint; b.classList.toggle('on', TOUCH.sprint); return; } if (k === 'aim') { TOUCH.aim = !TOUCH.aim; b.classList.toggle('on', TOUCH.aim); return; } KEY[k] = true; keyAction(k, true); b.classList.add('on'); });
+    const up = e => { if (k === 'shift' || k === 'aim') return; KEY[k] = false; keyAction(k, false); b.classList.remove('on'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); });
 }
 addEventListener('touchstart', function once() { if (!TOUCH.on) setupTouch(); removeEventListener('touchstart', once); }, { passive: true });
 if (matchMedia('(pointer: coarse)').matches) setupTouch();
@@ -170,12 +188,15 @@ function boot() {
   buildTextures(); genWorld(SEED); buildMap(); R3.init();
   $('loading').textContent = `${WORLD.buildings.length} Gebäude, ${WORLD.cars.length} Autos, ${WORLD.trees.length} Bäume geladen (${((performance.now() - t0) / 1000).toFixed(1)} s).`;
   if (hasSave()) $('btn-cont').classList.remove('hidden');
+  $('pname').value = NET.name; $('pname').addEventListener('change', () => { NET.setName($('pname').value); $('pname').value = NET.name; }); $('pname').addEventListener('keydown', e => e.stopPropagation());
+  NET.init(); const chk = setInterval(() => { if (NET.ok) { $('onlinebox').classList.remove('hidden'); $('btn-rank').classList.remove('hidden'); clearInterval(chk); } }, 300); setTimeout(() => clearInterval(chk), 15000);
   requestAnimationFrame(loop);
 }
 function startPlay() { G.mode = 'play'; $('title').classList.add('hidden'); $('dead').classList.add('hidden'); $('hud').classList.remove('hidden'); AUDIO.init(); G.cam.x = P.x; G.cam.y = P.y; }
-$('btn-new').onclick = () => { newGame(); startPlay(); };
-$('btn-cont').onclick = () => { if (load()) { startPlay(); msg('Spielstand geladen.', 'good'); } else { newGame(); startPlay(); } };
+$('btn-new').onclick = () => { NET.setName($('pname').value); newGame(); startPlay(); if (NET.ws) NET.hello(); };
+$('btn-cont').onclick = () => { NET.setName($('pname').value); if (NET.ws) setTimeout(NET.hello, 100); if (load()) { startPlay(); msg('Spielstand geladen.', 'good'); } else { newGame(); startPlay(); } };
 $('btn-retry').onclick = () => location.reload();
+$('btn-rank').onclick = () => { NET.setName($('pname').value); UI.open('rank'); };
 addEventListener('beforeunload', () => save(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
 setTimeout(boot, 30);
