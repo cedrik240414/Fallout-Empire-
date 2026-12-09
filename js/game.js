@@ -16,8 +16,9 @@ const G = {
   mode: 'title', scene: 'world', I: null, time: 8 * 60, day: 1, zombies: [], parts: [], decals: [], tracers: [], pending: [], msgs: [],
   cam: { x: 0, y: 0, zoom: 1, shake: 0 }, panel: null, search: null, weather: { rain: 0, target: 0, t: 60 }, stepT: 0, autosave: 60,
   stats: { kills: 0, looted: 0 },
+  fp: (() => { try { return localStorage.getItem('fe-view') !== 'top'; } catch (e) { return true; } })(), // Ego-Sicht
 };
-const P = { x: 0, y: 0, a: 0, hp: 100, food: 80, water: 80, stam: 100, rad: 0, bleed: 0, inv: [], backpack: null, armor: null, weapon: null, caps: 40, car: null, lamp: false, battery: 100, phase: 0, swing: 0, swingT: 0, fireT: 0, reloadT: 0, kick: 0, flash: 0, moving: false, look: { skin: '#e0b896', shirt: '#5a5a3a', pants: '#3a3a30', hair: '#3a2a1a', backpack: null } };
+const P = { x: 0, y: 0, a: 0, pitch: 0, carLook: 0, hp: 100, food: 80, water: 80, stam: 100, rad: 0, bleed: 0, inv: [], backpack: null, armor: null, weapon: null, caps: 40, car: null, lamp: false, battery: 100, phase: 0, swing: 0, swingT: 0, fireT: 0, reloadT: 0, kick: 0, flash: 0, moving: false, look: { skin: '#e0b896', shirt: '#5a5a3a', pants: '#3a3a30', hair: '#3a2a1a', backpack: null } };
 const BASE_SLOTS = 10;
 const cap = () => BASE_SLOTS + (P.backpack ? ITEMS[P.backpack.id].slots : 0);
 
@@ -236,12 +237,12 @@ function updatePending(dt) {
   }
   G.pending = G.pending.filter(p => p.t > 0);
 }
-let fadeT = 0; function fade() { fadeT = 0.4; G.cam.x = P.x; G.cam.y = P.y; }
+let fadeT = 0; function fade() { fadeT = 0.4; P.pitch = 0; G.cam.x = P.x; G.cam.y = P.y; }
 function sleep() { const h = G.time / 60; const add = h < 7 ? (7 - h) * 60 : (24 - h + 7) * 60; G.time = 7 * 60; G.day++; P.food = Math.max(5, P.food - add / 18); P.water = Math.max(5, P.water - add / 14); P.hp = Math.min(100, P.hp + 50); P.stam = 100; G.zombies = []; msg('Du hast geschlafen. Tag ' + G.day + ' beginnt.', 'good'); fade(); save(); }
 
 // ---------- Autos ----------
-function enterCar(c) { if (c.wreck) return; P.car = c; c.lights = darkness() > 0.4; msg(c.fuel > 0 ? `Motor läuft. Tank: ${c.fuel.toFixed(1)} L` : 'Tank leer – du brauchst einen Benzinkanister.', c.fuel > 0 ? '' : 'warn'); if (c.fuel > 0) { AUDIO.S.start(); noise(c.x, c.y, 900); } G.cam.targetZoom = 0.72; }
-function exitCar() { const c = P.car; P.car = null; AUDIO.setEngine(false); const sx = -Math.sin(c.a), sy = Math.cos(c.a); for (const s of [-1, 1]) { const x = c.x + sx * s * (c.h / 2 + 12), y = c.y + sy * s * (c.h / 2 + 12); if (inYellow(x, y) && !inWater(x, y) && !WORLD.bhash.query(x - 40, y - 40, x + 40, y + 40).some(b => pointInOBB(x, y, b, 8))) { P.x = x; P.y = y; break; } } G.cam.targetZoom = 1; }
+function enterCar(c) { if (c.wreck) return; P.car = c; P.carLook = 0; P.pitch = Math.min(P.pitch, 0); c.lights = darkness() > 0.4; msg(c.fuel > 0 ? `Motor läuft. Tank: ${c.fuel.toFixed(1)} L` : 'Tank leer – du brauchst einen Benzinkanister.', c.fuel > 0 ? '' : 'warn'); if (c.fuel > 0) { AUDIO.S.start(); noise(c.x, c.y, 900); } G.cam.targetZoom = 0.72; }
+function exitCar() { const c = P.car; P.car = null; P.a = c.a + P.carLook; P.carLook = 0; AUDIO.setEngine(false); const sx = -Math.sin(c.a), sy = Math.cos(c.a); for (const s of [-1, 1]) { const x = c.x + sx * s * (c.h / 2 + 12), y = c.y + sy * s * (c.h / 2 + 12); if (inYellow(x, y) && !inWater(x, y) && !WORLD.bhash.query(x - 40, y - 40, x + 40, y + 40).some(b => pointInOBB(x, y, b, 8))) { P.x = x; P.y = y; break; } } G.cam.targetZoom = 1; }
 function updateCar(c, dt, inp) {
   const fx = Math.cos(c.a), fy = Math.sin(c.a);
   let fwd = c.vx * fx + c.vy * fy, side = -c.vx * fy + c.vy * fx;
@@ -273,6 +274,7 @@ function updateCar(c, dt, inp) {
   c.spd = spd;
 }
 
+function panOf(x, y) { if (G.fp) { const a = P.car ? P.car.a + P.carLook : P.a; return clamp(Math.sin(angDiff(a, Math.atan2(y - P.y, x - P.x))), -1, 1); } return clamp((x - P.x) / 900, -1, 1); }
 // ---------- Zombie-KI ----------
 function losClear(x0, y0, x1, y1) { for (const b of WORLD.bhash.query(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1))) { const d = dist(x0, y0, x1, y1); const t = rayOBB(x0, y0, (x1 - x0) / d, (y1 - y0) / d, b); if (t < d) return false; } return true; }
 function updateZombies(list, dt, interior) {
@@ -283,7 +285,7 @@ function updateZombies(list, dt, interior) {
     z.flash = Math.max(0, z.flash - dt * 5); z.atk -= dt;
     const d = dist(z.x, z.y, px, py);
     z.losT = (z.losT || 0) - dt;
-    if (z.losT <= 0) { z.losT = 0.25 + R() * 0.2; const sight = z.T.sight * (night ? (P.lamp ? 1.1 : 0.65) : 1) * (P.car ? 1.5 : 1); if (d < 45 || (d < sight && (interior || losClear(z.x, z.y, px, py)))) { if (z.state !== 'chase') { if (d < 1200) AUDIO.S.groan(clamp((z.x - px) / 900, -1, 1), 0.3); } z.state = 'chase'; z.lost = 0; } else if (z.state === 'chase') { z.lost = (z.lost || 0) + 0.3; if (z.lost > 4) { z.state = 'investigate'; z.tx = px; z.ty = py; z.inv = 8; } } }
+    if (z.losT <= 0) { z.losT = 0.25 + R() * 0.2; const sight = z.T.sight * (night ? (P.lamp ? 1.1 : 0.65) : 1) * (P.car ? 1.5 : 1); if (d < 45 || (d < sight && (interior || losClear(z.x, z.y, px, py)))) { if (z.state !== 'chase') { if (d < 1200) AUDIO.S.groan(panOf(z.x, z.y), 0.3); } z.state = 'chase'; z.lost = 0; } else if (z.state === 'chase') { z.lost = (z.lost || 0) + 0.3; if (z.lost > 4) { z.state = 'investigate'; z.tx = px; z.ty = py; z.inv = 8; } } }
     let tx = z.x, ty = z.y, spd = z.spd;
     if (z.state === 'chase') { tx = px; ty = py; spd *= night ? 1.15 : 1; }
     else if (z.state === 'investigate') { tx = z.tx; ty = z.ty; spd *= 0.85; z.inv -= dt; if (dist(z.x, z.y, tx, ty) < 20 || z.inv <= 0) { z.state = 'wander'; if (z.doorOf && dist(z.x, z.y, z.doorOf.door.x, z.doorOf.door.y) < 60 && G.scene === 'interior' && G.I.b === z.doorOf) { z.alive = false; z.gone = true; G.pending.push({ z, t: 1, to: 'interior', b: z.doorOf }); } z.doorOf = null; } }
@@ -303,9 +305,9 @@ function updateZombies(list, dt, interior) {
     if (moving && realMv < spd * dt * 0.25) { z.stuck += dt; if (z.stuck > 0.6) { z.a += (R() < 0.5 ? 1 : -1) * 1.4; z.stuck = 0; } } else z.stuck = 0;
     // Angriff
     if (z.state === 'chase' && d < 18 + 6 * z.T.scale && z.atk <= 0) {
-      z.atk = 1.1; if (P.car) { P.car.hp -= z.T.dmg * 0.15; } else { const arm = P.armor ? ITEMS[P.armor.id].armor : 0; P.hp -= z.T.dmg * (1 - arm) * R.range(0.8, 1.2); if (R() < 0.25 * (1 - arm)) { P.bleed = 1; msg('Du blutest! Verband benutzen.', 'warn'); } if (z.T.rad) P.rad = Math.min(100, P.rad + z.T.rad); AUDIO.S.hurt(); G.cam.shake = 5; G.hurtT = 0.4; bloodBurst(P.x, P.y, Math.cos(z.a), Math.sin(z.a), '#7a0a0a', 6); }
+      z.atk = 1.1; if (P.car) { P.car.hp -= z.T.dmg * 0.15; } else { const arm = P.armor ? ITEMS[P.armor.id].armor : 0; P.hp -= z.T.dmg * (1 - arm) * R.range(0.8, 1.2); if (R() < 0.25 * (1 - arm)) { P.bleed = 1; msg('Du blutest! Verband benutzen.', 'warn'); } if (z.T.rad) P.rad = Math.min(100, P.rad + z.T.rad); AUDIO.S.hurt(); G.cam.shake = 5; G.hurtT = 0.4; G.hurtFrom = { a: Math.atan2(z.y - P.y, z.x - P.x), t: 1.2 }; bloodBurst(P.x, P.y, Math.cos(z.a), Math.sin(z.a), '#7a0a0a', 6); }
     }
-    z.groan -= dt; if (z.groan <= 0) { z.groan = R.range(4, 14); if (d < 1000) AUDIO.S.groan(clamp((z.x - px) / 900, -1, 1), 0.18 * (1 - d / 1000)); }
+    z.groan -= dt; if (z.groan <= 0) { z.groan = R.range(4, 14); if (d < 1000) AUDIO.S.groan(panOf(z.x, z.y), 0.18 * (1 - d / 1000)); }
     if (z.T.rad && d < 200 && !P.car) { P.rad = Math.min(100, P.rad + dt * 1.2); if (R() < dt * 6) AUDIO.S.geiger(1); }
   }
   // Tote und weit entfernte entfernen
@@ -338,14 +340,16 @@ function keyAction(k, down) {
     case 'r': reload(); break;
     case 'tab': case 'i': UI.open('inv'); break;
     case 'm': UI.open('map'); break;
+    case 'v': G.fp = !G.fp; P.pitch = 0; try { localStorage.setItem('fe-view', G.fp ? 'fp' : 'top'); } catch (e) { } if (!G.fp && document.exitPointerLock) document.exitPointerLock(); msg(G.fp ? 'Ego-Sicht (Maus klicken zum Umsehen)' : 'Draufsicht'); break;
     case 'l': if (P.battery > 0) { P.lamp = !P.lamp; AUDIO.S.empty(); } else msg('Batterie leer – finde Batterien.', 'warn'); break;
     case 'h': if (P.car) { AUDIO.S.horn(); noise(P.car.x, P.car.y, 3000); msg('HUUUP! Das hört jeder Zombie im Umkreis.'); } break;
     case 'q': { const ws = P.inv.filter(i => i && ITEMS[i.id].cat === 'weapon'); if (!ws.length) break; const idx = ws.indexOf(P.weapon); P.weapon = ws[(idx + 1) % ws.length]; msg(ITEMS[P.weapon.id].n); break; }
     case '1': case '2': case '3': case '4': case '5': { const it = P.inv[+k - 1]; if (it) useItem(it); break; }
   }
 }
-cv.addEventListener('mousemove', e => { MOUSE.x = e.clientX; MOUSE.y = e.clientY; });
-cv.addEventListener('mousedown', e => { AUDIO.init(); if (e.button === 0) MOUSE.down = true; });
+cv.addEventListener('mousemove', e => { MOUSE.x = e.clientX; MOUSE.y = e.clientY;
+  if (G.fp && G.mode === 'play' && !G.panel && (document.pointerLockElement === cv || MOUSE.down)) { const k = 0.0024; if (P.car) P.carLook = clamp(P.carLook + e.movementX * k, -1.7, 1.7); else P.a += e.movementX * k; P.pitch = clamp(P.pitch - e.movementY * k, -1.25, 1.25); } });
+cv.addEventListener('mousedown', e => { AUDIO.init(); if (G.fp && G.mode === 'play' && !G.panel && document.pointerLockElement !== cv && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (err) { } } if (e.button === 0) MOUSE.down = true; });
 addEventListener('mouseup', () => MOUSE.down = false);
 cv.addEventListener('wheel', e => { G.cam.targetZoom = clamp((G.cam.targetZoom || G.cam.zoom) * (e.deltaY > 0 ? 0.9 : 1.1), 0.55, 1.7); }, { passive: true });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -364,8 +368,9 @@ function update(dt) {
   const panelOpen = !!G.panel;
   if (panelOpen) { mx = my = 0; }
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+  if (G.fp && !P.car) { const f = -my, r = mx, ca = Math.cos(P.a), sa = Math.sin(P.a); mx = ca * f - sa * r; my = sa * f + ca * r; }
   if (P.car) {
-    const c = P.car; updateCar(c, dt, { x: mx, y: my, hand: KEY[' '] }); P.x = c.x; P.y = c.y;
+    const c = P.car; updateCar(c, dt, { x: mx, y: my, hand: KEY[' '] }); P.x = c.x; P.y = c.y; if (G.fp && TOUCH.on) P.carLook = TOUCH.rActive ? TOUCH.rx * 1.4 : P.carLook * Math.pow(0.1, dt);
   } else {
     const sprint = (KEY['shift'] || TOUCH.sprint) && P.stam > 1 && ml > 0.1;
     const spd = (sprint ? 175 : 105) * (P.hp < 25 ? 0.8 : 1) * (G.search ? 0 : 1);
@@ -377,7 +382,13 @@ function update(dt) {
   }
   // Zielen
   const cam = G.cam;
-  if (!P.car) {
+  if (!P.car && G.fp) {
+    if (TOUCH.on && TOUCH.rActive) { P.a += TOUCH.rx * Math.abs(TOUCH.rx) * 3.2 * dt; P.pitch = clamp(P.pitch - TOUCH.ry * Math.abs(TOUCH.ry) * 1.8 * dt, -1.25, 1.25); }
+    if (TOUCH.on && (TOUCH.fire || TOUCH.fireTap)) { const t = autoAim(); if (t) { const d = angDiff(P.a, Math.atan2(t.y - P.y, t.x - P.x)); if (Math.abs(d) < 0.4) P.a += d * Math.min(1, dt * 12); } }
+    const wantFire = !panelOpen && (MOUSE.down || TOUCH.fire || TOUCH.fireTap);
+    if (wantFire) { const d = P.weapon && ITEMS[P.weapon.id].w; if (!d || d.auto || d.type === 'melee' || !P.triggerHeld) fire(); P.triggerHeld = !TOUCH.fireTap || TOUCH.fire; } else P.triggerHeld = false;
+    TOUCH.fireTap = false;
+  } else if (!P.car) {
     if (TOUCH.on) { if (TOUCH.rActive && Math.hypot(TOUCH.rx, TOUCH.ry) > 0.2) P.a = Math.atan2(TOUCH.ry, TOUCH.rx); else if (TOUCH.fire || TOUCH.fireTap) { const t = autoAim(); if (t) P.a = Math.atan2(t.y - P.y, t.x - P.x); else if (ml > 0.1) P.a = Math.atan2(my, mx); } else if (ml > 0.1) P.a += angDiff(P.a, Math.atan2(my, mx)) * Math.min(1, dt * 10); }
     else { const mw = R3.mouseWorld(MOUSE.x, MOUSE.y); if (mw) { MOUSE.wx = mw.x; MOUSE.wy = mw.y; P.a = Math.atan2(MOUSE.wy - P.y, MOUSE.wx - P.x); } }
     const wantFire = !panelOpen && (MOUSE.down || TOUCH.fire || TOUCH.fireTap || (TOUCH.rActive && Math.hypot(TOUCH.rx, TOUCH.ry) > 0.75));
@@ -416,7 +427,9 @@ function update(dt) {
   cam.zoom += (tz - cam.zoom) * Math.min(1, dt * 3);
   const look = P.car ? 0.45 : 0; const lx = P.car ? P.car.vx * look : (TOUCH.on ? 0 : clamp((MOUSE.x - VW / 2) * 0.25, -200, 200) / cam.zoom), ly = P.car ? P.car.vy * look : (TOUCH.on ? 0 : clamp((MOUSE.y - VH / 2) * 0.3, -160, 160) / cam.zoom);
   cam.x += (P.x + lx - cam.x) * Math.min(1, dt * 6); cam.y += (P.y + ly - cam.y) * Math.min(1, dt * 6);
+  if (G.fp) { cam.x = P.x; cam.y = P.y; }
   cam.shake = Math.max(0, cam.shake - dt * 18);
+  if (G.hurtFrom) { G.hurtFrom.t -= dt; if (G.hurtFrom.t <= 0) G.hurtFrom = null; }
   G.autosave -= dt; if (G.autosave <= 0) { G.autosave = 60; save(true); }
 }
 function die() { G.mode = 'dead'; AUDIO.setEngine(false); try { localStorage.removeItem('fallout-empire-3d'); } catch (e) { } const h = Math.floor(G.time / 60); document.getElementById('deadtxt').textContent = `Du hast ${G.day} Tag(e) in Ratingen überlebt, ${G.stats.kills} Zombies erledigt und ${G.stats.looted} Behälter durchsucht. Gestorben um ${String(h).padStart(2, '0')}:${String(Math.floor(G.time % 60)).padStart(2, '0')} Uhr.`; document.getElementById('dead').classList.remove('hidden'); document.getElementById('hud').classList.add('hidden'); }
@@ -430,6 +443,11 @@ function overlay() {
   const zl = G.scene === 'world' ? G.zombies : G.I.zombies;
   for (const z of zl) { if (!z.alive || z.hp >= z.maxhp) continue; const s = R3.toScreen(z.x, z.y, 70 * z.T.scale); if (!s) continue; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(s[0] - 16, s[1], 32, 4); ctx.fillStyle = '#c0392b'; ctx.fillRect(s[0] - 16, s[1], 32 * z.hp / z.maxhp, 4); }
   if (G.scene === 'interior' && G.I.safe) { const s = R3.toScreen(7 * T, 1.6 * T, 78); if (s) { ctx.font = '600 13px Oswald, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText('Kalle (Händler)', s[0], s[1]); ctx.fillStyle = '#e8c21a'; ctx.fillText('Kalle (Händler)', s[0], s[1]); } }
+  if (G.fp && !P.car && !G.panel) { const d = P.weapon ? ITEMS[P.weapon.id].w : null; const cx = VW / 2, cy = VH / 2; const gap = d && d.type === 'gun' ? 6 + d.spread * 160 * (P.moving ? 1.5 : 1) + P.kick * 2 : 5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 3; ctx.beginPath();
+    if (d && d.type === 'gun') for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(cx + dx * gap, cy + dy * gap); ctx.lineTo(cx + dx * (gap + 8), cy + dy * (gap + 8)); } else { ctx.arc(cx, cy, 9, 0, TAU); }
+    ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(cx - 1, cy - 1, 2, 2); ctx.shadowBlur = 0; }
+  if (G.fp && G.hurtFrom) { const yaw = P.car ? P.car.a + P.carLook : P.a; const rel = angDiff(yaw, G.hurtFrom.a); const ang = rel - Math.PI / 2; const r = Math.min(VW, VH) * 0.32; const x = VW / 2 + Math.cos(ang) * r, y = VH / 2 + Math.sin(ang) * r; ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = `rgba(200,20,10,${Math.min(0.8, G.hurtFrom.t)})`; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-6, -26); ctx.lineTo(-2, 0); ctx.lineTo(-6, 26); ctx.closePath(); ctx.fill(); ctx.restore(); }
   // Regen
   if (G.weather.rain > 0.05 && G.scene === 'world') { ctx.strokeStyle = 'rgba(180,190,200,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); const n = G.weather.rain * 260; for (let i = 0; i < n; i++) { const x = (hash2(i, 1) * VW + t * 60 + i * 7) % VW, y = (hash2(i, 2) * VH + t * 900 * (0.8 + hash2(i, 3) * 0.4)) % VH; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 14); } ctx.stroke(); }
   // Strahlungs-Dunst

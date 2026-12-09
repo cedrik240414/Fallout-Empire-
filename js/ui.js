@@ -38,7 +38,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } },
   close() { if (!G.panel) return; $('panel-' + G.panel).classList.add('hidden'); G.panel = null; },
   slotEl(it, extra = '') { const d = it ? ITEMS[it.id] : null; const el = document.createElement('div'); el.className = 'slot ' + extra; if (it) { const im = new Image(); im.src = ICON.url(it.id); im.alt = d.n; el.appendChild(im); if (it.q > 1) { const q = document.createElement('span'); q.className = 'q'; q.textContent = '×' + it.q; el.appendChild(q); } else if (d.w && d.w.type === 'gun') { const q = document.createElement('span'); q.className = 'q'; q.textContent = it.ammo + '/' + d.w.mag; el.appendChild(q); } el.title = d.n; } return el; },
   renderInv() {
