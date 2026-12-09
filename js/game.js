@@ -370,7 +370,7 @@ function update(dt) {
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
   if (G.fp && !P.car) { const f = -my, r = mx, ca = Math.cos(P.a), sa = Math.sin(P.a); mx = ca * f - sa * r; my = sa * f + ca * r; }
   if (P.car) {
-    const c = P.car; updateCar(c, dt, { x: mx, y: my, hand: KEY[' '] }); P.x = c.x; P.y = c.y; if (G.fp && TOUCH.on) P.carLook = TOUCH.rActive ? TOUCH.rx * 1.4 : P.carLook * Math.pow(0.1, dt);
+    const c = P.car; updateCar(c, dt, { x: mx, y: my, hand: KEY[' '] }); P.x = c.x; P.y = c.y; if (G.fp && TOUCH.on && !(TOUCH.isLooking && TOUCH.isLooking())) P.carLook *= Math.pow(0.35, dt);
   } else {
     const sprint = (KEY['shift'] || TOUCH.sprint) && P.stam > 1 && ml > 0.1;
     const spd = (sprint ? 175 : 105) * (P.hp < 25 ? 0.8 : 1) * (G.search ? 0 : 1);
@@ -383,7 +383,6 @@ function update(dt) {
   // Zielen
   const cam = G.cam;
   if (!P.car && G.fp) {
-    if (TOUCH.on && TOUCH.rActive) { P.a += TOUCH.rx * Math.abs(TOUCH.rx) * 3.2 * dt; P.pitch = clamp(P.pitch - TOUCH.ry * Math.abs(TOUCH.ry) * 1.8 * dt, -1.25, 1.25); }
     if (TOUCH.on && (TOUCH.fire || TOUCH.fireTap)) { const t = autoAim(); if (t) { const d = angDiff(P.a, Math.atan2(t.y - P.y, t.x - P.x)); if (Math.abs(d) < 0.4) P.a += d * Math.min(1, dt * 12); } }
     const wantFire = !panelOpen && (MOUSE.down || TOUCH.fire || TOUCH.fireTap);
     if (wantFire) { const d = P.weapon && ITEMS[P.weapon.id].w; if (!d || d.auto || d.type === 'melee' || !P.triggerHeld) fire(); P.triggerHeld = !TOUCH.fireTap || TOUCH.fire; } else P.triggerHeld = false;
@@ -391,7 +390,7 @@ function update(dt) {
   } else if (!P.car) {
     if (TOUCH.on) { if (TOUCH.rActive && Math.hypot(TOUCH.rx, TOUCH.ry) > 0.2) P.a = Math.atan2(TOUCH.ry, TOUCH.rx); else if (TOUCH.fire || TOUCH.fireTap) { const t = autoAim(); if (t) P.a = Math.atan2(t.y - P.y, t.x - P.x); else if (ml > 0.1) P.a = Math.atan2(my, mx); } else if (ml > 0.1) P.a += angDiff(P.a, Math.atan2(my, mx)) * Math.min(1, dt * 10); }
     else { const mw = R3.mouseWorld(MOUSE.x, MOUSE.y); if (mw) { MOUSE.wx = mw.x; MOUSE.wy = mw.y; P.a = Math.atan2(MOUSE.wy - P.y, MOUSE.wx - P.x); } }
-    const wantFire = !panelOpen && (MOUSE.down || TOUCH.fire || TOUCH.fireTap || (TOUCH.rActive && Math.hypot(TOUCH.rx, TOUCH.ry) > 0.75));
+    const wantFire = !panelOpen && (MOUSE.down || TOUCH.fire || TOUCH.fireTap);
     if (wantFire) { const d = P.weapon && ITEMS[P.weapon.id].w; if (!d || d.auto || d.type === 'melee' || !P.triggerHeld) fire(); P.triggerHeld = !TOUCH.fireTap || TOUCH.fire; } else P.triggerHeld = false;
     TOUCH.fireTap = false;
   }

@@ -113,6 +113,7 @@ const UI = {
     const w = P.weapon; const wc = $('wicon').getContext('2d'); wc.clearRect(0, 0, 120, 60);
     if (w) { wc.save(); ICON.draw(wc, w.id, 110); wc.restore(); $('wname').textContent = ITEMS[w.id].n; const d = ITEMS[w.id].w; $('wammo').textContent = d.type === 'gun' ? (P.reloadT > 0 ? 'Lädt …' : `${w.ammo} / ${invCount(d.ammo)}`) : ''; }
     else { $('wname').textContent = 'Fäuste'; $('wammo').textContent = ''; }
+    if (TOUCH.on) { const fa = $('fireAmmo'), tx = $('wammo').textContent; if (fa.textContent !== tx) fa.textContent = tx; }
     // Auto
     $('carhud').classList.toggle('hidden', !P.car); if (P.car) { $('speed').textContent = Math.round(P.car.spd * 0.116) + ' km/h'; $('carhud').querySelector('.gauge .bar i').style.width = (P.car.fuel / P.car.maxFuel * 100) + '%'; $('fuelnum').textContent = P.car.fuel.toFixed(1) + ' L'; $('carhud').querySelector('.bar.dmg i').style.width = P.car.hp + '%'; }
     // Hotbar
@@ -137,13 +138,24 @@ $('takeall').onclick = () => UI.takeAll();
 // ---------- Touch-Steuerung ----------
 function setupTouch() {
   TOUCH.on = true; document.body.classList.add('touch'); $('touch').classList.remove('hidden');
-  const stick = (el, cb) => { const knob = el.querySelector('.knob'); let id = null, cx = 0, cy = 0; const R0 = 60;
-    el.addEventListener('pointerdown', e => { AUDIO.init(); id = e.pointerId; el.setPointerCapture(id); const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); });
-    const move = e => { if (e.pointerId !== id) return; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > R0) { dx = dx / l * R0; dy = dy / l * R0; } knob.style.transform = `translate(${dx}px,${dy}px)`; cb(dx / R0, dy / R0, true); };
-    el.addEventListener('pointermove', move);
-    const up = e => { if (e.pointerId !== id) return; id = null; knob.style.transform = ''; cb(0, 0, false); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); };
-  stick($('stickL'), (x, y) => { TOUCH.lx = x; TOUCH.ly = y; });
-  stick($('stickR'), (x, y, a) => { TOUCH.rx = x; TOUCH.ry = y; TOUCH.rActive = a; });
+  // linke Spalte: Statusleisten + Minikarte
+  { const col = document.createElement('div'); col.id = 'leftcol'; $('hud').appendChild(col); col.append($('stats'), $('minimap'), $('area')); }
+  // Bewegungs-Stick erscheint dort, wo man links hintippt; überall sonst wischen = umsehen
+  const pad = $('tpad'), sL = $('stickL'), knob = sL.querySelector('.knob'), R0 = 60; let mId = null, cx = 0, cy = 0, lId = null, lx = 0, ly = 0, sx = 0, sy = 0;
+  const homeL = () => { sL.style.left = ''; sL.style.top = ''; sL.style.bottom = ''; sL.classList.remove('act'); knob.style.transform = ''; };
+  pad.addEventListener('pointerdown', e => { AUDIO.init(); e.preventDefault();
+    if (e.clientX < innerWidth * 0.42 && mId === null) { mId = e.pointerId; cx = e.clientX; cy = e.clientY; sL.style.left = (cx - 75) + 'px'; sL.style.top = (cy - 75) + 'px'; sL.style.bottom = 'auto'; sL.classList.add('act'); TOUCH.lx = TOUCH.ly = 0; }
+    else if (lId === null) { lId = e.pointerId; lx = sx = e.clientX; ly = sy = e.clientY; if (!G.fp) { TOUCH.rx = TOUCH.ry = 0; TOUCH.rActive = true; } }
+  });
+  pad.addEventListener('pointermove', e => {
+    if (e.pointerId === mId) { let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > R0) { dx = dx / l * R0; dy = dy / l * R0; } knob.style.transform = `translate(${dx}px,${dy}px)`; TOUCH.lx = dx / R0; TOUCH.ly = dy / R0; }
+    else if (e.pointerId === lId) { const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+      if (G.fp) { if (G.mode === 'play' && !G.panel) { const k = 0.0062; if (P.car) P.carLook = clamp(P.carLook + dx * k, -1.7, 1.7); else P.a += dx * k; P.pitch = clamp(P.pitch - dy * k * 0.8, -1.25, 1.25); } }
+      else { let ax = e.clientX - sx, ay = e.clientY - sy; const l = Math.hypot(ax, ay); if (l > R0) { ax = ax / l * R0; ay = ay / l * R0; } TOUCH.rx = ax / R0; TOUCH.ry = ay / R0; TOUCH.rActive = true; } }
+  });
+  const pup = e => { if (e.pointerId === mId) { mId = null; TOUCH.lx = TOUCH.ly = 0; homeL(); } else if (e.pointerId === lId) { lId = null; TOUCH.rx = TOUCH.ry = 0; TOUCH.rActive = false; TOUCH.looking = false; } };
+  pad.addEventListener('pointerup', pup); pad.addEventListener('pointercancel', pup);
+  TOUCH.isLooking = () => lId !== null;
   { const f = $('btnFire'); const dn = e => { e.preventDefault(); AUDIO.init(); f.setPointerCapture(e.pointerId); TOUCH.fire = true; TOUCH.fireTap = true; f.classList.add('on'); }; const up = () => { TOUCH.fire = false; f.classList.remove('on'); }; f.addEventListener('pointerdown', dn); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up); }
   document.querySelectorAll('#tbtns button').forEach(b => { const k = b.dataset.k;
     b.addEventListener('pointerdown', e => { e.preventDefault(); AUDIO.init(); if (k === 'shift') { TOUCH.sprint = !TOUCH.sprint; b.classList.toggle('on', TOUCH.sprint); return; } KEY[k] = true; keyAction(k, true); b.classList.add('on'); });
