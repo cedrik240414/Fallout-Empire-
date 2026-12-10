@@ -13,7 +13,7 @@ const NET = (() => {
   N.connect = () => {
     if (!N.ok || !N.sid || (N.ws && N.ws.readyState <= 1)) return; const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws?sid=' + N.sid;
     let ws; try { ws = new WebSocket(url); } catch (e) { return; } N.ws = ws;
-    ws.onopen = () => { N.retry = 0; if (P.look) N.hello(); };
+    ws.onopen = () => { N.retry = 0; if (P.look) N.hello(); clearInterval(N.pingI); N.pingI = setInterval(() => { if (N.ws === ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping' })); }, 10000); };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } N.onMsg(m); };
     ws.onclose = () => { if (N.ws !== ws) return; setTimeout(N.checkVersion, 1500); N.ws = null; N.players.clear(); N.count = 0; N.retry = Math.min(30, N.retry * 2 + 2); setTimeout(N.connect, N.retry * 1000); };
   };

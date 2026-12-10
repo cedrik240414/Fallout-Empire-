@@ -71,10 +71,10 @@ export class Lobby extends DurableObject {
       const pair = new WebSocketPair(); const [client, server] = Object.values(pair);
       const id = crypto.randomUUID().slice(0, 8);
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ id, name: who.name, look: null, st: null });
-      const others = this.ctx.getWebSockets().filter(w => w !== server).map(w => w.deserializeAttachment()).filter(a => a && a.st).map(a => ({ id: a.id, name: a.name, look: a.look, ...a.st }));
-      server.send(JSON.stringify({ t: 'welcome', id, players: others, count: this.ctx.getWebSockets().length }));
-      this.broadcast({ t: 'count', count: this.ctx.getWebSockets().length });
+      server.serializeAttachment({ id, name: who.name, look: null, st: null, seen: Date.now() });
+      const others = this.live().filter(w => w !== server).map(w => w.deserializeAttachment()).filter(a => a && a.st).map(a => ({ id: a.id, name: a.name, look: a.look, ...a.st }));
+      server.send(JSON.stringify({ t: 'welcome', id, players: others, count: this.live().length }));
+      this.broadcast({ t: 'count', count: this.live().length });
       return new Response(null, { status: 101, webSocket: client });
     }
     if (url.pathname === '/api/leaderboard') {
@@ -84,7 +84,7 @@ export class Lobby extends DurableObject {
       let me = null; const w = this.who(url.searchParams.get('sid'));
       if (w) { const r = this.sql.exec(`SELECT name, score, days, kills, looted, missions, enemies, bases FROM scores WHERE tok = ?`, 'acc:' + w.nlc).toArray()[0]; if (r) { me = r; me.place = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE ${col} > ?`, r[col]).toArray()[0].n + 1; } }
       const total = this.sql.exec(`SELECT COUNT(*) AS n FROM scores`).toArray()[0].n;
-      return json({ cat: col, rows, me, total, online: this.ctx.getWebSockets().length });
+      return json({ cat: col, rows, me, total, online: this.live().length });
     }
     if (url.pathname === '/api/score' && req.method === 'POST') {
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
@@ -105,23 +105,27 @@ export class Lobby extends DurableObject {
     return json({ error: 'nicht gefunden' }, 404);
   }
   who(sid) { if (typeof sid !== 'string' || !/^[a-f0-9]{48}$/.test(sid)) return null; const r = this.sql.exec(`SELECT a.nlc, a.name FROM sessions s JOIN accounts a ON a.nlc = s.nlc WHERE s.sid = ?`, sid).toArray()[0]; return r || null; }
+  // Nur Verbindungen zählen, die sich in den letzten 20 s gemeldet haben; tote Verbindungen schließen
+  live() { const now = Date.now(); return this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); const age = now - ((a && a.seen) || 0); if (age > 60000) { try { w.close(1000, 'timeout'); } catch (e) { } return false; } return age < 20000; }); }
   broadcast(msg, except) { const s = JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) if (w !== except) { try { w.send(s); } catch (e) { } } }
   async webSocketMessage(ws, data) {
     if (typeof data !== 'string' || data.length > 2000) return;
     let m; try { m = JSON.parse(data); } catch (e) { return; }
-    const a = ws.deserializeAttachment(); if (!a) return;
+    const a = ws.deserializeAttachment(); if (!a) return; a.seen = Date.now();
     if (m.t === 'st') {
       const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0 };
       a.st = st; ws.serializeAttachment(a); this.broadcast({ t: 'st', id: a.id, name: a.name, ...st }, ws);
     } else if (m.t === 'hello') {
       a.look = m.look && typeof m.look === 'object' ? Object.fromEntries(Object.entries(m.look).slice(0, 12).map(([k, v]) => [String(k).slice(0, 12), typeof v === 'string' ? v.slice(0, 20) : !!v])) : null;
       ws.serializeAttachment(a); this.broadcast({ t: 'hello', id: a.id, name: a.name, look: a.look }, ws);
+    } else if (m.t === 'ping') {
+      ws.serializeAttachment(a); try { ws.send(JSON.stringify({ t: 'count', count: this.live().length })); } catch (e) { }
     } else if (m.t === 'shot') {
       this.broadcast({ t: 'shot', id: a.id, w: typeof m.w === 'string' ? m.w.slice(0, 16) : '' }, ws);
     } else if (m.t === 'chat') {
       const txt = String(m.txt || '').slice(0, 120).trim(); if (txt) this.broadcast({ t: 'chat', id: a.id, name: a.name, txt });
     }
   }
-  async webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.broadcast({ t: 'leave', id: a.id }, ws); this.broadcast({ t: 'count', count: this.ctx.getWebSockets().length - 1 }, ws); }
+  async webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.broadcast({ t: 'leave', id: a.id }, ws); this.broadcast({ t: 'count', count: this.live().filter(w => w !== ws).length }, ws); }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 }
