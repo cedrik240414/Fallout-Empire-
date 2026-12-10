@@ -140,7 +140,7 @@ const LOOT = {
   locker_police: [['sek', 0.25], ['glock', 3], ['p99', 3], ['mp5', 1], ['usp', 1], ['ump', 0.5], ['45acp', 2, 8, 24], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
   gunsafe: [['revolver', 3], ['k98', 2], ['shotgun', 3], ['glock', 2], ['357', 4, 6, 18], ['8mm', 4, 5, 15], ['12g', 4, 6, 14], ['9mm', 4, 10, 30]],
   military: [['exo', 0.12], ['abc', 0.6], ['sek', 0.2], ['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
-  ebunker: [['rpg', 0.5], ['rakete', 1.2, 1, 3], ['m249', 0.6], ['scar', 0.8], ['hk416', 0.8], ['barrett', 0.3], ['awm', 0.3], ['sek', 0.5], ['exo', 0.2], ['abc', 0.5], ['762n', 2, 30, 90], ['50bmg', 0.6, 5, 15], ['medkit', 2], ['radaway', 1]],
+  ebunker: [['keycard', 0.8], ['rpg', 0.5], ['rakete', 1.2, 1, 3], ['m249', 0.6], ['scar', 0.8], ['hk416', 0.8], ['barrett', 0.3], ['awm', 0.3], ['sek', 0.5], ['exo', 0.2], ['abc', 0.5], ['762n', 2, 30, 90], ['50bmg', 0.6, 5, 15], ['medkit', 2], ['radaway', 1]],
   tools: [['brechstange', 4], ['axt', 1.5], ['werkzeug', 3], ['klebeband', 5], ['kanister', 2], ['leerkanister', 3], ['batterie', 3], ['machete', 1.5]],
   garage: [['motorrad', 0.6], ['lederjacke', 0.6], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
   fire: [['schiene', 2], ['feuerwehr', 2], ['abc', 0.4], ['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
@@ -155,6 +155,9 @@ const LOOT = {
   car: [['wasser', 3], ['cola', 2], ['chips', 2], ['zigaretten', 3], ['verband', 2], ['kanister', 1.2], ['klebeband', 2], ['schulrucksack', 0.5], ['9mm', 0.6, 4, 12], ['handy', 1]],
   church: [['wasser', 3], ['brot', 3], ['verband', 2], ['schmuck', 1]],
   school: [['schulrucksack', 4], ['turnbeutel', 3], ['schoko', 4], ['saft', 3], ['verband', 1]],
+  hunt: [['k98', 1], ['8mm', 3, 4, 12], ['shotgun', 0.8], ['12g', 2, 3, 8], ['fleisch', 3], ['fell', 2], ['messer', 1], ['wasser', 2]],
+  stash: [['g36', 1], ['ak', 1], ['556', 3, 15, 40], ['762', 2, 10, 30], ['medkit', 2], ['eintopf', 3], ['bwweste', 0.8], ['kanister', 1.5], ['radaway', 1], ['keycard', 0.4]],
+  lab: [['medkit', 3], ['radaway', 3], ['antibio', 2], ['schmerz', 2], ['jod', 1], ['verband', 3], ['abc', 0.4], ['keycard', 0.3]],
   farm: [['apfel', 8], ['brot', 3], ['k98', 0.6], ['8mm', 1, 3, 8], ['shotgun', 0.6], ['12g', 1, 3, 8], ['wasser', 2], ['kanister', 1]],
 };
 function rollLoot(table, rng, n) {

@@ -47,7 +47,7 @@
   <button id="btnFire" aria-label="Feuern / Angreifen"><span>FEUER</span><small id="fireAmmo"></small></button>
   <div id="tbtns">
     <button data-k="shift">Sprint</button><button data-k="r">R</button>
-    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="b">Bauen</button><button data-k="y">Basis</button><button data-k="n" class="adm">Fliegen</button><button data-k="o" class="adm">Admin</button><button data-k="k" class="onl">Rang</button>
+    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="x">Akten</button><button data-k="b">Bauen</button><button data-k="y">Basis</button><button data-k="n" class="adm">Fliegen</button><button data-k="o" class="adm">Admin</button><button data-k="k" class="onl">Rang</button>
   </div>
 </div>
 
@@ -91,6 +91,10 @@
 <div id="panel-garage" class="panel hidden">
   <div class="phead"><h2>Werkstatt · Dein Auto</h2><span class="muted" id="garcaps"></span><button class="x" data-close>✕</button></div>
   <div class="pbody"><button class="btn admbtn hidden" id="gadmin">🛡 Admin-Menü</button><div id="garstat" class="garstat"></div><div class="talkh">Tuning</div><div id="gartune"></div><div class="talkh">Service</div><div id="garserv" class="garserv"></div><div class="talkh">Lackierung (20 D-Mark)</div><div id="garpaint" class="garpaint"></div><div class="talkh">Deine Autos (welches steht hier?)</div><div id="garcars"></div></div>
+</div>
+<div id="panel-info" class="panel hidden">
+  <div class="phead"><h2 id="infot">Info</h2><button class="x" data-close>✕</button></div>
+  <div class="pbody" id="infob"></div>
 </div>
 <div id="panel-cars" class="panel hidden">
   <div class="phead"><h2>Autohändler · Autos kaufen</h2><span class="muted" id="carscaps"></span><button class="x" data-close>✕</button></div>
@@ -200,6 +204,7 @@
 <script src="js/build.js"></script>
 <script src="js/fleet.js"></script>
 <script src="js/survival.js"></script>
+<script src="js/wild.js"></script>
 <script src="js/online.js"></script>
 <script src="js/ui.js"></script>
 </body>

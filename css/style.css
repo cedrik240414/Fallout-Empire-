@@ -166,3 +166,4 @@ body.touch #netinfo{position:fixed;top:8px;left:50%;transform:translateX(-50%);z
 .li.ammoown .ambtns { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
 .li.ammoown { height: auto; min-height: 0; padding: 6px 8px; flex-shrink: 0; }
 .li.ammoown .ambtns { width: 100%; justify-content: flex-end; }
+.lore{line-height:1.5;font-style:italic;margin:4px 0 10px;color:#e8dcc0}

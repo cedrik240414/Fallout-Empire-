@@ -14,14 +14,14 @@ const FURN = {
   crate: { w: 1, h: 1, loot: 'tools', n: 'Kiste' }, pew: { w: 4, h: 1, solid: true }, altar: { w: 3, h: 1, loot: 'church', n: 'Altar' }, plant: { w: 1, h: 1, solid: true },
   hbed: { w: 1, h: 2, loot: 'hospital', n: 'Krankenbett' }, medcab: { w: 1, h: 1, loot: 'hospital', n: 'Medikamentenschrank' }, armory: { w: 2, h: 1, loot: 'military', n: 'Munitionskiste' },
   workbench: { w: 2, h: 1, loot: 'garage', n: 'Werkbank' }, carlift: { w: 2, h: 3, solid: false }, counter: { w: 3, h: 1, loot: 'fastfood', n: 'Theke' }, oven: { w: 2, h: 1, loot: 'bakery', n: 'Backstube' },
-  trader: { w: 2, h: 1, solid: true }, terminal: { w: 2, h: 1, solid: true, n: 'Terminal' }, radio: { w: 2, h: 1, solid: true, n: 'Funkgerät' }, cot: { w: 1, h: 2, solid: true, n: 'Feldbett' }, stash: { w: 1, h: 1, loot: null, n: 'Vorratskiste' }, pallet: { w: 2, h: 2, loot: 'tools', n: 'Palette' },
+  trader: { w: 2, h: 1, solid: true }, terminal: { w: 2, h: 1, solid: true, n: 'Terminal' }, radio: { w: 2, h: 1, solid: true, n: 'Funkgerät' }, cot: { w: 1, h: 2, solid: true, n: 'Feldbett' }, stash: { w: 1, h: 1, loot: null, n: 'Vorratskiste' }, dossier: { w: 1, h: 1, solid: true, n: 'Geheimakte' }, pallet: { w: 2, h: 2, loot: 'tools', n: 'Palette' },
 };
 
 function genInterior(b) {
   if (INTERIORS.has(b.id)) return INTERIORS.get(b.id);
   const rng = RNG(b.seed + 7); const kind = b.kind === 'ebunker' ? 'military' : b.kind;
   let W, H;
-  const big = { supermarket: [26, 18], hardware: [28, 20], hospital: [24, 18], arena: [24, 16], industrial: [22, 16], police: [20, 14], fire: [20, 14], military: [18, 14], church: [14, 22], apartment: [20, 14], electronics: [20, 14], pool: [22, 16], museum: [18, 14], office: [20, 14], school: [22, 16], garage: [16, 12], station: [16, 10], zoo: [16, 12], farm: [16, 12] };
+  const big = { supermarket: [26, 18], hardware: [28, 20], hospital: [24, 18], arena: [24, 16], industrial: [22, 16], police: [20, 14], fire: [20, 14], military: [18, 14], church: [14, 22], apartment: [20, 14], electronics: [20, 14], pool: [22, 16], museum: [18, 14], office: [20, 14], school: [22, 16], garage: [16, 12], station: [16, 10], zoo: [16, 12], farm: [16, 12], huette: [12, 9], versteck: [12, 9], labor: [22, 15] };
   [W, H] = big[kind] || (kind === 'house' ? [rng.int(12, 16), rng.int(10, 12)] : kind === 'bunker' ? [16, 12] : [14, 10]);
   const I = { b, W, H, grid: [], furn: [], zombies: [], items: [], decals: [], doorX: Math.floor(W / 2), floor: 'wood', light: kind === 'bunker' ? 1 : 0.2, rooms: [] };
   for (let y = 0; y < H; y++) { I.grid.push([]); for (let x = 0; x < W; x++) I.grid[y].push(x === 0 || y === 0 || x === W - 1 || y === H - 1 ? 1 : 0); }
@@ -73,6 +73,8 @@ function genInterior(b) {
     I.floor = 'tile'; wallH(4, 1, W - 2, 2); place(kind === 'bakery' ? 'oven' : 'counter', 2, 5); place(kind === 'bakery' ? 'oven' : 'counter', 6, 5); place('fridge', 1, 1); place('fridge', 2, 1, 0, 'fridge'); place('kitchen', 4, 1, 0, kind === 'bakery' ? 'bakery' : 'fastfood'); for (let x = 2; x < W - 2; x += 4) place('table', x, 7);
   } else if (kind === 'bunker') {
     I.floor = 'concrete'; I.safe = true; place('trader', 6, 2); place('cot', 1, 2); place('cot', 1, 6); place('stash', W - 2, 1); place('crate', W - 2, 3, 0, null); place('terminal', 9, 6); place('radio', 11, 2);
+  } else if (kind === 'huette' || kind === 'versteck' || kind === 'labor') {
+    WILD.interior(I, kind, rng, place, along, wallV);
   } else if (kind === 'school' || kind === 'office' || kind === 'museum' || kind === 'station' || kind === 'bank') {
     I.floor = kind === 'museum' ? 'wood' : 'tile'; for (let x = 2; x < W - 3; x += 4) for (let y = 2; y < H - 3; y += 3) place('desk', x, y, 0, kind === 'school' ? 'school' : 'desk'); along('wardrobe', 1, 1, W - 1, H - 1, 2, kind === 'bank' ? 'night' : 'desk');
   } else { // Hallen: Arena, Bad, Zoo, Hof

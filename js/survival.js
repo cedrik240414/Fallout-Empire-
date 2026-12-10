@@ -33,14 +33,16 @@ SURV.nightBonus = (s) => {
 
 // ---------- Licht & Lärm locken Zombies ----------
 let lightT = 0, shotT = 0;
+// Basen (Grundstücke mit Besitzer): dort spawnen keine Zombies
+SURV.inBase = (x, y, pad = 250) => { if (!WORLD.plots || typeof BUILD === 'undefined') return false; for (const pl of WORLD.plots) { if (!BUILD.plots[pl.id]) continue; const r = pl.r + pad; if (Math.abs(x - pl.x) < r && Math.abs(y - pl.y) < r && dist2(x, y, pl.x, pl.y) < r * r) return true; } return false; };
 SURV.shotCall = (noiseR) => { // laute Schüsse locken Zombies aus großer Entfernung
   if (G.scene !== 'world' || noiseR < 600) return; shotT -= 1; if (shotT > 0) return; shotT = isNight() ? 3 : 5;
   const n = noiseR > 1300 ? 2 : 1; for (let i = 0; i < n; i++) { const a = R.range(0, TAU), d = R.range(1700, 2300); const x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d;
-    if (!inYellow(x, y) || inWater(x, y) || WORLD.safes.some(s => dist(x, y, s.x, s.y) < s.r + 300) || WORLD.bhash.query(x - 50, y - 50, x + 50, y + 50).some(b => pointInOBB(x, y, b, 10))) continue;
+    if (!inYellow(x, y) || inWater(x, y) || SURV.inBase(x, y) || WORLD.safes.some(s => dist(x, y, s.x, s.y) < s.r + 300) || WORLD.bhash.query(x - 50, y - 50, x + 50, y + 50).some(b => pointInOBB(x, y, b, 10))) continue;
     const z = mkZombie(x, y, R() < 0.3 ? 'runner' : 'walker'); z.state = 'investigate'; z.tx = P.x + R.range(-80, 80); z.ty = P.y + R.range(-80, 80); z.inv = 30; G.zombies.push(z); }
   hintOnce('shot', 'Schüsse hört man weit – Zombies aus der Umgebung kommen her!');
 };
-function attract(x, y, r, cond) { for (const z of G.zombies) { if (!z.alive || z.T.human || z.state === 'chase' || z.horde) continue; if (dist2(z.x, z.y, x, y) > r * r || (cond && !cond(z))) continue; z.state = 'investigate'; z.tx = x + R.range(-70, 70); z.ty = y + R.range(-70, 70); z.inv = 12; } }
+function attract(x, y, r, cond) { for (const z of G.zombies) { if (!z.alive || z.T.human || z.T.animal || z.state === 'chase' || z.horde) continue; if (dist2(z.x, z.y, x, y) > r * r || (cond && !cond(z))) continue; z.state = 'investigate'; z.tx = x + R.range(-70, 70); z.ty = y + R.range(-70, 70); z.inv = 12; } }
 
 // ---------- Köder / Ablenkungen ----------
 SURV.addLure = (x, y, t, r, kind) => { SURV.lures.push({ x, y, t, r, kind, bang: 0 }); };
@@ -122,7 +124,7 @@ function updateMigr(dt) {
     else { const a = Math.atan2(g.ty - g.y, g.tx - g.x); g.x += Math.cos(a) * 45 * dt; g.y += Math.sin(a) * 45 * dt; }
     if (dist2(g.x, g.y, g.tx, g.ty) < 300 * 300) [g.tx, g.ty] = migTarget();
     g.a = Math.atan2(g.ty - g.y, g.tx - g.x);
-    if (!g.mat && G.scene === 'world' && dist2(g.x, g.y, P.x, P.y) < 2300 * 2300) { g.mat = true; for (let i = 0; i < g.n; i++) { const a = R.range(0, TAU), d = R.range(0, 260); const x = g.x + Math.cos(a) * d, y = g.y + Math.sin(a) * d; if (inWater(x, y)) continue; const r = R(); const z = mkZombie(x, y, r < 0.62 ? 'walker' : r < 0.82 ? 'runner' : r < 0.92 ? 'brute' : 'glow'); z.migr = g.id; z.state = 'wander'; G.zombies.push(z); } hintOnce('mig' + g.id + G.day, '⚠ Eine wandernde Zombie-Horde zieht durch die Gegend! (Karte: rote ⚠)'); }
+    if (!g.mat && G.scene === 'world' && dist2(g.x, g.y, P.x, P.y) < 2300 * 2300) { g.mat = true; for (let i = 0; i < g.n; i++) { const a = R.range(0, TAU), d = R.range(0, 260); const x = g.x + Math.cos(a) * d, y = g.y + Math.sin(a) * d; if (inWater(x, y) || SURV.inBase(x, y)) continue; const r = R(); const z = mkZombie(x, y, r < 0.62 ? 'walker' : r < 0.82 ? 'runner' : r < 0.92 ? 'brute' : 'glow'); z.migr = g.id; z.state = 'wander'; G.zombies.push(z); } hintOnce('mig' + g.id + G.day, '⚠ Eine wandernde Zombie-Horde zieht durch die Gegend! (Karte: rote ⚠)'); }
   }
 }
 SURV.migrKill = (z) => { const g = SURV.migr.find(g => g.id === z.migr); if (g) g.n--; };

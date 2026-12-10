@@ -49,6 +49,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
   open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; UI.openT = performance.now(); $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'cars') FLEET.renderCars(); if (p === 'carspot') FLEET.renderSpot(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); if (p === 'build') UI.renderBuild(); if (p === 'admin') UI.renderAdmin(); },
+  info(t, html) { $('infot').textContent = t; $('infob').innerHTML = html; if (G.panel !== 'info') UI.open('info'); },
   renderTerminal() {
     $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
