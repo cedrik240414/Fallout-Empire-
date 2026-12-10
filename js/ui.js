@@ -268,7 +268,8 @@ for (const id of ['admmeamt', 'admgift', 'admname']) $(id).addEventListener('key
 $('babandon').onclick = () => { const pl = myPlot(); if (pl) UI.confirm(`Bist du sicher, dass du deine Basis „${pl.n}“ aufgeben willst? Sie gehört dann nicht mehr dir und alles, was darauf gebaut ist, verschwindet.`, () => BUILD.abandon(), 'Ja, aufgeben'); };
 document.querySelectorAll('#buildbar [data-b]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); const k = b.dataset.b;
   if (k === 'place') BUILD.click(); else if (k === 'rot') BUILD.rotate(); else if (k === 'lv') BUILD.level(); else if (k === 'menu') UI.open('build'); else if (k === 'exit') BUILD.exit(); else if (k === 'del') { G.build.del = !G.build.del; if (!G.build.del && !G.build.t) BUILD.exit(); BUILD.bar(); } }));
-document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions' || t === 'perks' || t === 'crew') UI.open(t); else if (t === 'save') save(); else if (t === 'menu') toMenu(); });
+document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions' || t === 'perks' || t === 'crew') UI.open(t); else if (t === 'save') save(); else if (t === 'home') BUILD.teleportHome(); else if (t === 'menu') toMenu(); });
+$('tphome').onclick = () => BUILD.teleportHome();
 $('takeall').onclick = () => UI.takeAll();
 // Karte: Ziehen & Zoomen
 { const c = $('bigmap'); let drag = null; const pts = new Map();

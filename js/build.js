@@ -131,6 +131,20 @@ BUILD.flush = async () => {
   if (g) g.pending = false; if (r.error) msg('Basis nicht gespeichert: ' + r.error, 'warn');
 };
 
+// ---------- Zur eigenen Basis teleportieren ----------
+BUILD.teleportHome = () => {
+  const pl = myPlot(); if (!pl) { msg(typeof NET !== 'undefined' && NET.user ? 'Du hast noch keine Basis. Nimm ein freies Grundstück (auf der Karte grün ⌂).' : 'Melde dich an und nimm ein Grundstück, dann kannst du dich zu deiner Basis teleportieren.', 'warn'); return; }
+  if (G.horde) { msg('Während die Horde angreift, kannst du nicht teleportieren!', 'warn'); return; }
+  if (P.car) { exitCar(); if (P.car) return; }
+  UI.close(); if (G.scene !== 'world') exitBuilding(); if (G.build) BUILD.exit(true);
+  P.tower = null; P.bvz = 0; P.bfall = null; P.jz = 0; G.search = null; if (G.sleeping) wakeUp(true);
+  // freien Platz suchen: erst am Schild, dann im Kreis darum
+  let spot = [pl.x, pl.y + 70];
+  for (let k = 0; k < 48; k++) { const a = k * 2.4, d = 70 + k * 9; if (d > pl.r - 20) break; const x = pl.x + Math.cos(a) * d, y = pl.y + Math.sin(a) * d; const q = collideBuild({ x, y }, 12, 0, 0, 0); if (!q[0] && !q[1] && !surfaceAt(x, y, 0)) { spot = [x, y]; break; } }
+  P.x = spot[0]; P.y = spot[1]; P.bz = 0; G.cam.x = P.x; G.cam.y = P.y; if (typeof npcFollowers === 'function') for (const n of npcFollowers()) { n.x = P.x + R.range(-60, 60); n.y = P.y + R.range(-60, 60); }
+  fade(); AUDIO.S.pickup(); msg('Du bist bei deiner Basis: ' + pl.n, 'good');
+};
+
 // ---------- Baumaterial ----------
 function mats() { return G.mats || (G.mats = {}); }
 BUILD.buy = (t, n) => { const D = PIECES[t]; const c = D.p * n; if (P.caps < c) { msg('Nicht genug D-Mark.', 'warn'); return; } P.caps -= c; mats()[t] = (mats()[t] || 0) + n; AUDIO.S.pickup(); msg(`${n}× ${D.n} gekauft.`, 'good'); };

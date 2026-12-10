@@ -747,6 +747,7 @@ function keyAction(k, down) {
     case 'k': UI.open('rank'); break;
     case 'u': UI.open('perks'); break;
     case 'b': BUILD.open(); break;
+    case 'y': BUILD.teleportHome(); break;
     case 'g': UI.open('crew'); break;
     case 'j': UI.open('missions'); break;
     case 'c': if (!P.car) { P.sneak = !P.sneak; if (P.sneak) TOUCH.sprint = false; document.querySelectorAll('[data-k="c"]').forEach(b => b.classList.toggle('on', P.sneak)); document.querySelectorAll('[data-k="shift"]').forEach(b => b.classList.toggle('on', !!TOUCH.sprint)); msg(P.sneak ? 'Schleichen – Zombies bemerken dich schwerer' : 'Normal gehen'); } break;

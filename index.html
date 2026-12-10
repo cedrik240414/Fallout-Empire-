@@ -47,7 +47,7 @@
   <button id="btnFire" aria-label="Feuern / Angreifen"><span>FEUER</span><small id="fireAmmo"></small></button>
   <div id="tbtns">
     <button data-k="shift">Sprint</button><button data-k="r">R</button>
-    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="b">Bauen</button><button data-k="n" class="adm">Fliegen</button><button data-k="o" class="adm">Admin</button><button data-k="k" class="onl">Rang</button>
+    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="b">Bauen</button><button data-k="y">Basis</button><button data-k="n" class="adm">Fliegen</button><button data-k="o" class="adm">Admin</button><button data-k="k" class="onl">Rang</button>
   </div>
 </div>
 
@@ -76,7 +76,7 @@
   </div>
 </div>
 <div id="panel-map" class="panel hidden wide">
-  <div class="phead"><h2>Karte · Ratingen</h2><span class="muted">Gelb: Sperrgrenze · Grün schraffiert: radioaktive Zone</span><button class="x" data-close>✕</button></div>
+  <div class="phead"><h2>Karte · Ratingen</h2><span class="muted">Gelb: Sperrgrenze · Grün schraffiert: radioaktive Zone</span><button class="btn homebtn" id="tphome">⌂ Zur Basis</button><button class="x" data-close>✕</button></div>
   <div class="pbody mapbody"><canvas id="bigmap"></canvas></div>
 </div>
 
@@ -126,7 +126,7 @@
     <div class="tgrid">
       <button class="ttile" data-t="rank"><i>★</i><b>Rangliste</b><small>Alle Überlebenden</small></button>
       <button class="ttile" data-t="missions"><i>◆</i><b>Aufträge</b><small id="termmis"></small></button>
-      <button class="ttile" data-t="perks"><i>⬆</i><b>Upgrades</b><small>Leiser, zäher, schneller</small></button><button class="ttile" data-t="crew"><i>👥</i><b>Team</b><small>Begleiter verwalten</small></button><button class="ttile" data-t="save"><i>⬇</i><b>Speichern</b><small>Spielstand sichern</small></button>
+      <button class="ttile" data-t="perks"><i>⬆</i><b>Upgrades</b><small>Leiser, zäher, schneller</small></button><button class="ttile" data-t="crew"><i>👥</i><b>Team</b><small>Begleiter verwalten</small></button><button class="ttile" data-t="home"><i>⌂</i><b>Zur Basis</b><small>Zu deinem Grundstück teleportieren</small></button><button class="ttile" data-t="save"><i>⬇</i><b>Speichern</b><small>Spielstand sichern</small></button>
       <button class="ttile" data-t="menu"><i>⌂</i><b>Hauptmenü</b><small>Speichern & zurück</small></button>
     </div>
     <div class="crt"><div class="crt-h">&gt; RANGLISTE · TOP 10<span id="termme"></span></div><table id="termrank"></table></div>
