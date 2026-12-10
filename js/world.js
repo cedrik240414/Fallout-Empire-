@@ -27,7 +27,7 @@ function pat(ctx, name) { return ctx.createPattern(TEX[name], 'repeat'); }
 const WORLD = {
   buildings: [], trees: [], roads: [], segs: [], cars: [], items: [], corpses: [], props: [], decals: [],
   bhash: new SpatialHash(512), thash: new SpatialHash(512), shash: new SpatialHash(512), ihash: null,
-  bunker: null, safeR: 1050, chunks: new Map(),
+  bunker: null, safeR: 1050, chunks: new Map(), safes: [], ebase: null, ownCar: null, ownSpot: null,
 };
 
 function inZone(x, y, k) { for (const z of GEO.zones) if ((!k || z.k === k) && pointInPoly(x, y, z.p)) return z; return null; }
@@ -203,12 +203,41 @@ function genWorld(seed) {
     for (let i = 0; i < 3; i++) { const ang = Math.atan2(bk.door.ny, bk.door.nx) + (i - 1) * 0.9; WORLD.props.push({ t: 'fire', x: bk.x + Math.cos(ang) * 380, y: bk.y + Math.sin(ang) * 380 }); }
     WORLD.props.push({ t: 'flag', x: bk.door.x + bk.door.nx * 90 + 160, y: bk.door.y + bk.door.ny * 90 });
     // Startauto neben dem Bunker
-    WORLD.cars.push(mkCar(bk.door.x + bk.door.nx * 330 + 200, bk.door.y + bk.door.ny * 330, Math.atan2(bk.door.ny, bk.door.nx) + Math.PI / 2, 'golf', rng, { color: '#7a2a1a', fuel: 6 }));
+    // Dein eigenes Auto: steht immer vor dem Bunker und lässt sich in der Werkstatt tunen
+    const oc = mkCar(bk.door.x + bk.door.nx * 330 + 200, bk.door.y + bk.door.ny * 330, Math.atan2(bk.door.ny, bk.door.nx) + Math.PI / 2, 'golf', rng, { color: '#7a2a1a', fuel: 12 });
+    oc.own = true; oc.hp = 100; oc.rust = 0; oc.glass = false; oc.doorsOpen = false; oc.loot = []; oc.searched = true; WORLD.cars.push(oc); WORLD.ownCar = oc; WORLD.ownSpot = { x: oc.x, y: oc.y, a: oc.a };
+    WORLD.safes.push({ x: bk.x, y: bk.y, r: WORLD.safeR, n: 'Bunker Volkardey', bunker: true });
   }
+  // Feindliche Militärbasis rund um den Bundeswehr-Checkpoint
+  const mb = WORLD.buildings.find(b => b.kind === 'military'); if (mb) {
+    mb.name = 'Militärbasis (feindlich)'; const R0 = 720; WORLD.ebase = { x: mb.x, y: mb.y, r: R0, n: mb.name };
+    const gate = Math.atan2(mb.door.ny, mb.door.nx);
+    for (let i = 0; i < 110; i++) { const ang = i / 110 * TAU; if (Math.abs(angDiff(ang, gate)) < 0.1 || Math.abs(angDiff(ang, gate + Math.PI)) < 0.07) continue; const x = mb.x + Math.cos(ang) * R0, y = mb.y + Math.sin(ang) * R0; if (inWater(x, y) || WORLD.bhash.query(x - 30, y - 30, x + 30, y + 30).some(b => pointInOBB(x, y, b, 10))) continue; WORLD.props.push({ t: 'sand', x, y, a: ang + Math.PI / 2 }); }
+    for (let i = 0; i < 4; i++) { const ang = gate + Math.PI / 4 + i * Math.PI / 2; WORLD.props.push({ t: 'tower', x: mb.x + Math.cos(ang) * (R0 - 70), y: mb.y + Math.sin(ang) * (R0 - 70), a: ang }); }
+    for (const s of [-1, 1]) WORLD.props.push({ t: 'barricade', x: mb.x + Math.cos(gate) * (R0 + 60) + Math.cos(gate + Math.PI / 2) * s * 70, y: mb.y + Math.sin(gate) * (R0 + 60) + Math.sin(gate + Math.PI / 2) * s * 70, a: gate + Math.PI / 2 });
+    for (let i = 0; i < 10; i++) { const ang = rng.range(0, TAU), d = rng.range(260, R0 - 120); const x = mb.x + Math.cos(ang) * d, y = mb.y + Math.sin(ang) * d; if (WORLD.bhash.query(x - 40, y - 40, x + 40, y + 40).some(b => pointInOBB(x, y, b, 20))) continue; WORLD.props.push({ t: 'crate', x, y, a: rng.range(0, TAU) }); for (const it of rollLoot('military', rng, rng.int(1, 2))) WORLD.items.push({ x: x + rng.range(-40, 40), y: y + rng.range(-40, 40), a: rng.range(0, TAU), item: it }); }
+    for (let i = 0; i < 3; i++) WORLD.props.push({ t: 'fire', x: mb.x + rng.range(-400, 400), y: mb.y + rng.range(-400, 400) });
+  }
+  // Kleine sichere Außenposten über die ganze Karte verteilt
+  { const cand = []; const bb = polyBBox(GEO.yellow);
+    for (let x = bb.x0; x < bb.x1; x += 600) for (let y = bb.y0; y < bb.y1; y += 600) { const px = x + rng.range(-200, 200), py = y + rng.range(-200, 200);
+      if (!inYellow(px, py) || polyEdgeDist(px, py, GEO.yellow) < 900 || nearWater(px, py, 300)) continue; const rd = roadDist(px, py, 700)[0]; if (rd < 200 || rd > 650) continue;
+      if (WORLD.bhash.query(px - 450, py - 450, px + 450, py + 450).some(b => pointInOBB(px, py, b, 330))) continue; cand.push([px, py]); }
+    const far = (x, y) => { let m = 1e9; for (const s of WORLD.safes) m = Math.min(m, dist(x, y, s.x, s.y)); if (WORLD.ebase) m = Math.min(m, dist(x, y, WORLD.ebase.x, WORLD.ebase.y) * 1.3); return m; };
+    for (let n = 0; n < 6 && cand.length; n++) { let best = null, bd = 0; for (const c of cand) { const d = far(c[0], c[1]); if (d > bd) { bd = d; best = c; } } if (!best || bd < 3500) break;
+      const [x, y] = best; let lb = null, ld = 1e9; for (const l of GEO.labels) { const dd = dist(x, y, l.x, l.y); if (dd < ld && !WORLD.safes.some(o => o.n.endsWith(l.t))) { ld = dd; lb = l; } }
+      const cxm = (bb.x0 + bb.x1) / 2, cym = (bb.y0 + bb.y1) / 2; const dir = ['Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest', 'Nord', 'Nordost'][Math.round(((Math.atan2(y - cym, x - cxm) + TAU) % TAU) / (TAU / 8)) % 8];
+      const nm = 'Außenposten ' + (lb && ld < 9000 ? lb.t : dir);
+      for (const t of WORLD.thash.query(x - 360, y - 360, x + 360, y + 360)) if (dist(t.x, t.y, x, y) < 360) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; }
+      const s = { x, y, r: 420, n: nm }; WORLD.safes.push(s);
+      for (let i = 0; i < 40; i++) { const ang = i / 40 * TAU; if (i % 20 === 0) continue; WORLD.props.push({ t: 'sand', x: x + Math.cos(ang) * 300, y: y + Math.sin(ang) * 300, a: ang + Math.PI / 2 }); }
+      WORLD.props.push({ t: 'tent', x: x - 60, y: y - 40, a: rng.range(0, TAU) }); WORLD.props.push({ t: 'fire', x: x + 70, y: y + 30 }); WORLD.props.push({ t: 'flag', x: x + 130, y: y - 90 }); WORLD.props.push({ t: 'crate', x: x + 20, y: y + 110, a: 0.3 });
+    } }
   // Brandfässer & Barrikaden in der Stadt
   for (let i = 0; i < 340; i++) { const p = placeFree(nearRoad); if (p) WORLD.props.push({ t: rng() < 0.3 ? 'fire' : rng() < 0.5 ? 'barrel' : 'barricade', x: p[0], y: p[1], a: rng.range(0, TAU) }); }
   // Strahlungswarnschilder entlang der gelben Grenze
   const Y = GEO.yellow; for (let i = 0; i < Y.length; i++) { const [ax, ay] = Y[i], [bx, by] = Y[(i + 1) % Y.length]; const L = Math.hypot(bx - ax, by - ay); for (let t = 0; t < L; t += 700) WORLD.props.push({ t: 'sign', x: ax + (bx - ax) * t / L, y: ay + (by - ay) * t / L }); }
+  WORLD.trees = WORLD.trees.filter(t => !t.gone);
   WORLD.propHash = new SpatialHash(512); for (const p of WORLD.props) WORLD.propHash.insert(p, p.x - 40, p.y - 40, p.x + 40, p.y + 40);
   WORLD.ihash = new SpatialHash(256); for (const i of WORLD.items) WORLD.ihash.insert(i, i.x, i.y, i.x, i.y);
   WORLD.chash = new SpatialHash(256); for (const c of WORLD.corpses) WORLD.chash.insert(c, c.x, c.y, c.x, c.y);

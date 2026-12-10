@@ -292,6 +292,13 @@ const R3 = (() => {
         if (p.t === 'fire') { const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); fl.position.set(p.x, 50, p.y); fl.scale.set(30, 46, 1); group.add(fl); fireL.push({ p, fl }); } }
       else if (p.t === 'barricade') { const ca = Math.cos(p.a), sa = Math.sin(p.a); for (const s of [-1, 1]) Gs.vc.box(p.x + ca * s * 40, p.y + sa * s * 40, 0, 6, 26, 40, p.a, '#5a5a5a'); for (let k = 0; k < 5; k++) { const o = -40 + k * 20; Gs.vc.box(p.x + ca * o, p.y + sa * o, 30, 20, 5, 11, p.a, k % 2 ? '#e8e8e8' : '#c62828'); } }
       else if (p.t === 'sign') { Gs.vc.box(p.x, p.y, 0, 4, 4, 110, 0, '#6a6a6a'); Gs.rad.quad([p.x - 32, 98, p.y + 3], [p.x + 32, 98, p.y + 3], [p.x + 32, 156, p.y + 3], [p.x - 32, 156, p.y + 3], [[0, 0], [1, 0], [1, 1], [0, 1]], '#ffffff', [0, 0, 1]); }
+      else if (p.t === 'tower') { // Wachturm
+        const ca = Math.cos(p.a), sa = Math.sin(p.a); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) Gs.vc.box(p.x + (u * ca - v * sa) * 34, p.y + (u * sa + v * ca) * 34, 0, 6, 6, 170, p.a, '#5a4a32');
+        Gs.vc.box(p.x, p.y, 160, 92, 92, 8, p.a, '#6a5638'); for (const [u, v, w, d] of [[0, -1, 92, 5], [0, 1, 92, 5], [-1, 0, 5, 92], [1, 0, 5, 92]]) Gs.vc.box(p.x + (u * ca - v * sa) * 44, p.y + (u * sa + v * ca) * 44, 168, w, d, 26, p.a, '#7a6440');
+        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) Gs.vc.box(p.x + (u * ca - v * sa) * 42, p.y + (u * sa + v * ca) * 42, 194, 4, 4, 40, p.a, '#4a3a26'); Gs.vc.box(p.x, p.y, 232, 104, 104, 6, p.a, '#3e4424'); }
+      else if (p.t === 'tent') { // Zelt
+        const ca = Math.cos(p.a), sa = Math.sin(p.a); Gs.vc.box(p.x, p.y, 0, 120, 86, 34, p.a, '#4b5320'); for (const s of [-1, 1]) Gs.vc.box(p.x - sa * s * 20, p.y + ca * s * 20, 30, 120, 48, 10, p.a, s < 0 ? '#556030' : '#434a1c'); Gs.vc.box(p.x, p.y, 40, 124, 10, 8, p.a, '#3a4018'); Gs.vc.box(p.x + ca * 61, p.y + sa * 61, 0, 2, 34, 28, p.a, '#1e2010'); }
+      else if (p.t === 'crate') { Gs.vc.box(p.x, p.y, 0, 44, 32, 28, p.a, '#556030'); Gs.vc.box(p.x, p.y, 28, 46, 34, 3, p.a, '#434a22'); }
       else if (p.t === 'flag') { Gs.vc.box(p.x, p.y, 0, 5, 5, 260, 0, '#7a7a7a'); const fm = new THREE.Mesh(new THREE.PlaneGeometry(90, 56).translate(45, 0, 0), MAT.flag); fm.position.set(p.x, 228, p.y); fm.castShadow = true; group.add(fm); flags.push(fm); }
     }
     for (const k in Gs) { const m = Gs[k].mesh(MAT[k], k !== 'rad'); if (m) group.add(m); }
@@ -681,7 +688,7 @@ const R3 = (() => {
     const cam = G.cam; const fp = G.fp; const fov = fp ? (P.car ? 62 : Math.round((72 - 30 * (P.aimK || 0)) * 4) / 4) : 42; if (camera.fov !== fov) { camera.fov = fov; camera.near = fp ? 2 : 20; camera.updateProjectionMatrix(); }
     let lcx = cam.x, lcy = cam.y - 300;
     if (fp) {
-      let x = P.x, y = P.y, yaw = P.a, eye = 52 + (P.moving ? Math.abs(Math.sin(P.phase * 0.45)) * 1.4 : 0) - (G.search ? 20 : 0) - (P.sneak ? 15 : 0);
+      let x = P.x, y = P.y, yaw = P.a, eye = 52 + (P.moving ? Math.abs(Math.sin(P.phase * 0.45)) * 1.4 : 0) - (G.search ? 20 : 0) - (P.sneak ? 15 : 0) + (P.jz || 0);
       if (P.car) { const c = P.car, ca = Math.cos(c.a), sa = Math.sin(c.a); x = c.x - ca * c.w * 0.08 + sa * c.h * 0.22; y = c.y - sa * c.w * 0.08 - ca * c.h * 0.22; eye = c.model === 'lkw' ? 98 : c.model === 'transporter' ? 58 : c.model === 'wolf' ? 50 : 41; yaw = c.a + P.carLook; }
       const sh = cam.shake * 0.004; const pit = (P.pitch || 0) + (sh ? (Math.random() - 0.5) * sh : 0) + (P.car ? 0 : P.kick * 0.006); yaw += sh ? (Math.random() - 0.5) * sh : 0;
       if (P.car) { // Verfolgerkamera: von schräg oben hinter dem Auto
@@ -721,7 +728,7 @@ const R3 = (() => {
       for (const e of REG.values()) for (const f of e.flags) f.rotation.y = Math.sin(t * 1.3) * 0.35 + Math.sin(t * 3.1) * 0.08;
       const bk = WORLD.bunker; if (bk) { bunkerL.position.set(bk.x, 380, bk.y); bunkerL.intensity = (1 - day) * 0.9; }
       // Autos
-      for (const c of WORLD.cars) { if (Math.abs(c.x - cam.x) > 2300 || Math.abs(c.y - cam.y) > 2300) continue; const m = touch(MAPS.car, c, carMesh, wdyn); m.position.set(c.x, 0, c.y); m.rotation.set(0, -c.a, 0); if (m.userData.tilt) { m.rotation.x = m.userData.tilt[0]; m.rotation.z = m.userData.tilt[1]; m.position.y = -2; } m.userData.lm.material = (c === P.car && c.fuel > 0 && day < 0.7) ? LIGHTON : LIGHTOFF; }
+      for (const c of WORLD.cars) { if (Math.abs(c.x - cam.x) > 2300 || Math.abs(c.y - cam.y) > 2300) continue; if (c.meshDirty) { const om = MAPS.car.get(c); if (om) { if (om.parent) om.parent.remove(om); MAPS.car.delete(c); } c.meshDirty = false; } const m = touch(MAPS.car, c, carMesh, wdyn); m.position.set(c.x, 0, c.y); m.rotation.set(0, -c.a, 0); if (m.userData.tilt) { m.rotation.x = m.userData.tilt[0]; m.rotation.z = m.userData.tilt[1]; m.position.y = -2; } m.userData.lm.material = (c === P.car && c.fuel > 0 && day < 0.7) ? LIGHTON : LIGHTOFF; }
       // Leichen & Gegenstände
       for (const c of WORLD.chash.query(cam.x - 1900, cam.y - 1900, cam.x + 1900, cam.y + 1900)) syncCorpse(c, wdyn, dt, t);
       for (const g of WORLD.ihash.query(cam.x - 1700, cam.y - 1700, cam.x + 1700, cam.y + 1700)) syncItem(g, wdyn, t);
@@ -744,7 +751,7 @@ const R3 = (() => {
       for (const z of I.zombies) syncZombie(z, wdyn, t);
     }
     // Spieler
-    if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, 0, P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
+    if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, P.jz || 0, P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
     else if (PM) PM.visible = false;
     sweep(MAPS.z); sweep(MAPS.c); sweep(MAPS.car); sweep(MAPS.it); sweep(MAPS.rp);
     updateFX(fx, world ? G.decals : (G.I.decals2 || []), t);
@@ -760,7 +767,8 @@ const R3 = (() => {
   function setSpot(s, on, x, y, a, inten) { if (!on) { s.intensity = 0; return; } s.position.set(x + Math.cos(a) * 16, 66, y + Math.sin(a) * 16); s.target.position.set(x + Math.cos(a) * 420, 0, y + Math.sin(a) * 420); s.target.updateMatrixWorld(); s.intensity = inten; }
   function syncZombie(z, parent, t) {
     if (!z.alive) return; if (Math.abs(z.x - G.cam.x) > 2200 || Math.abs(z.y - G.cam.y) > 2200) return;
-    const m = touch(MAPS.z, z, z => hum(z.look, { zombie: true, scale: z.T.scale }), parent); m.position.set(z.x, 0, z.y); m.rotation.y = -z.a; poseZombie(z, m.userData, t); setFlash(m.userData, z.flash > 0.4);
+    const m = touch(MAPS.z, z, z => hum(z.look, { zombie: !z.T.human, scale: z.T.scale }), parent); m.position.set(z.x, 0, z.y); m.rotation.y = -z.a;
+    if (z.T.human) { const mv = z.lastX !== undefined && Math.hypot(z.x - z.lastX, z.y - z.lastY) > 0.3; z.lastX = z.x; z.lastY = z.y; poseRemote(m.userData, { w: z.gun, ph: z.phase * 2.2, mv, sp: false, kick: z.kick || 0, sn: false }, t); } else poseZombie(z, m.userData, t); setFlash(m.userData, z.flash > 0.4);
   }
   function syncCorpse(c, parent, dt, t) { const m = touch(MAPS.c, c, corpseMesh, parent); if (c.fresh) { c.fresh = Math.max(0, c.fresh - dt * 2.2); const k = 1 - c.fresh; poseDead(m.userData, c.seed || (c.x * 3 + c.y), k * k); } const dot = m.userData.dot; dot.visible = !c.searched || c.loot.length > 0; if (dot.visible) dot.material.opacity = (0.45 + Math.sin(t * 3.2 + c.x) * 0.35) * (c.searched ? 0.45 : 1); }
   function syncItem(g, parent, t) { const m = touch(MAPS.it, g, itemMesh, parent); m.position.set(g.x, 0, g.y); const u = m.userData; const k = (Math.sin(t * 2.4 + u.ph) + 1) / 2; u.gl.material.opacity = k > 0.7 ? (k - 0.7) * 3.3 : 0; u.gl.material.rotation = t; }

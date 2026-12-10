@@ -29,6 +29,10 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
     for (const b of WORLD.buildings) if (b.poi) { const x = b.x / MS, y = b.y / MS; g.fillStyle = b.kind === 'bunker' ? '#e8c21a' : b.color || '#ccc'; g.beginPath(); g.arc(x, y, 4 * k, 0, TAU); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.2 * k; g.stroke(); if (scale > 0.9 || ['bunker', 'supermarket', 'hospital', 'police', 'gas', 'hardware', 'military', 'gunshop'].includes(b.kind)) { g.font = `600 ${10 * k}px "Roboto Condensed", sans-serif`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(b.name, x, y - 9 * k); g.fillStyle = b.kind === 'bunker' ? '#e8c21a' : '#fff'; g.fillText(b.name, x, y - 9 * k); } }
     g.font = `600 ${11 * k}px Oswald`; g.fillStyle = '#c9e870'; g.fillText('☢ SPERRZONE ☢', 1000 * GEO.S / MS, 160 * GEO.S / MS); g.fillText('☢ SPERRZONE ☢', 1000 * GEO.S / MS, 1260 * GEO.S / MS);
   }
+  // Sichere Basen & Feindbasis
+  for (const s of WORLD.safes) { const x = s.x / MS, y = s.y / MS; g.fillStyle = 'rgba(80,200,90,0.18)'; g.strokeStyle = '#5fd06a'; g.lineWidth = 1.5 * k; g.beginPath(); g.arc(x, y, Math.max(s.r / MS, 6 * k), 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#5fd06a'; g.font = `700 ${11 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⛨', x, y); if (labels) { g.font = `600 ${10 * k}px "Roboto Condensed"`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(s.n, x, y + 12 * k); g.fillText(s.n, x, y + 12 * k); } }
+  { const e = WORLD.ebase; if (e) { const x = e.x / MS, y = e.y / MS; g.fillStyle = 'rgba(220,40,30,0.22)'; g.strokeStyle = '#e04030'; g.lineWidth = 1.5 * k; g.beginPath(); g.arc(x, y, e.r / MS, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ff5a40'; g.font = `700 ${11 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('☠', x, y); if (labels) { g.font = `600 ${10 * k}px "Roboto Condensed"`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText('Feindliche Militärbasis', x, y + 13 * k); g.fillText('Feindliche Militärbasis', x, y + 13 * k); } } }
+  { const c = WORLD.ownCar; if (c && c !== P.car) { g.fillStyle = '#e8c21a'; g.strokeStyle = '#000'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(c.x / MS, c.y / MS, 3.5 * k, 0, TAU); g.fill(); g.stroke(); } }
   // Autos (nur nahe) & Spieler
   for (const c of WORLD.cars) if (!c.wreck && dist2(c.x, c.y, cx, cy) < 3000 * 3000) { g.fillStyle = c.fuel > 0 ? '#7ec8e3' : '#557'; g.fillRect(c.x / MS - 1.5 * k, c.y / MS - 1.5 * k, 3 * k, 3 * k); }
   const px = (G.scene === 'interior' ? (G.I.b.door.x) : P.x) / MS, py = (G.scene === 'interior' ? G.I.b.door.y : P.y) / MS;
@@ -39,13 +43,25 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); },
   renderTerminal() {
     $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
     if (!NET.ok) { tb.innerHTML = '<tr><td>Rangliste nur auf der Website (online).</td></tr>'; return; }
     tb.innerHTML = '<tr><td>Lade …</td></tr>'; NET.submit(false);
     NET.board().then(j => { tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.slice(0, 10).map((r, i) => `<tr class="${r.name === NET.user ? 'me' : ''}"><td>${i + 1}</td><td>${escH(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5">Noch keine Einträge.</td></tr>'); }).catch(() => { tb.innerHTML = '<tr><td>Keine Verbindung.</td></tr>'; });
+  },
+  renderGarage() {
+    const c = WORLD.ownCar, t = tune(); if (!c) return; $('garcaps').textContent = P.caps + ' D-Mark';
+    const bar = (l, v, m) => `<div class="gbar"><span>${l}</span><i><b style="width:${Math.round(clamp(v / m, 0, 1) * 100)}%"></b></i><em>${Math.round(v)}${m === 100 ? '%' : ' / ' + m + ' L'}</em></div>`;
+    $('garstat').innerHTML = bar('Zustand', c.hp, 100) + bar('Benzin', c.fuel, c.maxFuel);
+    const box = $('gartune'); box.innerHTML = '';
+    for (const k in TUNE) { const T0 = TUNE[k], lv = t[k]; const el = document.createElement('div'); el.className = 'mis';
+      el.innerHTML = `<div><b></b><p></p><small></small></div><div class="mbtn"></div>`; el.querySelector('b').textContent = T0.n + ' ' + '★'.repeat(lv) + '☆'.repeat(3 - lv); el.querySelector('p').textContent = T0.d; el.querySelector('small').textContent = lv >= 3 ? 'Maximal ausgebaut' : 'Nächste Stufe: ' + T0.cost[lv] + ' D-Mark';
+      if (lv < 3) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Kaufen'; b.disabled = P.caps < T0.cost[lv]; b.onclick = () => { buyTune(k); UI.renderGarage(); }; el.querySelector('.mbtn').appendChild(b); } box.appendChild(el); }
+    const sv = $('garserv'); sv.innerHTML = ''; const fNeed = c.maxFuel - c.fuel, rNeed = 100 - c.hp;
+    for (const [k, l, cost, need] of [['fuel', 'Volltanken', Math.ceil(fNeed * 2), fNeed > 0.5], ['repair', 'Reparieren', Math.ceil(rNeed * 1.5), rNeed >= 1]]) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = need ? `${l} (${cost} D-Mark)` : l + ' – nicht nötig'; b.disabled = !need; b.onclick = () => { garageService(k); UI.renderGarage(); }; sv.appendChild(b); }
+    const pt = $('garpaint'); pt.innerHTML = ''; for (const col of ['#7a2a1a', '#1d3f73', '#2e5a2a', '#d8d8d8', '#1a1a1a', '#e8c21a', '#c25a12', '#5a2a6a']) { const b = document.createElement('button'); b.className = 'swatch' + (t.color === col ? ' on' : ''); b.style.background = col; b.onclick = () => { paintCar(col); UI.renderGarage(); }; pt.appendChild(b); }
   },
   renderTalk() {
     MIS.ensure(); const got = MIS.turnIn(); const L = G.missions, O = MIS.offers(), full = L.length >= MIS.MAX;
@@ -103,7 +119,7 @@ const UI = {
     parts.push(`Wert: ${Math.max(1, Math.round(d.v))} D-Mark`); return parts.join(' · ');
   },
   openLoot(list, title, deposit) {
-    UI.lootList = list; UI.lootDeposit = !!deposit; $('loottitle').textContent = title; $('lootsub').textContent = list.length ? 'Inhalt' : 'Leer'; $('loothelp').textContent = deposit ? 'Links nehmen, rechts einlagern. Die Kiste bleibt sicher im Bunker.' : 'Klicke auf einen Gegenstand, um ihn zu nehmen. Rechts: Klick = fallen lassen.';
+    UI.lootList = list; UI.lootDeposit = !!deposit; $('loottitle').textContent = title; $('lootsub').textContent = list.length ? 'Inhalt' : 'Leer'; $('loothelp').textContent = deposit ? `Links nehmen, rechts einlagern. Das Lager bleibt für immer gespeichert – auch wenn du stirbst. (${list.length}/${STORE_MAX} Plätze)` : 'Klicke auf einen Gegenstand, um ihn zu nehmen. Rechts: Klick = fallen lassen.';
     if (G.panel !== 'loot') { UI.close(); G.panel = 'loot'; $('panel-loot').classList.remove('hidden'); MOUSE.down = false; }
     UI.renderLoot();
   },
@@ -112,7 +128,7 @@ const UI = {
     list.forEach((it, i) => { const el = UI.slotEl(it); el.onclick = () => { list.splice(i, 1); if (takeItem(it, list)) { AUDIO.S.pickup(); } else { list.splice(i, 0, it); if (it.id !== 'caps') msg('Inventar voll!', 'warn'); } UI.renderLoot(); }; lg.appendChild(el); });
     if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Nichts mehr zu holen.'; lg.appendChild(p); }
     const ig = $('lootinv'); ig.innerHTML = ''; $('lootcap').textContent = `(${P.inv.filter(Boolean).length}/${cap()})`;
-    P.inv.forEach(it => { const el = UI.slotEl(it, it && it === P.weapon ? 'eqd' : ''); el.onclick = () => { if (!it) return; if (UI.lootDeposit) { invRemove(it); list.push(it); } else { list.push(it); invRemove(it); } UI.renderLoot(); }; ig.appendChild(el); });
+    P.inv.forEach(it => { const el = UI.slotEl(it, it && it === P.weapon ? 'eqd' : ''); el.onclick = () => { if (!it) return; if (UI.lootDeposit) { if (list.length >= STORE_MAX && !list.some(o => o.id === it.id && ITEMS[it.id].stack > 1)) { msg('Das Lager ist voll (' + STORE_MAX + ' Plätze).', 'warn'); return; } invRemove(it); const st = ITEMS[it.id].stack > 1 && list.find(o => o.id === it.id && o.q + it.q <= (ITEMS[it.id].stack || 1)); if (st) st.q += it.q; else list.push(it); } else { list.push(it); invRemove(it); } UI.renderLoot(); }; ig.appendChild(el); });
   },
   takeAll() { const list = UI.lootList; if (!list) return; for (let i = 0; i < list.length;) { const it = list[i]; if (ITEMS[it.id].cat === 'weapon' && P.weapon) { i++; continue; } if (invAdd(it)) { if (ITEMS[it.id].cat === 'weapon' && !P.weapon) P.weapon = it; list.splice(i, 1); } else i++; } if (list.length) msg('Inventar voll – nicht alles passt rein.', 'warn'); AUDIO.S.pickup(); UI.renderLoot(); },
   SHOP: [['wasser', 6], ['suppe', 7], ['ravioli', 8], ['eintopf', 10], ['schoko', 4], ['cola', 5], ['verband', 8], ['medkit', 30], ['jod', 12], ['radaway', 40], ['batterie', 3], ['kanister', 25], ['klebeband', 6], ['werkzeug', 22], ['9mm', 1, 15], ['12g', 2, 8], ['556', 2, 15], ['357', 2, 6], ['8mm', 3, 5], ['turnbeutel', 15], ['schulrucksack', 45], ['wanderrucksack', 110], ['militaerrucksack', 220], ['messer', 8], ['machete', 30], ['glock', 90], ['shotgun', 180], ['weste', 120]],
@@ -142,7 +158,7 @@ const UI = {
     const mm = $('minimap'); const g = mm.getContext('2d'); g.save(); g.beginPath(); g.arc(100, 100, 100, 0, TAU); g.clip(); const wx = G.scene === 'interior' ? G.I.b.door.x : P.x, wy = G.scene === 'interior' ? G.I.b.door.y : P.y; drawMapTo(g, 200, 200, wx, wy, 1.15, false);
     g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = 'bold 13px Oswald'; g.textAlign = 'center'; g.fillText('N', 100, 16); g.restore();
     // Gebiet
-    let area = 'Ratingen'; if (G.scene === 'interior') area = G.I.b.name || (G.I.b.zone ? G.I.b.zone : 'Gebäude'); else { const z = inZone(P.x, P.y); if (z) area = z.n; else if (inForest(P.x, P.y)) area = 'Wald'; else if (GEO.parks.some(p => pointInPoly(P.x, P.y, p.p))) area = GEO.parks.find(p => pointInPoly(P.x, P.y, p.p)).n; if (G.radNear < 220) area += ' · ☢ Grenze'; if (WORLD.bunker && dist(P.x, P.y, WORLD.bunker.x, WORLD.bunker.y) < WORLD.safeR) area = 'Sicherheitszone Bunker'; }
+    let area = 'Ratingen'; if (G.scene === 'interior') area = G.I.b.name || (G.I.b.zone ? G.I.b.zone : 'Gebäude'); else { const z = inZone(P.x, P.y); if (z) area = z.n; else if (inForest(P.x, P.y)) area = 'Wald'; else if (GEO.parks.some(p => pointInPoly(P.x, P.y, p.p))) area = GEO.parks.find(p => pointInPoly(P.x, P.y, p.p)).n; if (G.radNear < 220) area += ' · ☢ Grenze'; { const si = safeAt(P.x, P.y); if (si === 0) area = 'Sicherheitszone Bunker'; else if (si > 0) area = '⛨ ' + WORLD.safes[si].n + ' (sicher)'; } if (WORLD.ebase && dist(P.x, P.y, WORLD.ebase.x, WORLD.ebase.y) < WORLD.ebase.r + 300) area = '⚠ Feindliche Militärbasis'; }
     $('area').textContent = area;
     // Waffe
     const w = P.weapon; const wc = $('wicon').getContext('2d'); wc.clearRect(0, 0, 120, 60);
@@ -234,7 +250,7 @@ function startPlay() { G.mode = 'play'; $('title').classList.add('hidden'); $('d
 function toMenu() { save(true); UI.close(); if (document.exitPointerLock) document.exitPointerLock(); G.mode = 'menu'; $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); AUDIO.setEngine && AUDIO.setEngine(false); showTitle(); }
 $('btn-new').onclick = () => { if (hasSave() && !confirm('Neues Spiel beginnen? Dein gespeicherter Spielstand wird überschrieben.')) return; newGame(); startPlay(); };
 $('btn-cont').onclick = () => { if (load()) { startPlay(); msg('Spielstand geladen.', 'good'); } else { newGame(); startPlay(); } };
-$('btn-retry').onclick = () => location.reload();
+$('btn-retry').onclick = () => respawn();
 $('btn-rank').onclick = () => UI.open('rank');
 $('btn-help').onclick = () => $('thelp').classList.toggle('hidden');
 $('btn-logout').onclick = () => { NET.logout(); $('lpw').value = ''; showTitle(); };
