@@ -47,7 +47,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); if (p === 'build') UI.renderBuild(); if (p === 'admin') UI.renderAdmin(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; UI.openT = performance.now(); $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); if (p === 'build') UI.renderBuild(); if (p === 'admin') UI.renderAdmin(); },
   renderTerminal() {
     $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
@@ -255,6 +255,8 @@ const UI = {
 };
 // Panels schließen
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => UI.close());
+// Touch: der Klick des Fingertipps, der ein Menü öffnet, darf nicht gleich einen Knopf darin auslösen
+document.addEventListener('click', e => { if (performance.now() - (UI.openT || 0) < 450 && e.target.closest && e.target.closest('.panel')) { e.stopPropagation(); e.preventDefault(); } }, true);
 $('bdel').onclick = () => BUILD.startDel();
 $('gadmin').onclick = () => UI.open('admin');
 $('admfly').onclick = () => { adminFly(); UI.renderAdmin(); };

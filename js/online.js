@@ -21,7 +21,7 @@ const NET = (() => {
     if (m.name) r.name = m.name; if (m.look) r.look = m.look; if (m.x !== undefined) { r.tx = m.x; r.ty = m.y; r.ta = m.a; r.w = m.w; r.mv = m.mv; r.sp = m.sp; r.sn = m.sn; r.in = m.in; r.car = m.car; r.ca = m.ca; r.hp = m.hp; r.am = m.am; r.seen = performance.now(); if (r.x === undefined) { r.x = m.x; r.y = m.y; r.a = m.a; } } return r; };
   N.onMsg = m => {
     switch (m.t) {
-      case 'welcome': N.id = m.id; N.count = m.count; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
+      case 'welcome': N.id = m.id; N.count = m.count; N.admin = !!m.admin; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
       case 'count': N.count = m.count; break;
       case 'gift': { const c = Math.floor(Number(m.caps) || 0); if (c > 0) { P.caps += c; msg(`🎁 ${m.from} (Admin) hat dir ${c} D-Mark geschenkt!`, 'good'); AUDIO.S.pickup && AUDIO.S.pickup(); } break; }
       case 'banned': N.logout(); msg('Dein Konto wurde vom Admin gesperrt.', 'warn'); alert('Dein Konto wurde vom Admin gesperrt.'); break;

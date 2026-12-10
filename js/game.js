@@ -735,6 +735,7 @@ function keyAction(k, down) {
   if (G.panel) { if (down && (k === 'tab' || k === 'i') && G.panel === 'inv') UI.close(); else if (down && k === 'm' && G.panel === 'map') UI.close(); else if (down && k === 'e' && (G.panel === 'loot' || G.panel === 'shop')) UI.close(); return; }
   if (P.fly && G.scene === 'world' && !P.car && (k === ' ' || k === 'jump' || k === 'c')) return; // im Flug: Höhe steuern
   if (down && k === 'n' && NET.admin) { adminFly(); return; }
+  if (down && k === 'o' && NET.admin) { UI.open('admin'); return; }
   if (down && (k === ' ' || k === 'jump') && !P.car && !(P.jz > 0) && !G.search) { P.jv = 290; P.jz = 0.01; AUDIO.S.step(); return; }
   if (!down) { if (k === 'e' && eHold) { const it = eHold; eHold = null; if (G.search) { G.search = null; } else { const tg = it.f || it.c; if (tg && tg.searched) UI.openLoot(tg.loot, it.t === 'corpse' ? 'Leiche' : it.f ? it.f.n : 'Auto'); } } return; }
   switch (k) {

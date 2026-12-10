@@ -78,7 +78,7 @@ export class Lobby extends DurableObject {
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({ id, name: who.name, look: null, st: null, seen: Date.now() });
       const others = this.live().filter(w => w !== server).map(w => w.deserializeAttachment()).filter(a => a && a.st).map(a => ({ id: a.id, name: a.name, look: a.look, ...a.st }));
-      server.send(JSON.stringify({ t: 'welcome', id, players: others, count: this.live().length }));
+      server.send(JSON.stringify({ t: 'welcome', id, players: others, count: this.live().length, admin: ADMINS.has(who.nlc) }));
       this.broadcast({ t: 'count', count: this.live().length });
       return new Response(null, { status: 101, webSocket: client });
     }
