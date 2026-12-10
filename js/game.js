@@ -135,6 +135,7 @@ function hitZombie(z, dmg, ax, ay, knock, list) {
   if (z.hp <= 0 && z.alive) {
     z.alive = false; z.deadT = 0; if (z.T.human) G.stats.enemies = (G.stats.enemies || 0) + 1; else G.stats.kills++; MIS.onKill(z); AUDIO.S.splat();
     const corpse = z.T.human ? { x: z.x, y: z.y, a: Math.atan2(ay, ax), kind: 'soldier', look: z.look, loot: rollLoot('corpse_soldier', R, R.int(2, 4)).concat(R() < 0.45 && ITEMS[z.gun] ? [Object.assign(mkItem(z.gun), { ammo: R.int(3, ITEMS[z.gun].w.mag) })] : []), searched: false, fresh: 1, seed: R.int(1, 1e9) } : { x: z.x, y: z.y, a: Math.atan2(ay, ax), kind: 'zombie', zt: z.type, look: z.look, scale: z.T.scale, loot: rollLoot('zombie', R, R.int(0, 2)), searched: false, fresh: 1 };
+    if (z.bk !== undefined) { const B = WORLD.ebunkers[z.bk]; const st = ebState(z.bk); st.killed++; if (!G.zombies.some(o => o.bk === z.bk && o.alive && o !== z)) { msg(`★ ${B.n} eingenommen! +150 D-Mark. Drinnen wartet die Beute.`, 'good'); P.caps += 150; G.stats.bases = (G.stats.bases || 0) + 1; } }
     if (z.base) { G.ebKilled = (G.ebKilled || 0) + 1; const left = G.zombies.filter(o => o.base && o.alive).length; if (left === 0) { msg('★ Militärbasis eingenommen! Die Feinde kommen morgen zurück.', 'good'); G.stats.bases = (G.stats.bases || 0) + 1; } }
     if (G.scene === 'interior') { G.I.corpses = G.I.corpses || []; G.I.corpses.push(corpse); } else { WORLD.corpses.push(corpse); WORLD.chash.insert(corpse, corpse.x, corpse.y, corpse.x, corpse.y); }
     addDecal(z.x, z.y, 'pool', z.type === 'glow' ? '#4a6a10' : z.T.human ? '#5a0808' : '#4a0606', 16 * z.T.scale);
@@ -362,7 +363,7 @@ function updateZombies(list, dt, interior) {
     if (z.T.rad && d < 200 && !P.car) { P.rad = Math.min(100, P.rad + dt * 1.2 * radK()); if (R() < dt * 6) AUDIO.S.geiger(1); }
   }
   // Tote und weit entfernte entfernen
-  for (let i = list.length - 1; i >= 0; i--) { const z = list[i]; if ((!z.alive && (z.deadT || 0) > 0.6) || z.gone) list.splice(i, 1); else if (!interior && (z.state !== 'chase' || z.base) && dist2(z.x, z.y, px, py) > 3800 * 3800) list.splice(i, 1); }
+  for (let i = list.length - 1; i >= 0; i--) { const z = list[i]; if ((!z.alive && (z.deadT || 0) > 0.6) || z.gone) list.splice(i, 1); else if (!interior && (z.state !== 'chase' || z.base || z.bk !== undefined) && dist2(z.x, z.y, px, py) > 3800 * 3800) list.splice(i, 1); }
 }
 
 
@@ -402,6 +403,15 @@ function enemyShot(z, d, px, py) {
   const arm = P.armor ? ITEMS[P.armor.id].armor : 0; P.hp -= z.T.dmg * (1 - perk('zaeh') * 0.07) * (1 - arm) * R.range(0.8, 1.2);
   if (R() < 0.2 * (1 - arm)) { P.bleed = 1; msg('Getroffen – du blutest!', 'warn'); }
   AUDIO.S.hurt(); G.cam.shake = 4; G.hurtT = 0.4; G.hurtFrom = { a: Math.atan2(z.y - P.y, z.x - P.x), t: 1.2 }; bloodBurst(P.x, P.y, Math.cos(a), Math.sin(a), '#7a0a0a', 5);
+}
+function ebState(i) { G.ebk = G.ebk || {}; const s = G.ebk[i] || (G.ebk[i] = { day: G.day, killed: 0, up: false }); if (s.day !== G.day) { s.day = G.day; s.killed = 0; } return s; }
+function updateEnemyBunkers(dt) {
+  if (!WORLD.ebunkers || G.scene !== 'world') return; G.ebkT = (G.ebkT || 0) - dt; if (G.ebkT > 0) return; G.ebkT = 1;
+  WORLD.ebunkers.forEach((B, i) => { const st = ebState(i); const d = dist(P.x, P.y, B.x, B.y);
+    if (d < 2800 && !st.up && !G.zombies.some(z => z.bk === i && z.alive)) { st.up = true; const n = Math.max(0, 7 - st.killed);
+      for (let j = 0; j < n; j++) for (let k = 0; k < 12; k++) { const ang = R.range(0, TAU), r = R.range(170, B.r - 140); const x = B.x + Math.cos(ang) * r, y = B.y + Math.sin(ang) * r; if (WORLD.bhash.query(x - 30, y - 30, x + 30, y + 30).some(b => pointInOBB(x, y, b, 14))) continue; const z = mkZombie(x, y, 'enemy'); z.bk = i; z.hx = x; z.hy = y; G.zombies.push(z); break; }
+      if (n && !st.warned) { st.warned = true; msg(`⚠ ${B.n}! Feindliche Soldaten bewachen den Bunker.`, 'warn'); } }
+    if (d > 3300) st.up = false; });
 }
 function updateEnemyBase(dt) {
   const eb = WORLD.ebase; if (!eb || G.scene !== 'world') return;
@@ -734,7 +744,7 @@ function update(dt) {
   if (G.scene === 'world') { const ed = inYellow(P.x, P.y) ? polyEdgeDist(P.x, P.y, GEO.yellow) : 0; if (ed < 600) { P.rad = Math.min(100, P.rad + dt * (600 - ed) / 600 * 1.6 * radK()); if (R() < dt * (8 - ed / 80)) AUDIO.S.geiger(1); } G.radNear = ed; }
   if (P.hp <= 0) { die(); return; }
   // Welt
-  if (G.scene === 'world') { spawnZombies(dt); updateEnemyBase(dt); updateZombies(G.zombies, dt, false); for (const c of WORLD.cars) if (c !== P.car && (Math.abs(c.vx) > 1 || Math.abs(c.vy) > 1)) { c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.pow(0.05, dt); c.vy *= Math.pow(0.05, dt); } }
+  if (G.scene === 'world') { spawnZombies(dt); updateEnemyBase(dt); updateEnemyBunkers(dt); updateZombies(G.zombies, dt, false); for (const c of WORLD.cars) if (c !== P.car && (Math.abs(c.vx) > 1 || Math.abs(c.vy) > 1)) { c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.pow(0.05, dt); c.vy *= Math.pow(0.05, dt); } }
   else updateZombies(G.I.zombies, dt, true);
   updatePending(dt);
   // Partikel

@@ -236,11 +236,26 @@ function genWorld(seed) {
       for (let i = 0; i < 40; i++) { const ang = i / 40 * TAU; if (i % 20 === 0) continue; WORLD.props.push({ t: 'sand', x: x + Math.cos(ang) * 300, y: y + Math.sin(ang) * 300, a: ang + Math.PI / 2 }); }
       WORLD.props.push({ t: 'tent', x: x - 60, y: y - 40, a: rng.range(0, TAU) }); WORLD.props.push({ t: 'fire', x: x + 70, y: y + 30 }); WORLD.props.push({ t: 'flag', x: x + 130, y: y - 90 }); WORLD.props.push({ t: 'crate', x: x + 20, y: y + 110, a: 0.3 });
     } }
+  // Feindliche Militär-Bunker: kleine Stellungen mit Wachen draußen und Beute drinnen
+  { WORLD.ebunkers = []; const bb = polyBBox(GEO.yellow); const cand = [];
+    for (let x = bb.x0; x < bb.x1; x += 700) for (let y = bb.y0; y < bb.y1; y += 700) { const px = x + rng.range(-250, 250), py = y + rng.range(-250, 250);
+      if (!inYellow(px, py) || polyEdgeDist(px, py, GEO.yellow) < 1000 || nearWater(px, py, 400)) continue; const rd = roadDist(px, py, 900)[0]; if (rd < 260 || rd > 850) continue;
+      if (WORLD.bhash.query(px - 600, py - 600, px + 600, py + 600).some(o => pointInOBB(px, py, o, 450))) continue; cand.push([px, py]); }
+    const far = (x, y) => { let m = 1e9; for (const o of WORLD.safes) m = Math.min(m, dist(x, y, o.x, o.y)); if (WORLD.ebase) m = Math.min(m, dist(x, y, WORLD.ebase.x, WORLD.ebase.y)); for (const o of WORLD.ebunkers) m = Math.min(m, dist(x, y, o.x, o.y)); return m; };
+    for (let n = 0; n < 4 && cand.length; n++) { let best = null, bd = 0; for (const c of cand) { const d = far(c[0], c[1]) + rng.range(0, 600); if (d > bd) { bd = d; best = c; } } if (!best || bd < 3000) break;
+      const [x, y] = best; let lb = null, ld = 1e9; for (const l of GEO.labels) { const dd = dist(x, y, l.x, l.y); if (dd < ld && !WORLD.ebunkers.some(o => o.n.endsWith(' ' + l.t))) { ld = dd; lb = l; } }
+      const b = { x, y, w: 280, h: 200, a: rng.range(-0.6, 0.6), kind: 'ebunker', name: 'Feindbunker ' + (lb ? lb.t : n + 1), poi: true, roof: 'bunker', seed: rng.int(1, 1e9) };
+      if (overlapsB(b, 60)) continue; setDoor(b, 1); addB(b);
+      for (const t of WORLD.thash.query(x - 560, y - 560, x + 560, y + 560)) if (dist(t.x, t.y, x, y) < 560) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; }
+      for (let i = 0; i < 44; i++) { const ang = i / 44 * TAU; const da = Math.atan2(b.door.ny, b.door.nx); if (Math.abs(angDiff(ang, da)) < 0.3) continue; WORLD.props.push({ t: 'sand', x: x + Math.cos(ang) * 420, y: y + Math.sin(ang) * 420, a: ang + Math.PI / 2 }); }
+      for (const s2 of [-1, 1]) WORLD.props.push({ t: 'tower', x: x + Math.cos(b.a) * 330 * s2, y: y + Math.sin(b.a) * 330 * s2, a: b.a });
+      for (let i = 0; i < 3; i++) { const ang = rng.range(0, TAU); WORLD.props.push({ t: rng() < 0.5 ? 'crate' : 'barricade', x: x + Math.cos(ang) * 260, y: y + Math.sin(ang) * 260, a: rng.range(0, TAU) }); }
+      WORLD.ebunkers.push({ x, y, r: 520, n: b.name, b }); } }
   // Überlebende, die man anheuern kann (Begleiter)
   { WORLD.npcs = []; const NAMES = ['Mira', 'Tobi', 'Hakan', 'Svenja', 'Olli', 'Lena', 'Dragan', 'Frieda', 'Kemal', 'Ute'];
     const GUNS = [['glock', 120], ['p99', 130], ['revolver', 160], ['shotgun', 220], ['mp5', 260], ['k98', 280], ['ak', 340], ['g36', 380]];
     const SH = ['#5a3a2a', '#2a4a6a', '#6a2a2a', '#3a5a3a', '#5a5a5a', '#7a6a3a', '#2a2a3a'], PA = ['#2e2e34', '#3a3020', '#1e2a3a', '#4a4a3a'], HA = ['#3a2a1a', '#1a1a1a', '#8a6a3a', '#b0a070', '#6a2a1a'], SK = ['#c99a74', '#e0b48c', '#8a5a3a', '#b88a64'];
-    for (let i = 0; i < NAMES.length; i++) { let p = null; for (let k = 0; k < 40 && !p; k++) { const q = placeFree(nearRoad); if (!q) continue; if (WORLD.safes.some(o => dist(q[0], q[1], o.x, o.y) < o.r + 1500)) continue; if (WORLD.ebase && dist(q[0], q[1], WORLD.ebase.x, WORLD.ebase.y) < 2000) continue; if (WORLD.npcs.some(o => dist(q[0], q[1], o.hx, o.hy) < 3000)) continue; p = q; }
+    for (let i = 0; i < NAMES.length; i++) { let p = null; for (let k = 0; k < 40 && !p; k++) { const q = placeFree(nearRoad); if (!q) continue; if (WORLD.safes.some(o => dist(q[0], q[1], o.x, o.y) < o.r + 1500)) continue; if (WORLD.ebase && dist(q[0], q[1], WORLD.ebase.x, WORLD.ebase.y) < 2000) continue; if (WORLD.ebunkers.some(o => dist(q[0], q[1], o.x, o.y) < 1500)) continue; if (WORLD.npcs.some(o => dist(q[0], q[1], o.hx, o.hy) < 3000)) continue; p = q; }
       if (!p) continue; const [w, cost] = GUNS[i % GUNS.length];
       WORLD.npcs.push({ id: i, name: NAMES[i], x: p[0], y: p[1], hx: p[0], hy: p[1], a: rng.range(0, TAU), w, w0: w, cost, hp: 100, mode: 'free', ph: 0, mv: false, sp: false, kick: 0, sn: false, fireT: 0,
         look: { skin: rng.pick(SK), shirt: rng.pick(SH), pants: rng.pick(PA), hair: rng.pick(HA), backpack: rng() < 0.6 ? '#5a4a2a' : null, cap: rng() < 0.35, capC: rng.pick(SH), vest: rng() < 0.3 ? '#3a3a2a' : null } }); } }

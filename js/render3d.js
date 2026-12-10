@@ -177,6 +177,7 @@ const R3 = (() => {
       case 'farm': H = 220; tex = 'brick'; roof = 'gable'; break;
       case 'military': H = 200; tex = 'concrete'; tint = '#c8c8b0'; break;
       case 'bunker': H = 150; tex = 'concrete'; tint = '#c6c4ba'; break;
+      case 'ebunker': H = 130; tex = 'concrete'; tint = '#8e9180'; break;
     }
     if (b.damaged) tint = mix(tint, '#5a5048', 0.35);
     return b._3 = { H, tex, tint, roof };
@@ -231,7 +232,7 @@ const R3 = (() => {
     // Tür
     if (b.door) {
       const d = b.door; const tx = -d.ny, ty = d.nx; const poi = b.poi && b.kind !== 'church'; const big = b.kind === 'garage' || b.kind === 'industrial' || b.kind === 'fire';
-      const dw = big ? 150 : poi ? 90 : 46, dh = big ? 140 : poi ? 88 : 80; const dc = big ? '#6e7476' : poi ? '#1b252c' : b.kind === 'bunker' ? '#3a3f36' : '#4a3424';
+      const dw = big ? 150 : poi ? 90 : 46, dh = big ? 140 : poi ? 88 : 80; const dc = big ? '#6e7476' : poi ? '#1b252c' : b.kind === 'bunker' || b.kind === 'ebunker' ? '#3a3f36' : '#4a3424';
       const q = (w, h, off, col) => { const ox = d.x + d.nx * off, oy = d.y + d.ny * off; Gs.vc.quad([ox - tx * w / 2, 0, oy - ty * w / 2], [ox + tx * w / 2, 0, oy + ty * w / 2], [ox + tx * w / 2, h, oy + ty * w / 2], [ox - tx * w / 2, h, oy - ty * w / 2], null, col, [d.nx, 0, d.ny]); };
       q(dw + 10, dh + 6, 1.2, '#d6d2ca'); q(dw, dh, 2, dc);
       if (big) for (let y = 14; y < dh; y += 14) q(dw, 2, 2.6 + y * 0.0001, '#5a6062');

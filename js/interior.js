@@ -19,7 +19,7 @@ const FURN = {
 
 function genInterior(b) {
   if (INTERIORS.has(b.id)) return INTERIORS.get(b.id);
-  const rng = RNG(b.seed + 7); const kind = b.kind;
+  const rng = RNG(b.seed + 7); const kind = b.kind === 'ebunker' ? 'military' : b.kind;
   let W, H;
   const big = { supermarket: [26, 18], hardware: [28, 20], hospital: [24, 18], arena: [24, 16], industrial: [22, 16], police: [20, 14], fire: [20, 14], military: [18, 14], church: [14, 22], apartment: [20, 14], electronics: [20, 14], pool: [22, 16], museum: [18, 14], office: [20, 14], school: [22, 16], garage: [16, 12], station: [16, 10], zoo: [16, 12], farm: [16, 12] };
   [W, H] = big[kind] || (kind === 'house' ? [rng.int(12, 16), rng.int(10, 12)] : kind === 'bunker' ? [16, 12] : [14, 10]);
@@ -89,6 +89,10 @@ function genInterior(b) {
   // Fenster (Licht von außen)
   I.windows = []; for (let x = 2; x < W - 2; x += rng.int(3, 5)) { if (I.grid[0][x] === 1) I.windows.push([x, 0]); if (I.grid[H - 1][x] === 1 && x !== I.doorX) I.windows.push([x, H - 1]); }
   for (let y = 2; y < H - 2; y += rng.int(3, 5)) { I.windows.push([0, y]); I.windows.push([W - 1, y]); }
+  if (b.kind === 'ebunker') { // Feindbunker: bessere Beute, alles verschlossen, mehr Soldaten
+    for (const f of I.furn) if (f.loot) { f.loot.push(...rollLoot('ebunker', rng, rng.int(1, 2))); f.locked = f.type === 'armory' || f.type === 'gunsafe' || rng() < 0.5; }
+    for (let i = 0; i < 4; i++) { for (let k = 0; k < 20; k++) { const x = rng.int(1, W - 2), y = rng.int(1, H - 5); if (I.grid[y][x] === 0 && !I.furn.some(f => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h)) { I.zombies.push(mkZombie(x * T + T / 2, y * T + T / 2, rng() < 0.25 ? 'brute' : 'soldier', rng)); break; } } }
+  }
   INTERIORS.set(b.id, I); I.cv = null; return I;
 }
 
