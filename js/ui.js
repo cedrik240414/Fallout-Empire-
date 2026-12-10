@@ -33,6 +33,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
   for (const s of WORLD.safes) { const x = s.x / MS, y = s.y / MS; g.fillStyle = 'rgba(80,200,90,0.18)'; g.strokeStyle = '#5fd06a'; g.lineWidth = 1.5 * k; g.beginPath(); g.arc(x, y, Math.max(s.r / MS, 6 * k), 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#5fd06a'; g.font = `700 ${11 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⛨', x, y); if (labels) { g.font = `600 ${10 * k}px "Roboto Condensed"`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(s.n, x, y + 12 * k); g.fillText(s.n, x, y + 12 * k); } }
   { const e = WORLD.ebase; if (e) { const x = e.x / MS, y = e.y / MS; g.fillStyle = 'rgba(220,40,30,0.22)'; g.strokeStyle = '#e04030'; g.lineWidth = 1.5 * k; g.beginPath(); g.arc(x, y, e.r / MS, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ff5a40'; g.font = `700 ${11 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('☠', x, y); if (labels) { g.font = `600 ${10 * k}px "Roboto Condensed"`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText('Feindliche Militärbasis', x, y + 13 * k); g.fillText('Feindliche Militärbasis', x, y + 13 * k); } } }
   { const h = WORLD.heli; if (h && !h.dead && h !== P.car) { g.fillStyle = G.heliOwned ? '#7ec8e3' : '#ff8a3a'; g.font = `700 ${13 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 2.5 * k; g.strokeStyle = '#000'; g.strokeText('🚁', h.x / MS, h.y / MS); g.fillText('🚁', h.x / MS, h.y / MS); } }
+  for (const n of WORLD.npcs || []) { if (n.mode === 'follow') continue; const x = n.x / MS, y = n.y / MS; g.beginPath(); g.arc(x, y, 4.5 * k, 0, TAU); g.fillStyle = n.mode === 'free' ? '#e8c21a' : '#7cd67c'; g.fill(); g.lineWidth = 1.5 * k; g.strokeStyle = '#000'; g.stroke(); if (labels) { g.font = `600 ${9 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineWidth = 2.5 * k; g.strokeText(n.name, x, y - 6 * k); g.fillText(n.name, x, y - 6 * k); } }
   { const c = WORLD.ownCar; if (c && c !== P.car) { g.fillStyle = '#e8c21a'; g.strokeStyle = '#000'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(c.x / MS, c.y / MS, 3.5 * k, 0, TAU); g.fill(); g.stroke(); } }
   // Autos (nur nahe) & Spieler
   for (const c of WORLD.cars) if (!c.wreck && dist2(c.x, c.y, cx, cy) < 3000 * 3000) { g.fillStyle = c.fuel > 0 ? '#7ec8e3' : '#557'; g.fillRect(c.x / MS - 1.5 * k, c.y / MS - 1.5 * k, 3 * k, 3 * k); }
@@ -44,13 +45,23 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); },
   renderTerminal() {
     $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
     if (!NET.ok) { tb.innerHTML = '<tr><td>Rangliste nur auf der Website (online).</td></tr>'; return; }
     tb.innerHTML = '<tr><td>Lade …</td></tr>'; NET.submit(false);
     NET.board().then(j => { tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.slice(0, 10).map((r, i) => `<tr class="${r.name === NET.user ? 'me' : ''}"><td>${i + 1}</td><td>${escH(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5">Noch keine Einträge.</td></tr>'); }).catch(() => { tb.innerHTML = '<tr><td>Keine Verbindung.</td></tr>'; });
+  },
+  renderCrew() {
+    const hired = (WORLD.npcs || []).filter(n => n.mode !== 'free'); const fol = npcFollowers().length; const box = $('crewlist'); box.innerHTML = '';
+    $('crewinfo').textContent = `${hired.length} angeheuert · ${fol}/${NPC_MAX_FOLLOW} dabei`;
+    if (!hired.length) box.innerHTML = '<div class="mis"><div><b>Noch niemand angeheuert</b><p>Suche auf der Karte nach Überlebenden (👤) und sprich sie mit E an.</p></div></div>';
+    for (const n of hired) { const el = document.createElement('div'); el.className = 'mis'; el.innerHTML = `<div><b></b><p></p><small></small></div><div class="mbtn"></div>`;
+      el.querySelector('b').textContent = n.name + (n.mode === 'follow' ? '  · kommt mit' : '  · wartet im Bunker'); el.querySelector('p').textContent = 'Waffe: ' + ITEMS[n.w].n + ' · Gesundheit ' + Math.round(n.hp) + '%'; el.querySelector('small').textContent = n.mode === 'follow' ? 'Folgt dir überall hin und schießt auf Zombies und Feinde.' : 'Bleibt am sicheren Bunker, verteidigt ihn und erholt sich dort.';
+      const bt = (t, f, dis) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.disabled = !!dis; b.onclick = () => { f(); UI.renderCrew(); }; el.querySelector('.mbtn').appendChild(b); };
+      if (n.mode !== 'follow') bt('Mitkommen', () => setNpcMode(n, 'follow'), fol >= NPC_MAX_FOLLOW); else bt('Im Bunker warten', () => setNpcMode(n, 'bunker'));
+      box.appendChild(el); }
   },
   renderPerks() {
     $('perkcaps').textContent = P.caps + ' D-Mark'; const box = $('perklist'); box.innerHTML = '';
@@ -206,7 +217,7 @@ const UI = {
 };
 // Panels schließen
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => UI.close());
-document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions' || t === 'perks') UI.open(t); else if (t === 'save') save(); else if (t === 'menu') toMenu(); });
+document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions' || t === 'perks' || t === 'crew') UI.open(t); else if (t === 'save') save(); else if (t === 'menu') toMenu(); });
 $('takeall').onclick = () => UI.takeAll();
 // Karte: Ziehen & Zoomen
 { const c = $('bigmap'); let drag = null; const pts = new Map();

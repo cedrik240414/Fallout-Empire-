@@ -37,7 +37,7 @@
   <div id="prompt" class="hidden"></div>
   <div id="progress" class="hidden"><div class="lbl"></div><div class="bar"><i></i></div></div>
   <div id="msgs"></div>
-  <div id="hint">WASD Bewegen · Maus Umsehen/Schießen · Rechte Maustaste Zielen · V Ego-/Draufsicht · E Interagieren (halten = durchsuchen) · F Auto · Leertaste Springen · R Nachladen · Tab Inventar · M Karte · L Lampe · Shift Sprinten · C Schleichen · J Aufträge · K Rangliste · U Upgrades</div>
+  <div id="hint">WASD Bewegen · Maus Umsehen/Schießen · Rechte Maustaste Zielen · V Ego-/Draufsicht · E Interagieren (halten = durchsuchen) · F Auto · Leertaste Springen · R Nachladen · Tab Inventar · M Karte · L Lampe · Shift Sprinten · C Schleichen · J Aufträge · K Rangliste · U Upgrades · G Team</div>
 </div>
 
 <div id="touch" class="hidden">
@@ -47,7 +47,7 @@
   <button id="btnFire" aria-label="Feuern / Angreifen"><span>FEUER</span><small id="fireAmmo"></small></button>
   <div id="tbtns">
     <button data-k="shift">Sprint</button><button data-k="r">R</button>
-    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="k" class="onl">Rang</button>
+    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="k" class="onl">Rang</button>
   </div>
 </div>
 
@@ -96,13 +96,17 @@
   <div class="phead"><h2>Upgrades · Fähigkeiten</h2><span class="muted" id="perkcaps"></span><button class="x" data-close>✕</button></div>
   <div class="pbody"><p class="muted">Upgrades kosten D-Mark und bleiben für immer – auch wenn du stirbst. Jede Fähigkeit hat 5 Stufen.</p><div id="perklist"></div></div>
 </div>
+<div id="panel-crew" class="panel hidden">
+  <div class="phead"><h2>Dein Team</h2><span class="muted" id="crewinfo"></span><button class="x" data-close>✕</button></div>
+  <div class="pbody"><p class="muted">Überall auf der Karte findest du Überlebende (gelbe Namen, auf der Karte als 👤). Für D-Mark schließen sie sich dir an. Bis zu 3 können mitkommen, die anderen warten im sicheren Bunker und verteidigen ihn.</p><div id="crewlist"></div></div>
+</div>
 <div id="panel-terminal" class="panel hidden">
   <div class="phead"><h2>Bunker-Terminal</h2><span class="muted" id="termuser"></span><button class="x" data-close>✕</button></div>
   <div class="pbody term">
     <div class="tgrid">
       <button class="ttile" data-t="rank"><i>★</i><b>Rangliste</b><small>Alle Überlebenden</small></button>
       <button class="ttile" data-t="missions"><i>◆</i><b>Aufträge</b><small id="termmis"></small></button>
-      <button class="ttile" data-t="perks"><i>⬆</i><b>Upgrades</b><small>Leiser, zäher, schneller</small></button><button class="ttile" data-t="save"><i>⬇</i><b>Speichern</b><small>Spielstand sichern</small></button>
+      <button class="ttile" data-t="perks"><i>⬆</i><b>Upgrades</b><small>Leiser, zäher, schneller</small></button><button class="ttile" data-t="crew"><i>👥</i><b>Team</b><small>Begleiter verwalten</small></button><button class="ttile" data-t="save"><i>⬇</i><b>Speichern</b><small>Spielstand sichern</small></button>
       <button class="ttile" data-t="menu"><i>⌂</i><b>Hauptmenü</b><small>Speichern & zurück</small></button>
     </div>
     <div class="crt"><div class="crt-h">&gt; RANGLISTE · TOP 10<span id="termme"></span></div><table id="termrank"></table></div>

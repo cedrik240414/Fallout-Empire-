@@ -236,6 +236,14 @@ function genWorld(seed) {
       for (let i = 0; i < 40; i++) { const ang = i / 40 * TAU; if (i % 20 === 0) continue; WORLD.props.push({ t: 'sand', x: x + Math.cos(ang) * 300, y: y + Math.sin(ang) * 300, a: ang + Math.PI / 2 }); }
       WORLD.props.push({ t: 'tent', x: x - 60, y: y - 40, a: rng.range(0, TAU) }); WORLD.props.push({ t: 'fire', x: x + 70, y: y + 30 }); WORLD.props.push({ t: 'flag', x: x + 130, y: y - 90 }); WORLD.props.push({ t: 'crate', x: x + 20, y: y + 110, a: 0.3 });
     } }
+  // Überlebende, die man anheuern kann (Begleiter)
+  { WORLD.npcs = []; const NAMES = ['Mira', 'Tobi', 'Hakan', 'Svenja', 'Olli', 'Lena', 'Dragan', 'Frieda', 'Kemal', 'Ute'];
+    const GUNS = [['glock', 120], ['p99', 130], ['revolver', 160], ['shotgun', 220], ['mp5', 260], ['k98', 280], ['ak', 340], ['g36', 380]];
+    const SH = ['#5a3a2a', '#2a4a6a', '#6a2a2a', '#3a5a3a', '#5a5a5a', '#7a6a3a', '#2a2a3a'], PA = ['#2e2e34', '#3a3020', '#1e2a3a', '#4a4a3a'], HA = ['#3a2a1a', '#1a1a1a', '#8a6a3a', '#b0a070', '#6a2a1a'], SK = ['#c99a74', '#e0b48c', '#8a5a3a', '#b88a64'];
+    for (let i = 0; i < NAMES.length; i++) { let p = null; for (let k = 0; k < 40 && !p; k++) { const q = placeFree(nearRoad); if (!q) continue; if (WORLD.safes.some(o => dist(q[0], q[1], o.x, o.y) < o.r + 1500)) continue; if (WORLD.ebase && dist(q[0], q[1], WORLD.ebase.x, WORLD.ebase.y) < 2000) continue; if (WORLD.npcs.some(o => dist(q[0], q[1], o.hx, o.hy) < 3000)) continue; p = q; }
+      if (!p) continue; const [w, cost] = GUNS[i % GUNS.length];
+      WORLD.npcs.push({ id: i, name: NAMES[i], x: p[0], y: p[1], hx: p[0], hy: p[1], a: rng.range(0, TAU), w, cost, hp: 100, mode: 'free', ph: 0, mv: false, sp: false, kick: 0, sn: false, fireT: 0,
+        look: { skin: rng.pick(SK), shirt: rng.pick(SH), pants: rng.pick(PA), hair: rng.pick(HA), backpack: rng() < 0.6 ? '#5a4a2a' : null, cap: rng() < 0.35, capC: rng.pick(SH), vest: rng() < 0.3 ? '#3a3a2a' : null } }); } }
   // Brandfässer & Barrikaden in der Stadt
   for (let i = 0; i < 340; i++) { const p = placeFree(nearRoad); if (p) WORLD.props.push({ t: rng() < 0.3 ? 'fire' : rng() < 0.5 ? 'barrel' : 'barricade', x: p[0], y: p[1], a: rng.range(0, TAU) }); }
   // Strahlungswarnschilder entlang der gelben Grenze
