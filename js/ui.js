@@ -47,7 +47,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); if (p === 'build') UI.renderBuild(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); if (p === 'build') UI.renderBuild(); if (p === 'admin') UI.renderAdmin(); },
   renderTerminal() {
     $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
@@ -80,14 +80,29 @@ const UI = {
       const mk = (txt, fn, dis) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = txt; b.disabled = !!dis; b.onclick = () => { fn(); UI.renderBuild(); }; el.appendChild(b); };
       mk('Kaufen', () => BUILD.buy(t, 1), P.caps < D.p); mk('5×', () => BUILD.buy(t, 5), P.caps < D.p * 5); mk('Bauen ▸', () => BUILD.start(t), !(M[t] > 0)); box.appendChild(el); }
   },
-  confirm(text, yes) { $('ctext').textContent = text; $('confirm').classList.remove('hidden'); $('cyes').onclick = () => { $('confirm').classList.add('hidden'); yes(); }; $('cno').onclick = () => $('confirm').classList.add('hidden'); },
+  confirm(text, yes, label = 'Ja') { $('ctext').textContent = text; $('cyes').textContent = label; $('confirm').classList.remove('hidden'); $('cyes').onclick = () => { $('confirm').classList.add('hidden'); yes(); }; $('cno').onclick = () => $('confirm').classList.add('hidden'); },
   renderPerks() {
     $('perkcaps').textContent = P.caps + ' D-Mark'; const box = $('perklist'); box.innerHTML = '';
     for (const k in PERKS) { const D = PERKS[k], lv = perk(k); const el = document.createElement('div'); el.className = 'mis';
       el.innerHTML = `<div><b></b><p></p><small></small></div><div class="mbtn"></div>`; el.querySelector('b').textContent = D.i + ' ' + D.n + '  ' + '★'.repeat(lv) + '☆'.repeat(PERK_MAX - lv); el.querySelector('p').textContent = D.d; el.querySelector('small').textContent = D.per + ' · ' + (lv >= PERK_MAX ? 'Maximal ausgebaut' : 'Nächste Stufe: ' + PERK_COST[lv] + ' D-Mark');
       if (lv < PERK_MAX) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Upgraden'; b.disabled = P.caps < PERK_COST[lv]; b.onclick = () => { buyPerk(k); UI.renderPerks(); }; el.querySelector('.mbtn').appendChild(b); } box.appendChild(el); }
   },
+  renderAdmin() {
+    if (!NET.admin) { UI.close(); return; } $('admcaps').textContent = 'Angemeldet als ' + NET.user + ' · ' + P.caps + ' D-Mark';
+    const g = $('admgod'); g.textContent = G.god ? '✔ Unsterblich (an) – ausschalten' : 'Unsterblich machen'; g.classList.toggle('on', !!G.god);
+    const res = (j, ok) => { if (j && j.ok) { msg(ok, 'good'); } else msg((j && j.error) || 'Fehler', 'warn'); UI.renderAdmin(); };
+    NET.adminApi('list').then(j => { if (G.panel !== 'admin') return; const on = $('admonline'), bn = $('admbanned');
+      if (!j || !j.ok) { on.textContent = (j && j.error) || 'Keine Verbindung'; return; }
+      on.innerHTML = ''; const others = j.online.filter(n => n.toLowerCase() !== NET.user.toLowerCase()); if (!others.length) on.textContent = 'Gerade ist niemand anderes online.';
+      for (const n of others) { const el = document.createElement('div'); el.className = 'admp'; el.innerHTML = '<b></b>'; el.querySelector('b').textContent = n;
+        const b1 = document.createElement('button'); b1.className = 'btn'; b1.textContent = 'Geld geben'; b1.onclick = () => { const c = Math.floor(+$('admgift').value || 0); if (c < 1) return; NET.adminApi('gift', { name: n, caps: c }).then(r => res(r, `${c} D-Mark an ${n} geschickt.`)); };
+        const b2 = document.createElement('button'); b2.className = 'btn danger'; b2.textContent = 'Bannen'; b2.onclick = () => UI.confirm(`${n} wirklich bannen? Er wird sofort rausgeworfen und kann sich nicht mehr anmelden.`, () => NET.adminApi('ban', { name: n, on: 1 }).then(r => res(r, n + ' wurde gebannt.')), 'Ja, bannen');
+        el.append(b1, b2); on.appendChild(el); }
+      bn.innerHTML = ''; if (!j.banned.length) bn.textContent = 'Niemand gesperrt.';
+      for (const n of j.banned) { const el = document.createElement('div'); el.className = 'admp'; el.innerHTML = '<b></b>'; el.querySelector('b').textContent = n; const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Entsperren'; b.onclick = () => NET.adminApi('ban', { name: n, on: 0 }).then(r => res(r, n + ' ist wieder freigeschaltet.')); el.appendChild(b); bn.appendChild(el); } });
+  },
   renderGarage() {
+    $('gadmin').classList.toggle('hidden', !NET.admin);
     const c = WORLD.ownCar, t = tune(); if (!c) return; $('garcaps').textContent = P.caps + ' D-Mark';
     const bar = (l, v, m) => `<div class="gbar"><span>${l}</span><i><b style="width:${Math.round(clamp(v / m, 0, 1) * 100)}%"></b></i><em>${Math.round(v)}${m === 100 ? '%' : ' / ' + m + ' L'}</em></div>`;
     $('garstat').innerHTML = bar('Zustand', c.hp, 100) + bar('Benzin', c.fuel, c.maxFuel);
@@ -237,7 +252,13 @@ const UI = {
 // Panels schließen
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => UI.close());
 $('bdel').onclick = () => BUILD.startDel();
-$('babandon').onclick = () => { const pl = myPlot(); if (pl) UI.confirm(`Bist du sicher, dass du deine Basis „${pl.n}“ aufgeben willst? Sie gehört dann nicht mehr dir und alles, was darauf gebaut ist, verschwindet.`, () => BUILD.abandon()); };
+$('gadmin').onclick = () => UI.open('admin');
+$('admgod').onclick = () => { if (!NET.admin) return; G.god = !G.god; msg(G.god ? 'Unsterblich: Du kannst nicht mehr sterben.' : 'Unsterblichkeit aus.', G.god ? 'good' : ''); UI.renderAdmin(); };
+const admMe = c => { if (!NET.admin || !(c > 0)) return; c = Math.min(1e6, Math.floor(c)); P.caps += c; msg(`+${c} D-Mark (Admin)`, 'good'); UI.renderAdmin(); };
+document.querySelectorAll('[data-me]').forEach(b => b.onclick = () => admMe(+b.dataset.me)); $('admme').onclick = () => admMe(+$('admmeamt').value);
+$('admban').onclick = () => { const n = $('admname').value.trim(); if (!n) return; UI.confirm(`${n} wirklich bannen?`, () => NET.adminApi('ban', { name: n, on: 1 }).then(r => { if (r && r.ok) { msg(n + ' wurde gebannt.', 'good'); $('admname').value = ''; } else msg((r && r.error) || 'Fehler', 'warn'); UI.renderAdmin(); }), 'Ja, bannen'); };
+for (const id of ['admmeamt', 'admgift', 'admname']) $(id).addEventListener('keydown', e => e.stopPropagation());
+$('babandon').onclick = () => { const pl = myPlot(); if (pl) UI.confirm(`Bist du sicher, dass du deine Basis „${pl.n}“ aufgeben willst? Sie gehört dann nicht mehr dir und alles, was darauf gebaut ist, verschwindet.`, () => BUILD.abandon(), 'Ja, aufgeben'); };
 document.querySelectorAll('#buildbar [data-b]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); const k = b.dataset.b;
   if (k === 'place') BUILD.click(); else if (k === 'rot') BUILD.rotate(); else if (k === 'lv') BUILD.level(); else if (k === 'menu') UI.open('build'); else if (k === 'exit') BUILD.exit(); else if (k === 'del') { G.build.del = !G.build.del; if (!G.build.del && !G.build.t) BUILD.exit(); BUILD.bar(); } }));
 document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions' || t === 'perks' || t === 'crew') UI.open(t); else if (t === 'save') save(); else if (t === 'menu') toMenu(); });

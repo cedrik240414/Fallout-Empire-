@@ -90,11 +90,24 @@
 </div>
 <div id="panel-garage" class="panel hidden">
   <div class="phead"><h2>Werkstatt · Dein Auto</h2><span class="muted" id="garcaps"></span><button class="x" data-close>✕</button></div>
-  <div class="pbody"><div id="garstat" class="garstat"></div><div class="talkh">Tuning</div><div id="gartune"></div><div class="talkh">Service</div><div id="garserv" class="garserv"></div><div class="talkh">Lackierung (20 D-Mark)</div><div id="garpaint" class="garpaint"></div></div>
+  <div class="pbody"><button class="btn admbtn hidden" id="gadmin">🛡 Admin-Menü</button><div id="garstat" class="garstat"></div><div class="talkh">Tuning</div><div id="gartune"></div><div class="talkh">Service</div><div id="garserv" class="garserv"></div><div class="talkh">Lackierung (20 D-Mark)</div><div id="garpaint" class="garpaint"></div></div>
 </div>
 <div id="panel-perks" class="panel hidden">
   <div class="phead"><h2>Upgrades · Fähigkeiten</h2><span class="muted" id="perkcaps"></span><button class="x" data-close>✕</button></div>
   <div class="pbody"><p class="muted">Upgrades kosten D-Mark und bleiben für immer – auch wenn du stirbst. Jede Fähigkeit hat 5 Stufen.</p><div id="perklist"></div></div>
+</div>
+<div id="panel-admin" class="panel hidden">
+  <div class="phead"><h2>🛡 Admin-Menü</h2><span class="muted" id="admcaps"></span><button class="x" data-close>✕</button></div>
+  <div class="pbody">
+    <div class="talkh">Du selbst</div>
+    <div class="admrow"><button class="btn" id="admgod"></button></div>
+    <div class="admrow"><span>D-Mark für dich:</span><button class="btn" data-me="1000">+1.000</button><button class="btn" data-me="10000">+10.000</button><button class="btn" data-me="100000">+100.000</button><input id="admmeamt" type="number" min="1" placeholder="Betrag"><button class="btn" id="admme">Geben</button></div>
+    <div class="talkh">Spieler online</div><div id="admonline" class="muted">Lade …</div>
+    <div class="admrow"><span>Betrag zum Verschenken:</span><input id="admgift" type="number" min="1" value="500"></div>
+    <div class="talkh">Spieler bannen (auch offline, per Name)</div>
+    <div class="admrow"><input id="admname" type="text" placeholder="Spielername" maxlength="16"><button class="btn danger" id="admban">Bannen</button></div>
+    <div class="talkh">Gesperrte Spieler</div><div id="admbanned" class="muted"></div>
+  </div>
 </div>
 <div id="panel-build" class="panel hidden">
   <div class="phead"><h2>Baumenü</h2><span class="muted" id="bhead"></span><button class="x" data-close>✕</button></div>

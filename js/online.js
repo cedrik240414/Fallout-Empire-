@@ -6,8 +6,8 @@ const NET = (() => {
   const N = { ok: false, checked: false, ws: null, id: null, players: new Map(), count: 0, sid: LS('fe-sid') || '', user: null, name: 'Überlebender', sendT: 0, scoreT: 30, retry: 0, best: null, rank: null };
   const base = location.protocol.startsWith('http') ? '' : null;
   const post = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json().catch(() => ({ error: 'Server nicht erreichbar' })));
-  N.auth = (mode, name, pw) => post('/api/' + mode, { name, pw }).then(j => { if (j && j.ok) { N.sid = j.sid; LS('fe-sid', j.sid); N.user = j.name; N.name = j.name; N.connect(); } return j; }).catch(() => ({ error: 'Server nicht erreichbar' }));
-  N.logout = () => { const sid = N.sid; N.sid = ''; N.user = null; LS('fe-sid', ''); if (sid) fetch('/api/logout?sid=' + sid).catch(() => { }); if (N.ws) { N.ws.onclose = null; N.ws.close(); N.ws = null; } N.players.clear(); N.count = 0; };
+  N.auth = (mode, name, pw) => post('/api/' + mode, { name, pw }).then(j => { if (j && j.ok) { N.sid = j.sid; LS('fe-sid', j.sid); N.user = j.name; N.name = j.name; N.admin = !!j.admin; N.connect(); } return j; }).catch(() => ({ error: 'Server nicht erreichbar' }));
+  N.logout = () => { const sid = N.sid; N.sid = ''; N.user = null; N.admin = false; G.god = false; LS('fe-sid', ''); if (sid) fetch('/api/logout?sid=' + sid).catch(() => { }); if (N.ws) { N.ws.onclose = null; N.ws.close(); N.ws = null; } N.players.clear(); N.count = 0; };
   N.hello = () => N.send({ t: 'hello', look: P.look });
   N.send = m => { if (N.ws && N.ws.readyState === 1) N.ws.send(JSON.stringify(m)); };
   N.connect = () => {
@@ -23,6 +23,8 @@ const NET = (() => {
     switch (m.t) {
       case 'welcome': N.id = m.id; N.count = m.count; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
       case 'count': N.count = m.count; break;
+      case 'gift': { const c = Math.floor(Number(m.caps) || 0); if (c > 0) { P.caps += c; msg(`🎁 ${m.from} (Admin) hat dir ${c} D-Mark geschenkt!`, 'good'); AUDIO.S.pickup && AUDIO.S.pickup(); } break; }
+      case 'banned': N.logout(); msg('Dein Konto wurde vom Admin gesperrt.', 'warn'); alert('Dein Konto wurde vom Admin gesperrt.'); break;
       case 'plot': if (typeof BUILD !== 'undefined') BUILD.setPlot(m.pid, m.owner, m.pieces); break;
       case 'sleepv': { const was = G.sleepVote ? G.sleepVote.n : 0; G.sleepVote = { n: m.n, total: m.total }; if (m.n > was && !G.sleeping && G.mode === 'play') msg(`${m.n} von ${m.total} Spielern schlafen – leg dich ins Bett, damit die Nacht übersprungen wird.`); break; }
       case 'night': G.sleepVote = null; nightSkipped(); break;
@@ -34,7 +36,7 @@ const NET = (() => {
   };
   N.init = () => { if (base === null) { N.checked = true; return Promise.resolve(); }
     return fetch('/api/ping').then(r => r.ok ? r.json() : null).then(j => { if (!(j && j.fe)) return; N.ok = true; N.ver = j.v; N.watchUpdates(); document.body.classList.add('online');
-      if (N.sid) return fetch('/api/me?sid=' + N.sid).then(r => r.json()).then(m => { if (m && m.ok) { N.user = m.name; N.name = m.name; N.connect(); return N.board('score').then(b => { if (b && b.me) N.best = b.me.score; }).catch(() => { }); } else { N.sid = ''; LS('fe-sid', ''); } }); }).catch(() => { }).finally(() => { N.checked = true; }); };
+      if (N.sid) return fetch('/api/me?sid=' + N.sid).then(r => r.json()).then(m => { if (m && m.ok) { N.user = m.name; N.name = m.name; N.admin = !!m.admin; N.connect(); return N.board('score').then(b => { if (b && b.me) N.best = b.me.score; }).catch(() => { }); } else { N.sid = ''; LS('fe-sid', ''); } }); }).catch(() => { }).finally(() => { N.checked = true; }); };
   // ---------- Automatische Updates: neue Version erkennen und selbst neu laden ----------
   N.checkVersion = () => fetch('/api/version', { cache: 'no-store' }).then(r => r.json()).then(j => { if (j && j.v && N.ver && j.v !== N.ver) N.applyUpdate(); }).catch(() => { });
   N.applyUpdate = () => {
@@ -61,6 +63,7 @@ const NET = (() => {
     N.scoreT -= dt; if (N.scoreT <= 0) { N.scoreT = 30; N.submit(false); }
     { const ri = N.rankOf(N.score()).i; if (G.rankI === undefined) G.rankI = ri; else if (ri > G.rankI) { G.rankI = ri; const r = N.rankOf(N.score()); msg('⬆ Neuer Rang: ' + r.n + '!', 'good'); AUDIO.S.pickup(); } }
   };
+  N.adminApi = (act, body = {}) => post('/api/admin/' + act, Object.assign({ sid: N.sid }, body)).catch(() => ({ error: 'Server nicht erreichbar' }));
   N.shot = w => N.send({ t: 'shot', w });
   N.submit = final => { if (!N.ok || !N.sid) return; if (G.mode !== 'play' && G.mode !== 'dead') return Promise.resolve(); const body = JSON.stringify({ sid: N.sid, days: G.day, hours: G.time / 60, kills: G.stats.kills, looted: G.stats.looted, missions: G.stats.missions || 0, enemies: G.stats.enemies || 0, bases: G.stats.bases || 0 });
     return fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).then(r => r.json()).then(j => { if (j && j.ok) { if (j.best !== undefined) N.best = j.best; if (j.rank) N.rank = j.rank; if (final) msg(`Rangliste: Platz ${j.rank} (${j.best} Punkte)`, 'good'); } }).catch(() => { }); };

@@ -12,6 +12,7 @@ const okName = n => typeof n === 'string' && /^[\p{L}\p{N}_.\-]{3,16}$/u.test(n)
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const rnd = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); };
 async function pwHash(pw, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, k, 256)); }
+const ADMINS = new Set(['crim']); // Konten mit Admin-Rechten (kleingeschrieben)
 const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 export default {
@@ -38,6 +39,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS accounts (nlc TEXT PRIMARY KEY, name TEXT, salt TEXT, hash TEXT, created INTEGER, fails INTEGER DEFAULT 0, lock INTEGER DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (sid TEXT PRIMARY KEY, nlc TEXT, ts INTEGER)`);
     this.sql.exec(`DELETE FROM scores WHERE tok NOT LIKE 'acc:%'`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS bans (nlc TEXT PRIMARY KEY, name TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS plots (pid INTEGER PRIMARY KEY, nlc TEXT, name TEXT, data TEXT, ts INTEGER)`);
     for (const c of ['missions', 'enemies', 'bases']) { try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch (e) { } }
   }
@@ -53,17 +55,19 @@ export class Lobby extends DurableObject {
       if (url.pathname === '/api/register') {
         if (acc) return json({ error: 'Dieser Name ist schon vergeben' }, 409);
         const salt = rnd(16); this.sql.exec(`INSERT INTO accounts (nlc, name, salt, hash, created) VALUES (?,?,?,?,?)`, nlc, name, salt, await pwHash(pw, salt), now);
-        const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now); return json({ ok: true, sid, name });
+        const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now); return json({ ok: true, sid, name, admin: ADMINS.has(nlc) });
       }
       if (!acc) return json({ error: 'Name oder Passwort falsch' }, 401);
+      if (this.sql.exec(`SELECT nlc FROM bans WHERE nlc = ?`, nlc).toArray()[0]) return json({ error: 'Dieses Konto wurde vom Admin gesperrt.' }, 403);
       if (acc.lock > now) return json({ error: 'Zu viele Fehlversuche – bitte in ein paar Minuten nochmal' }, 429);
       if (!same(await pwHash(pw, acc.salt), acc.hash)) { const f = acc.fails + 1; this.sql.exec(`UPDATE accounts SET fails = ?, lock = ? WHERE nlc = ?`, f >= 5 ? 0 : f, f >= 5 ? now + 10 * 60000 : 0, nlc); return json({ error: 'Name oder Passwort falsch' }, 401); }
       this.sql.exec(`UPDATE accounts SET fails = 0, lock = 0 WHERE nlc = ?`, nlc);
       const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now);
       this.sql.exec(`DELETE FROM sessions WHERE ts < ?`, now - 90 * 86400000);
-      return json({ ok: true, sid, name: acc.name });
+      return json({ ok: true, sid, name: acc.name, admin: ADMINS.has(nlc) });
     }
-    if (url.pathname === '/api/me') { const a = this.who(url.searchParams.get('sid')); return a ? json({ ok: true, name: a.name }) : json({ ok: false }, 401); }
+    if (url.pathname === '/api/me') { const a = this.who(url.searchParams.get('sid')); return a ? json({ ok: true, name: a.name, admin: ADMINS.has(a.nlc) }) : json({ ok: false }, 401); }
+    if (url.pathname.startsWith('/api/admin/') && req.method === 'POST') return this.admin(url.pathname.slice(11), req);
     if (url.pathname === '/api/logout') { const sid = url.searchParams.get('sid'); if (sid) this.sql.exec(`DELETE FROM sessions WHERE sid = ?`, sid); return json({ ok: true }); }
     if (url.pathname === '/api/ws') {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket erwartet' }, 426);
@@ -105,7 +109,7 @@ export class Lobby extends DurableObject {
     if (url.pathname === '/api/leaderboard') {
       const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };
       const col = CAT[url.searchParams.get('cat')] || 'score';
-      const rows = this.sql.exec(`SELECT name, score, days, kills, looted, missions, enemies, bases, ts FROM scores ORDER BY ${col} DESC, score DESC LIMIT 50`).toArray();
+      const rows = this.sql.exec(`SELECT name, score, days, kills, looted, missions, enemies, bases, ts FROM scores WHERE tok NOT IN (SELECT 'acc:' || nlc FROM bans) ORDER BY ${col} DESC, score DESC LIMIT 50`).toArray();
       let me = null; const w = this.who(url.searchParams.get('sid'));
       if (w) { const r = this.sql.exec(`SELECT name, score, days, kills, looted, missions, enemies, bases FROM scores WHERE tok = ?`, 'acc:' + w.nlc).toArray()[0]; if (r) { me = r; me.place = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE ${col} > ?`, r[col]).toArray()[0].n + 1; } }
       const total = this.sql.exec(`SELECT COUNT(*) AS n FROM scores`).toArray()[0].n;
@@ -129,7 +133,26 @@ export class Lobby extends DurableObject {
     }
     return json({ error: 'nicht gefunden' }, 404);
   }
-  who(sid) { if (typeof sid !== 'string' || !/^[a-f0-9]{48}$/.test(sid)) return null; const r = this.sql.exec(`SELECT a.nlc, a.name FROM sessions s JOIN accounts a ON a.nlc = s.nlc WHERE s.sid = ?`, sid).toArray()[0]; return r || null; }
+  who(sid) { if (typeof sid !== 'string' || !/^[a-f0-9]{48}$/.test(sid)) return null; const r = this.sql.exec(`SELECT a.nlc, a.name FROM sessions s JOIN accounts a ON a.nlc = s.nlc WHERE s.sid = ? AND a.nlc NOT IN (SELECT nlc FROM bans)`, sid).toArray()[0]; return r || null; }
+  // Admin: Spieler sperren/entsperren, D-Mark verschenken
+  async admin(act, req) {
+    let b; try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
+    const me = this.who(b.sid); if (!me || !ADMINS.has(me.nlc)) return json({ error: 'Keine Admin-Rechte' }, 403);
+    const sockOf = nlc => this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); return a && a.name && a.name.toLowerCase() === nlc; });
+    if (act === 'list') { const online = [...new Set(this.live().map(w => w.deserializeAttachment()).filter(a => a && a.name).map(a => a.name))]; const banned = this.sql.exec(`SELECT name FROM bans ORDER BY ts DESC`).toArray().map(r => r.name); return json({ ok: true, online, banned }); }
+    const name = String(b.name || '').trim(); const nlc = name.toLowerCase(); const acc = this.sql.exec(`SELECT nlc, name FROM accounts WHERE nlc = ?`, nlc).toArray()[0];
+    if (!acc) return json({ error: `Kein Konto „${name.slice(0, 20)}“ gefunden` });
+    if (act === 'ban') {
+      if (b.on) { if (ADMINS.has(nlc)) return json({ error: 'Admins kann man nicht bannen' });
+        this.sql.exec(`INSERT OR REPLACE INTO bans VALUES (?,?,?)`, nlc, acc.name, Date.now()); this.sql.exec(`DELETE FROM sessions WHERE nlc = ?`, nlc);
+        for (const w of sockOf(nlc)) { try { w.send(JSON.stringify({ t: 'banned' })); w.close(4003, 'gebannt'); } catch (e) { } const a = w.deserializeAttachment(); if (a) this.broadcast({ t: 'leave', id: a.id }, w); }
+        this.broadcast({ t: 'chat', id: 'admin', name: 'Admin', txt: acc.name + ' wurde gebannt.' }); return json({ ok: true }); }
+      this.sql.exec(`DELETE FROM bans WHERE nlc = ?`, nlc); return json({ ok: true });
+    }
+    if (act === 'gift') { const caps = Math.floor(num(b.caps, 1, 1000000)); const ws = sockOf(nlc).filter(w => this.live().includes(w)); if (!ws.length) return json({ error: acc.name + ' ist gerade nicht online' });
+      for (const w of ws) { try { w.send(JSON.stringify({ t: 'gift', caps, from: me.name })); } catch (e) { } } return json({ ok: true, caps }); }
+    return json({ error: 'unbekannt' }, 404);
+  }
   // Nur Verbindungen zählen, die sich in den letzten 20 s gemeldet haben; tote Verbindungen schließen
   live() { const now = Date.now(); return this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); const age = now - ((a && a.seen) || 0); if (age > 60000) { try { w.close(1000, 'timeout'); } catch (e) { } return false; } return age < 20000; }); }
   // Nacht überspringen, sobald die Mehrheit der Spieler schläft
