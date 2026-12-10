@@ -53,7 +53,7 @@ const PIECES = {
   bunkerwand: { n: 'Bunkerwand (Beton, hoch)', c: 'def', k: 'wall', w: 100, d: 26, h: 150, col: '#7e7d76', p: 70 },
   wachposten: { n: 'Sandsack-Stellung', c: 'def', k: 'sand', w: 100, d: 40, h: 60, col: '#9a8456', p: 26 },
 };
-const PIECE_MAX = 350, LVH = 80;
+const PIECE_MAX = 700, LVH = 80;
 const BUILD = { plots: {}, hash: new SpatialHash(256), surf: new SpatialHash(256), lamps: [], loaded: false };
 
 // ---------- Daten ----------
@@ -288,8 +288,8 @@ function markerMesh(pl) {
   const g = new THREE.Group(); const post = new THREE.Mesh(new THREE.BoxGeometry(6, 90, 6), new THREE.MeshLambertMaterial({ color: '#6d4c2f' })); post.position.y = 45; g.add(post);
   const board = new THREE.Mesh(new THREE.BoxGeometry(60, 34, 3), new THREE.MeshLambertMaterial({ color: '#e8e4d0' })); board.position.y = 86; g.add(board);
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(56, 8, 3.4), new THREE.MeshBasicMaterial({ color: '#3fbf60' })); stripe.position.y = 92; g.add(stripe);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(pl.r - 5, pl.r, 96), new THREE.MeshBasicMaterial({ color: '#3fbf60', transparent: true, opacity: 0.45, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; g.add(ring);
-  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; const p = new THREE.Mesh(new THREE.BoxGeometry(4, 24, 4), stripe.material); p.position.set(Math.cos(a) * pl.r, 12, Math.sin(a) * pl.r); g.add(p); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(pl.r - 5, pl.r, 160), new THREE.MeshBasicMaterial({ color: '#3fbf60', transparent: true, opacity: 0.45, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; g.add(ring);
+  const NP = Math.round(pl.r / 22); for (let i = 0; i < NP; i++) { const a = i / NP * TAU; const p = new THREE.Mesh(new THREE.BoxGeometry(4, 24, 4), stripe.material); p.position.set(Math.cos(a) * pl.r, 12, Math.sin(a) * pl.r); g.add(p); }
   g.position.set(pl.x, 0, pl.y); g.userData = { stripe, ring }; return g;
 }
 BUILD.frame = () => {

@@ -281,7 +281,20 @@ function genWorld(seed) {
       const same = WORLD.plots.filter(o => o.lb === (lb ? lb.t : '')).length; const name = 'Grundstück ' + (lb ? lb.t : 'Ratingen') + (same ? ' ' + (same + 1) : '');
       for (const t of WORLD.thash.query(x - PR - 30, y - PR - 30, x + PR + 30, y + PR + 30)) if (dist(t.x, t.y, x, y) < PR + 30) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; }
       WORLD.props = WORLD.props.filter(o => dist2(o.x, o.y, x, y) > (PR + 30) ** 2); WORLD.items = WORLD.items.filter(o => dist2(o.x, o.y, x, y) > PR * PR); WORLD.corpses = WORLD.corpses.filter(o => dist2(o.x, o.y, x, y) > PR * PR);
-      WORLD.plots.push({ id: WORLD.plots.length, x, y, r: PR, n: name, lb: lb ? lb.t : '' }); } }
+      WORLD.plots.push({ id: WORLD.plots.length, x, y, r: PR, n: name, lb: lb ? lb.t : '' }); }
+    // Grundstücke so groß machen, wie der Platz ringsum erlaubt (Mitte bleibt gleich)
+    const freeAt = (x, y, R2, pl) => !WORLD.bhash.query(x - R2 - 400, y - R2 - 400, x + R2 + 400, y + R2 + 400).some(b => pointInOBB(x, y, b, R2 + 40)) && roadDist(x, y, R2 + 120)[0] >= R2 + 30 && !nearWater(x, y, R2 + 60) && polyEdgeDist(x, y, GEO.yellow) > R2 + 500
+        && !WORLD.plots.some(o => o !== pl && dist(x, y, o.x, o.y) < R2 + o.r + 80) && !WORLD.safes.some(o => dist(x, y, o.x, o.y) < R2 + o.r + 150) && !WORLD.ebunkers.some(o => dist(x, y, o.x, o.y) < R2 + o.r + 300) && !(WORLD.ebase && dist(x, y, WORLD.ebase.x, WORLD.ebase.y) < R2 + 1500)
+        && !WORLD.cars.some(c => dist2(c.x, c.y, x, y) < (R2 + 100) ** 2) && inYellow(x, y);
+    // zusätzliche große Grundstücke
+    { const big = []; for (let x = bb.x0; x < bb.x1; x += 400) for (let y = bb.y0; y < bb.y1; y += 400) { const px = x + prng.range(-120, 120), py = y + prng.range(-120, 120); if (freeAt(px, py, 600, null) && roadDist(px, py, 1300)[0] < 1100) big.push([px, py]); }
+      for (let n = 0; n < 6 && big.length; n++) { let best = null, bd = 0; for (const c of big) { let m = 1e9; for (const o of WORLD.plots) m = Math.min(m, dist(c[0], c[1], o.x, o.y)); m += prng.range(0, 400); if (m > bd) { bd = m; best = c; } } if (!best || !freeAt(best[0], best[1], 600, null)) { big.splice(big.indexOf(best), 1); n--; continue; }
+        const [x, y] = best; big.splice(big.indexOf(best), 1); let lb = null, ld = 1e9; for (const l of GEO.labels) { const dd = dist(x, y, l.x, l.y); if (dd < ld) { ld = dd; lb = l; } }
+        const same = WORLD.plots.filter(o => o.lb === (lb ? lb.t : '')).length; WORLD.plots.push({ id: WORLD.plots.length, x, y, r: 600, n: 'Großes Grundstück ' + (lb ? lb.t : 'Ratingen') + (same ? ' ' + (same + 1) : ''), lb: lb ? lb.t : '', big: true }); } }
+    for (const pl of WORLD.plots) { const { x, y } = pl; let r = pl.big ? 600 : PR;
+      while (r < 700 && freeAt(x, y, r + 20, pl)) r += 20; pl.r = r;
+      for (const t of WORLD.thash.query(x - r - 30, y - r - 30, x + r + 30, y + r + 30)) if (dist(t.x, t.y, x, y) < r + 30) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; }
+      WORLD.props = WORLD.props.filter(o => dist2(o.x, o.y, x, y) > (r + 30) ** 2); WORLD.items = WORLD.items.filter(o => dist2(o.x, o.y, x, y) > r * r); WORLD.corpses = WORLD.corpses.filter(o => dist2(o.x, o.y, x, y) > r * r); } }
   WORLD.trees = WORLD.trees.filter(t => !t.gone);
   WORLD.propHash = new SpatialHash(512); for (const p of WORLD.props) WORLD.propHash.insert(p, p.x - 40, p.y - 40, p.x + 40, p.y + 40);
   WORLD.ihash = new SpatialHash(256); for (const i of WORLD.items) WORLD.ihash.insert(i, i.x, i.y, i.x, i.y);

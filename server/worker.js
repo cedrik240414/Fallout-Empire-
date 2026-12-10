@@ -99,8 +99,8 @@ export class Lobby extends DurableObject {
       if (!row || row.nlc !== who.nlc) return json({ error: 'Das ist nicht dein Grundstück.' }, 403);
       if (act === 'abandon') { this.sql.exec(`DELETE FROM plots WHERE pid = ?`, pid); this.broadcast({ t: 'plot', pid, owner: null, pieces: [] }); return json({ ok: true }); }
       if (act === 'save') {
-        if (!Array.isArray(b.pieces) || b.pieces.length > 400) return json({ error: 'Zu viele Bauteile' }, 400);
-        const pieces = []; for (const q of b.pieces) { if (!Array.isArray(q) || typeof q[0] !== 'string' || !/^[a-z]{2,16}$/.test(q[0])) continue; pieces.push([q[0], Math.round(num(q[1], -400, 400)), Math.round(num(q[2], -400, 400)), Math.round(num(q[3], 0, 3)), q[4] ? 1 : 0, q[5] ? 1 : 0]); }
+        if (!Array.isArray(b.pieces) || b.pieces.length > 750) return json({ error: 'Zu viele Bauteile' }, 400);
+        const pieces = []; for (const q of b.pieces) { if (!Array.isArray(q) || typeof q[0] !== 'string' || !/^[a-z]{2,16}$/.test(q[0])) continue; pieces.push([q[0], Math.round(num(q[1], -720, 720)), Math.round(num(q[2], -720, 720)), Math.round(num(q[3], 0, 3)), q[4] ? 1 : 0, q[5] ? 1 : 0]); }
         this.sql.exec(`UPDATE plots SET data = ?, ts = ? WHERE pid = ?`, JSON.stringify(pieces), Date.now(), pid);
         this.broadcast({ t: 'plot', pid, owner: who.name, pieces }); return json({ ok: true });
       }
