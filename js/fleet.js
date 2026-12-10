@@ -8,9 +8,11 @@ const CARSHOP = {
   mercedes: { n: 'Limousine', d: 'Schnell und komfortabel.', p: 2600, acc: 1.12, spd: 1.14, arm: 0.92, fuel: 10, grip: 1.04 },
   transporter: { n: 'Transporter', d: 'Robust, riesiger Tank, aber träge.', p: 2200, acc: 0.85, spd: 0.88, arm: 0.75, fuel: 40, grip: 0.9 },
   polizei: { n: 'Streifenwagen', d: 'Getunter Motor und verstärkte Karosserie.', p: 4200, acc: 1.18, spd: 1.18, arm: 0.82, fuel: 15, grip: 1.08 },
+  motorrad: { n: 'Motorrad', d: 'Superschnell und wendig, aber kaum Schutz und kleiner Tank.', p: 1500, acc: 1.4, spd: 1.28, arm: 1.6, fuel: -25, grip: 1.2 },
+  lkw: { n: 'LKW', d: 'Riesig, schwer gepanzert, gewaltiger Tank – Zombies werden einfach plattgemacht.', p: 5500, acc: 0.7, spd: 0.82, arm: 0.42, fuel: 75, grip: 0.85 },
   wolf: { n: 'Militär-Geländewagen', d: 'Gepanzert – Zombies prallen ab.', p: 7500, acc: 1.05, spd: 1.02, arm: 0.5, fuel: 45, grip: 1.1 },
 };
-const CARDIMS = { golf: [130, 56], polo: [120, 54], kombi: [148, 57], mercedes: [152, 58], transporter: [155, 62], polizei: [142, 57], wolf: [140, 60] };
+const CARDIMS = { motorrad: [84, 26], lkw: [300, 78], golf: [130, 56], polo: [120, 54], kombi: [148, 57], mercedes: [152, 58], transporter: [155, 62], polizei: [142, 57], wolf: [140, 60] };
 const CARCOLS = ['#7a2a1a', '#1d3f73', '#2e5a2a', '#d8d8d8', '#1a1a1a', '#e8c21a', '#c25a12', '#5a2a6a'];
 const FLEET = { spotCars: [] };
 

@@ -309,7 +309,7 @@ function findPad(cx, cy, radii, a0) {
 function clearTrees(x, y, r) { for (const t of WORLD.thash.query(x - r, y - r, x + r, y + r)) if (dist(t.x, t.y, x, y) < r) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; } }
 function mkHeli(p) { return { model: 'heli', heli: true, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, av: 0, spd: 0, w: 300, h: 80, alt: 0, vz: 0, fuel: 400, maxFuel: 400, hp: 100, rockets: 8, maxRockets: 8, rot: 0, mgT: 0, rkT: 0, dead: false, seed: 77, color: '#4b5320', loot: [], searched: true }; }
 function mkCar(x, y, a, model, rng, o = {}) {
-  const dims = { golf: [130, 56], polo: [120, 54], kombi: [148, 57], mercedes: [152, 58], transporter: [155, 62], polizei: [142, 57], wolf: [140, 60], lkw: [300, 78] }[model];
+  const dims = { golf: [130, 56], polo: [120, 54], kombi: [148, 57], mercedes: [152, 58], transporter: [155, 62], polizei: [142, 57], wolf: [140, 60], lkw: [300, 78], motorrad: [84, 26] }[model];
   return { x, y, a, vx: 0, vy: 0, av: 0, spd: 0, model, w: dims[0], h: dims[1], color: o.color || '#888', fuel: o.fuel ?? (rng() < 0.55 ? 0 : Math.round(rng.range(1, 18))), maxFuel: 45, hp: o.wreck ? 0 : rng.range(40, 100), wreck: !!o.wreck || model === 'lkw', rust: rng.range(0, 0.8), seed: rng.int(1, 1e9), glass: rng() < 0.3, doorsOpen: rng() < 0.2, searched: false, loot: rollLoot('car', rng, rng.int(0, 3)) };
 }
 function mkCorpse(x, y, kind, rng) {

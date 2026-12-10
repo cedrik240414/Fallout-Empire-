@@ -541,10 +541,15 @@ const R3 = (() => {
     const g = new GB(), gl = new GB(); const L = c.w, W = c.h, m = c.model; const r = RNG(c.seed || 1);
     let col = c.color; if (c.wreck) col = mix(mix(col, '#2a1e16', 0.6), '#5a3a22', 0.3); else if (c.rust > 0.4) col = mix(col, '#6a4a30', (c.rust - 0.4) * 0.6);
     const glass = c.wreck || c.glass ? '#0d0d0d' : '#2a3842', dark = '#161616';
-    const P = { golf: [30, 0.48, -0.06, 16, 0.84], polo: [29, 0.46, -0.04, 15, 0.84], kombi: [30, 0.62, -0.12, 16, 0.86], mercedes: [29, 0.44, -0.04, 15, 0.84], polizei: [30, 0.56, -0.1, 16, 0.86], wolf: [33, 0.62, -0.1, 23, 0.9], transporter: [34, 0.84, -0.06, 30, 0.94] }[m];
-    if (m === 'lkw') { g.box(L / 2 - 40, 0, 14, 78, W, 74, 0, '#d0d0c8'); g.box(L / 2 - 34, 0, 60, 70, W * 0.97, 26, 0, glass, { topc: '#d0d0c8', sides: ['#d0d0c8', glass, '#d0d0c8', '#d0d0c8'] }); g.box(-42, 0, 18, L - 90, W, 110, 0, col, { topc: mix(col, '#ffffff', 0.15) }); g.box(-42, 0, 12, L - 90, W * 0.9, 6, 0, dark); for (const x of [L / 2 - 50, -L / 2 + 50, -L / 2 + 90]) for (const s of [-1, 1]) g.wheel(x, 14, s * (W / 2 - 7), 14, 10, 12, dark, '#555'); gl.box(L / 2 - 1, W * 0.36, 24, 3, 10, 7, 0, '#fff2c0'); gl.box(L / 2 - 1, -W * 0.36, 24, 3, 10, 7, 0, '#fff2c0'); }
+    const P = { golf: [30, 0.6, -0.14, 16, 0.84, 0.3, 0.24], polo: [29, 0.62, -0.13, 17, 0.84, 0.36, 0.32], kombi: [30, 0.68, -0.13, 16, 0.86, 0.3, 0.04], mercedes: [28, 0.42, -0.05, 15, 0.82, 0.34, 0.32], polizei: [30, 0.56, -0.1, 16, 0.86, 0.3, 0.2], wolf: [33, 0.6, -0.12, 22, 0.9, 0.06, 0.02], transporter: [34, 0.86, -0.06, 32, 0.94, 0.14, 0.03] }[m] || [30, 0.6, -0.14, 16, 0.84, 0.3, 0.24];
+    if (m === 'motorrad') { const chrome = '#9aa0a4';
+      g.wheel(L * 0.36, 11, 0, 11, 6, 14, dark, '#8a8e92'); g.wheel(-L * 0.36, 11, 0, 11, 7, 14, dark, '#8a8e92');
+      g.box(0, 0, 12, L * 0.5, 8, 9, 0, '#2a2a2a'); g.box(2, 0, 9, 16, 10, 10, 0, '#555'); g.box(6, 0, 21, L * 0.3, 13, 10, 0, col, { topc: mix(col, '#ffffff', 0.2) }); g.box(-L * 0.17, 0, 24, L * 0.32, 11, 5, 0, '#1a1a1a');
+      for (const s2 of [-1, 1]) g.box(L * 0.37, s2 * 3.5, 14, 3, 2.4, 22, 0, chrome); g.box(L * 0.33, 0, 36, 4, 32, 2.6, 0, '#222'); g.box(-L * 0.4, 0, 21, 14, 9, 3, 0, col); g.box(-L * 0.2, -6, 9, L * 0.4, 3, 3, 0, chrome);
+      gl.box(L * 0.42, 0, 31, 3, 7, 6, 0, '#fff2c0'); gl.box(-L * 0.48, 0, 23, 1.6, 6, 3, 0, '#a01414'); }
+    else if (m === 'lkw') { g.box(L / 2 - 40, 0, 14, 78, W, 74, 0, '#d0d0c8'); g.box(L / 2 - 34, 0, 60, 70, W * 0.97, 26, 0, glass, { topc: '#d0d0c8', sides: ['#d0d0c8', glass, '#d0d0c8', '#d0d0c8'] }); g.box(-42, 0, 18, L - 90, W, 110, 0, col, { topc: mix(col, '#ffffff', 0.15) }); g.box(-42, 0, 12, L - 90, W * 0.9, 6, 0, dark); for (const x of [L / 2 - 50, -L / 2 + 50, -L / 2 + 90]) for (const s of [-1, 1]) g.wheel(x, 14, s * (W / 2 - 7), 14, 10, 12, dark, '#555'); gl.box(L / 2 - 1, W * 0.36, 24, 3, 10, 7, 0, '#fff2c0'); gl.box(L / 2 - 1, -W * 0.36, 24, 3, 10, 7, 0, '#fff2c0'); }
     else {
-      const [lt, cl, co, ch, cw] = P; const hw = W / 2 - 1.5, chrome = '#9aa0a4', trim = '#1c1c1c';
+      const [lt, cl, co, ch, cw, rkF, rkR] = P; const hw = W / 2 - 1.5, chrome = '#9aa0a4', trim = '#1c1c1c'; const own = c.own; const rim = r.pick(['#8a8e92', '#8a8e92', '#2a2a2a', '#c9a227', '#d8d8d8']); const roofC = (m === 'polo' || m === 'golf' || m === 'transporter') && r() < 0.3 ? r.pick(['#f2f2ee', '#151515']) : col;
       // Profil-Extrusion (konvexes Seitenprofil x/y, Breite ±z)
       const extrude = (prof, z0, z1, side, edge) => { const cxm = prof.reduce((a, p) => a + p[0], 0) / prof.length, cym = prof.reduce((a, p) => a + p[1], 0) / prof.length;
         for (let i = 1; i < prof.length - 1; i++) for (const [z, o] of [[z0, -1], [z1, 1]]) g.tri([prof[0][0], prof[0][1], z], [prof[i][0], prof[i][1], z], [prof[i + 1][0], prof[i + 1][1], z], Q0, Q0, Q0, typeof side === 'function' ? side(o) : side, [0, 0, o]);
@@ -554,9 +559,9 @@ const R3 = (() => {
       // Karosserie unten: Stoßfänger-Rundung, abfallende Motorhaube
       extrude([[rx + 2, 11], [fx - 2, 11], [fx, 16], [fx - 1, lt - 6], [fx - L * 0.07, lt - (tall ? 1 : 2)], [rx + L * 0.05, lt], [rx, lt - 5], [rx, 15]], -hw, hw, col);
       // Kabine (Glas-Trapez): Frontscheibe, Dach, Heckscheibe
-      const cx = L * co, clen = L * cl, cf = cx + clen / 2, cr = cx - clen / 2, rakeF = clen * (tall ? 0.12 : 0.3), rakeR = clen * (m === 'kombi' || tall ? 0.05 : 0.2), cwh = W * cw / 2;
-      extrude([[cr, lt], [cf, lt], [cf - rakeF, lt + ch], [cr + rakeR, lt + ch]], -cwh, cwh, glass, (i) => i === 2 ? col : null);
-      g.box(cx - (rakeF - rakeR) / 2, 0, lt + ch - 0.5, clen - rakeF - rakeR + 2, W * cw + 1, 2.4, 0, col);                      // Dachhaut
+      const cx = L * co, clen = L * cl, cf = cx + clen / 2, cr = cx - clen / 2, rakeF = clen * rkF, rakeR = clen * rkR, cwh = W * cw / 2;
+      extrude([[cr, lt], [cf, lt], [cf - rakeF, lt + ch], [cr + rakeR, lt + ch]], -cwh, cwh, glass, (i) => i === 2 ? roofC : null);
+      g.box(cx - (rakeF - rakeR) / 2, 0, lt + ch - 0.5, clen - rakeF - rakeR + 2, W * cw + 1, 2.4, 0, m === 'wolf' ? '#4a5230' : roofC);                      // Dachhaut
       for (const s2 of [-1, 1]) { g.box(cx + (rakeR - rakeF) * 0.5, s2 * (cwh - 0.6), lt, 3.2, 1.6, ch, 0, col); // B-Säule
         g.box(cf - rakeF * 0.55, s2 * (cwh + 2.5), lt - 1, 3, 5, 3.5, 0, trim);                                                // Spiegel
         g.box(0, s2 * (hw + 0.3), lt - 9, L * 0.86, 0.8, 1.6, 0, trim);                                                         // Zierleiste
@@ -565,9 +570,21 @@ const R3 = (() => {
       g.box(fx + 0.3, 0, 18, 2, W * 0.42, 6, 0, '#0e0e0e');                                                                        // Kühlergrill
       g.box(fx + 2.6, 0, 11, 0.6, 13, 4, 0, '#e8e8e0'); g.box(rx - 2.6, 0, 11, 0.6, 13, 4, 0, '#e8e8e0');                         // Nummernschilder
       if (m === 'polizei') { g.box(0, 0, lt - 12, L * 1.004, W - 2.6, 6, 0, '#1f4a9a', { top: false }); g.box(cx, 0, lt + ch + 1.6, 9, W * 0.62, 3, 0, '#e0e0e0'); gl.box(cx, W * 0.18, lt + ch + 2, 8, W * 0.2, 4, 0, '#2050ff'); gl.box(cx, -W * 0.18, lt + ch + 2, 8, W * 0.2, 4, 0, '#2050ff'); }
-      if (m === 'wolf') { g.box(rx - 4, 0, 22, 6, 18, 18, 0, '#2a2a20'); g.box(cx, 0, lt + ch + 1, clen * 0.7, W * cw * 0.9, 2, 0, '#2a2a20'); }
+      if (m === 'wolf') { g.wheel(rx - 5, 26, 0, 11, 7, 14, dark, '#4a5230'); for (const s2 of [-1, 1]) { g.box(fx + 6, s2 * 14, 8, 3, 3, 22, 0, '#222'); g.box(fx + 6, 0, 26, 3, 34, 3, 0, '#222'); } g.box(fx + 6, 0, 16, 3, 34, 3, 0, '#222'); g.box(fx - L * 0.12, hw + 1, lt + 4, 3, 3, ch + 8, 0, '#1a1a14'); }
+      if (m === 'mercedes') { g.box(fx + 0.8, 0, 13, 2.4, W * 0.36, 12, 0, chrome); g.box(fx - 4, 0, lt + 1, 2, 2, 4, 0, chrome); for (const s2 of [-1, 1]) g.box(-L * 0.05, s2 * (hw + 0.5), lt - 2, L * 0.8, 0.6, 1, 0, chrome); g.box(rx + 3, 0, lt + 1.5, 6, W * 0.8, 2, 0, mix(col, '#000000', 0.2)); }
+      if (m === 'polo') { gl.box(fx - 0.3, W * 0.3, lt - 7, 2.4, 6, 6, 0, '#fff8d8'); gl.box(fx - 0.3, -W * 0.3, lt - 7, 2.4, 6, 6, 0, '#fff8d8'); }
+      if (m === 'golf' && r() < 0.4) g.box(fx + 0.6, 0, 20, 2, W * 0.42, 1.2, 0, '#c62828');
+      if (m === 'transporter') { for (const s2 of [-1, 1]) { g.box(-L * 0.12, s2 * (hw + 0.4), lt + ch * 0.45, L * 0.34, 0.6, 1.4, 0, trim); g.box(-L * 0.25, s2 * (hw + 0.3), lt + 4, 1, 0.6, ch - 6, 0, trim); } g.box(fx + 0.7, 0, 24, 1, 9, 9, 0, chrome); }
+      // individuelle Extras: jedes Auto sieht anders aus
+      if (!c.wreck && m !== 'polizei') { const ex = r();
+        if (ex < 0.16 && m !== 'wolf') for (const s2 of [-1, 1]) { g.box(fx - L * 0.2, s2 * 5, lt + 0.2, L * 0.36, 3.5, 0.6, 0, '#f2f2ee'); g.box(cx, s2 * 5, lt + ch + 1.4, clen * 0.6, 3.5, 0.6, 0, '#f2f2ee'); }
+        else if (ex < 0.28 && (m === 'golf' || m === 'polo' || m === 'mercedes')) { g.box(rx + 3, 0, lt + 4, 5, W * 0.9, 1.6, 0, mix(col, '#000000', 0.35)); for (const s2 of [-1, 1]) g.box(rx + 4, s2 * W * 0.35, lt + 1, 2, 2, 3, 0, '#222'); }
+        else if (ex < 0.4 && m !== 'transporter') g.box(cx - 2, 0, lt + ch + 1.6, clen * 0.55, W * 0.45, 7, 0, r.pick(['#1a1a1a', '#e0e0e0', '#3a4a5a']));
+        else if (ex < 0.52) for (const s2 of [-1, 1]) g.box(0, s2 * (hw + 0.5), lt - 14, L * 0.9, 0.6, 3, 0, r.pick(['#f2f2ee', '#c62828', '#1a1a1a', '#e8c21a']));
+        else if (ex < 0.6 && m !== 'wolf') { g.box(fx + 5, 0, 14, 3, W * 0.8, 3, 0, '#222'); for (const s2 of [-1, 1]) g.box(fx + 5, s2 * W * 0.3, 10, 3, 3, 14, 0, '#222'); }
+        if (r() < 0.25) g.box(fx - L * 0.15, 0, lt + 0.2, L * 0.12, W * 0.5, 0.4, 0, mix(col, '#000000', 0.4)); }
       if (m === 'kombi' || m === 'wolf') for (const s2 of [-1, 1]) g.box(cx - 4, s2 * (cwh - 3), lt + ch + 1.4, clen * 0.8, 1.4, 1.4, 0, chrome); // Dachreling
-      for (const [x, s2] of [[L * 0.32, 1], [L * 0.32, -1], [-L * 0.32, 1], [-L * 0.32, -1]]) { if (c.wreck && r() < 0.25) continue; g.wheel(x, 10.5, s2 * (hw - 2), 10.5, 7, 14, dark, c.wreck ? '#4a3a2a' : '#8a8e92'); g.box(x, s2 * (hw - 1.2), 17, 25, 1.6, 4, 0, trim); }
+      for (const [x, s2] of [[L * 0.32, 1], [L * 0.32, -1], [-L * 0.32, 1], [-L * 0.32, -1]]) { if (c.wreck && r() < 0.25) continue; g.wheel(x, m === 'wolf' ? 12 : 10.5, s2 * (hw - 2), m === 'wolf' ? 12 : 10.5, m === 'wolf' ? 9 : 7, 14, dark, c.wreck ? '#4a3a2a' : rim); if (m === 'wolf') g.box(x, s2 * (hw + 0.5), 20, 30, 4, 4, 0, '#1a1a14'); g.box(x, s2 * (hw - 1.2), 17, 25, 1.6, 4, 0, trim); }
       gl.box(fx - 0.5, W * 0.32, lt - 8, 2.4, 9, 4.5, 0, c.wreck ? '#333' : '#fff2c0'); gl.box(fx - 0.5, -W * 0.32, lt - 8, 2.4, 9, 4.5, 0, c.wreck ? '#333' : '#fff2c0');
       gl.box(rx + 0.4, W * 0.34, lt - 9, 2.4, 9, 5, 0, '#a01414'); gl.box(rx + 0.4, -W * 0.34, lt - 9, 2.4, 9, 5, 0, '#a01414');
     }
