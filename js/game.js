@@ -241,7 +241,18 @@ function startSearch(it) {
   if (target.searched) { UI.openLoot(target.loot, title); return; }
   G.search = { target, t: 0, dur: it.dur, title, pry: !!it.pry }; if (it.pry) { AUDIO.S.hit(); msg('Brechstange angesetzt …'); } else AUDIO.S.search();
 }
-function finishSearch() { const s = G.search; G.search = null; if (s.door) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 600); G.cam.shake = 4; msg('Tür aufgebrochen!', 'good'); enterBuilding(s.target); return; } if (s.pry) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 420); G.cam.shake = Math.max(G.cam.shake, 3); msg('Aufgebrochen! Verschlossene Behälter haben mehr Beute.', 'good'); } s.target.searched = true; G.stats.looted++; MIS.onSearch(); noise(P.x, P.y, 120); if (G.I && G.I.furn.includes(s.target)) G.I.cv = null; UI.openLoot(s.target.loot, s.title); }
+// Aufbrechen ist laut: lockt Zombies aus der Umgebung an (nicht in sicheren Zonen)
+function pryLure() {
+  if (inSafe()) return; noise(P.x, P.y, 900);
+  const ox = G.scene === 'interior' ? G.I.b.door.x : P.x, oy = G.scene === 'interior' ? G.I.b.door.y : P.y; let n = 0;
+  for (let k = 0; k < 12 && n < R.int(2, 4); k++) { const a = R.range(0, TAU), d = R.range(550, 900); const x = ox + Math.cos(a) * d, y = oy + Math.sin(a) * d;
+    if (!inYellow(x, y) || inWater(x, y) || safeAt(x, y) >= 0 || WORLD.bhash.query(x - 40, y - 40, x + 40, y + 40).some(b => pointInOBB(x, y, b, 10))) continue;
+    const z = mkZombie(x, y, R() < 0.7 ? 'walker' : 'runner'); z.state = 'investigate'; z.inv = 20;
+    if (G.scene === 'interior') { const b = G.I.b; z.tx = b.door.x + b.door.nx * 20; z.ty = b.door.y + b.door.ny * 20; z.doorOf = b; } else { z.tx = P.x; z.ty = P.y; }
+    G.zombies.push(z); n++; }
+  if (n) msg('Der Lärm lockt Zombies an!', 'warn');
+}
+function finishSearch() { const s = G.search; G.search = null; if (s.pry) pryLure(); if (s.door) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 600); G.cam.shake = 4; msg('Tür aufgebrochen!', 'good'); enterBuilding(s.target); return; } if (s.pry) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 420); G.cam.shake = Math.max(G.cam.shake, 3); msg('Aufgebrochen! Verschlossene Behälter haben mehr Beute.', 'good'); } s.target.searched = true; G.stats.looted++; MIS.onSearch(); noise(P.x, P.y, 120); if (G.I && G.I.furn.includes(s.target)) G.I.cv = null; UI.openLoot(s.target.loot, s.title); }
 
 // ---------- Gebäude ----------
 function enterBuilding(b) {
@@ -634,7 +645,7 @@ function update(dt) {
   if (P.reloadT > 0) { P.reloadT -= dt; if (P.reloadT <= 0) { P.reloadT = 0; P.reloadDone && P.reloadDone(); P.reloadDone = null; } }
   // Durchsuchen (E halten)
   if (eHold && !G.search && KEY['e'] && eHold.dur > 0 && performance.now() - eHold.time > 200) startSearch(eHold);
-  if (G.search) { if (!KEY['e']) G.search = null; else { G.search.t += dt; if (G.search.t >= G.search.dur) { eHold = null; finishSearch(); } } }
+  if (G.search) { if (!KEY['e']) G.search = null; else { G.search.t += dt; if (G.search.pry) { G.search.nT = (G.search.nT || 0) - dt; if (G.search.nT <= 0) { G.search.nT = 0.7; AUDIO.S.hit(); noise(P.x, P.y, 650); } } if (G.search.t >= G.search.dur) { eHold = null; finishSearch(); } } }
   // Überleben
   const sMul = (KEY['shift'] || TOUCH.sprint) ? 1.5 : 1;
   P.food = Math.max(0, P.food - dt * 0.055 * sMul); P.water = 100;
