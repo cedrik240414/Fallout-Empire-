@@ -772,7 +772,7 @@ const R3 = (() => {
       for (const c of WORLD.chash.query(cam.x - 1900, cam.y - 1900, cam.x + 1900, cam.y + 1900)) syncCorpse(c, wdyn, dt, t);
       for (const g of WORLD.ihash.query(cam.x - 1700, cam.y - 1700, cam.x + 1700, cam.y + 1700)) syncItem(g, wdyn, t);
       for (const z of G.zombies) syncZombie(z, wdyn, t);
-      for (const n of WORLD.npcs || []) { if (n.hidden || Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); }
+      for (const n of WORLD.npcs || []) { if (n.hidden || Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, n.inCar ? (n.alt || 0) + 4 : 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); if (n.inCar) { const u = m.userData; u.legL.rotation.z = -1.5; u.legR.rotation.z = -1.5; u.body.position.y = -14; } }
       if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); }
     } else {
       const I = G.I; if (I !== curI || curFp !== G.fp) buildInterior(I);

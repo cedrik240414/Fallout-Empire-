@@ -534,8 +534,14 @@ function updateNpcs(dt) {
   for (const n of WORLD.npcs) {
     n.kick = Math.max(0, n.kick - dt * 6); n.fireT -= dt; n.mv = false; n.sp = false;
     if (n.mode === 'follow') {
-      const away = !world || P.car; if (away) { n.hidden = true; continue; }
-      if (n.hidden || dist2(n.x, n.y, P.x, P.y) > 1400 * 1400) { n.hidden = false; npcPlaceNear(n, fol.indexOf(n)); }
+      if (!world) { n.hidden = true; continue; }
+      if (P.car) { // fährt mit: sitzt auf einem Platz und lehnt sich zum Schießen aus dem Fenster
+        const c = P.car, i = fol.indexOf(n), ca = Math.cos(c.a), sa = Math.sin(c.a); const S = [[0.04, 1], [-0.26, -1], [-0.26, 1]][i] || [-0.26, 1];
+        const fx = S[0] * c.w, sy = S[1] * (c.h / 2 - 3); n.x = c.x + ca * fx - sa * sy; n.y = c.y + sa * fx + ca * sy; n.side = S[1];
+        if (!n.inCar) { n.inCar = true; n.a = c.a + S[1] * Math.PI / 2; } n.hidden = false; n.alt = c.heli ? (c.alt || 0) : 0;
+      } else if (n.inCar) { n.inCar = false; n.alt = 0; npcPlaceNear(n, fol.indexOf(n)); }
+      if (P.car) { /* sitzt */ }
+      else if (n.hidden || dist2(n.x, n.y, P.x, P.y) > 1400 * 1400) { n.hidden = false; npcPlaceNear(n, fol.indexOf(n)); }
       const i = fol.indexOf(n), a = P.a + Math.PI + (i - 1) * 0.7; const tx = P.x + Math.cos(a) * 75, ty = P.y + Math.sin(a) * 75; const d = dist(n.x, n.y, tx, ty);
       if (d > 30) { const sp = d > 250 ? 185 : 125; const k = Math.min(d, sp * dt); n.a = Math.atan2(ty - n.y, tx - n.x); moveWorld(n, Math.cos(n.a) * k, Math.sin(n.a) * k, 9); n.mv = true; n.sp = sp > 150; n.ph += dt * (n.sp ? 26 : 16); }
     } else {
@@ -548,7 +554,8 @@ function updateNpcs(dt) {
     // Kämpfen: freie Überlebende verteidigen sich nur, Angeheuerte schießen auf alles in Reichweite
     const W0 = ITEMS[n.w].w; const rng = Math.min(W0.range, n.mode === 'free' ? 260 : 620); let tg = null, td = rng;
     for (const z of G.zombies) { if (!z.alive) continue; const dz = dist(n.x, n.y, z.x, z.y); if (dz < td && losClear(n.x, n.y, z.x, z.y)) { td = dz; tg = z; }
-      if (dz < 24 * z.T.scale && !z.T.human) { n.hp -= z.T.dmg * dt * 0.7; } }
+      if (!n.inCar && dz < 24 * z.T.scale && !z.T.human) { n.hp -= z.T.dmg * dt * 0.7; } }
+    if (n.inCar && !tg) n.a = P.car.a + (n.side || 1) * Math.PI / 2;
     if (tg) { n.a = Math.atan2(tg.y - n.y, tg.x - n.x); if (n.fireT <= 0) { n.fireT = 1 / W0.rate * R.range(1.2, 1.8); n.kick = 1; AUDIO.S.shot(n.w); G.tracers.push({ x0: n.x + Math.cos(n.a) * 18, y0: n.y + Math.sin(n.a) * 18, x1: tg.x, y1: tg.y, life: 0.05 });
       if (R() < 0.72) hitZombie(tg, W0.dmg * (W0.pellets ? W0.pellets * 0.6 : 1) * 0.85, Math.cos(n.a), Math.sin(n.a), 50, G.zombies); } }
     if (n.hp <= 0) { n.hp = 100; if (n.mode === 'free') { const [x, y] = [n.hx, n.hy]; n.x = x; n.y = y; } else { n.mode = 'bunker'; const [x, y] = npcBunkerSpot(n); n.x = x; n.y = y; msg(`${n.name} ist schwer verletzt und schleppt sich zurück in den Bunker.`, 'warn'); } }
