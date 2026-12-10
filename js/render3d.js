@@ -298,6 +298,7 @@ const R3 = (() => {
         for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) Gs.vc.box(p.x + (u * ca - v * sa) * 42, p.y + (u * sa + v * ca) * 42, 194, 4, 4, 40, p.a, '#4a3a26'); Gs.vc.box(p.x, p.y, 232, 104, 104, 6, p.a, '#3e4424'); }
       else if (p.t === 'tent') { // Zelt
         const ca = Math.cos(p.a), sa = Math.sin(p.a); Gs.vc.box(p.x, p.y, 0, 120, 86, 34, p.a, '#4b5320'); for (const s of [-1, 1]) Gs.vc.box(p.x - sa * s * 20, p.y + ca * s * 20, 30, 120, 48, 10, p.a, s < 0 ? '#556030' : '#434a1c'); Gs.vc.box(p.x, p.y, 40, 124, 10, 8, p.a, '#3a4018'); Gs.vc.box(p.x + ca * 61, p.y + sa * 61, 0, 2, 34, 28, p.a, '#1e2010'); }
+      else if (p.t === 'helipad') { const ca = Math.cos(p.a), sa = Math.sin(p.a); Gs.vc.box(p.x, p.y, 0, 230, 230, 1.5, p.a, '#5e5e58'); for (const s of [-1, 1]) Gs.vc.box(p.x - sa * s * 34, p.y + ca * s * 34, 1.5, 120, 18, 0.8, p.a, '#e8c21a'); Gs.vc.box(p.x, p.y, 1.5, 18, 70, 0.8, p.a, '#e8c21a'); for (let k = 0; k < 4; k++) { const an = p.a + k * Math.PI / 2 + Math.PI / 4; Gs.vc.box(p.x + Math.cos(an) * 150, p.y + Math.sin(an) * 150, 0, 10, 10, 8, 0, '#e8c21a'); } }
       else if (p.t === 'crate') { Gs.vc.box(p.x, p.y, 0, 44, 32, 28, p.a, '#556030'); Gs.vc.box(p.x, p.y, 28, 46, 34, 3, p.a, '#434a22'); }
       else if (p.t === 'flag') { Gs.vc.box(p.x, p.y, 0, 5, 5, 260, 0, '#7a7a7a'); const fm = new THREE.Mesh(new THREE.PlaneGeometry(90, 56).translate(45, 0, 0), MAT.flag); fm.position.set(p.x, 228, p.y); fm.castShadow = true; group.add(fm); flags.push(fm); }
     }
@@ -498,6 +499,22 @@ const R3 = (() => {
   function poseDead(u, seed, k) { const r = RNG(seed | 0); const back = r() < 0.5; resetPose(u); u.body.rotation.z = (back ? 1 : -1) * Math.PI / 2 * k; u.body.position.y = 5 * k; u.armL.rotation.x = -r.range(0.3, 1.5) * k; u.armR.rotation.x = r.range(0.3, 1.5) * k; u.armL.rotation.z = r.range(-0.6, 0.6) * k; u.legL.rotation.x = -r.range(0.05, 0.4) * k; u.legR.rotation.x = r.range(0.05, 0.4) * k; u.head.rotation.y = r.range(-0.7, 0.7) * k; }
 
   // ---------- Autos ----------
+  function heliMesh() {
+    const g = new THREE.Group(); const ol = lam('#4b5320'), dk = lam('#2a2e1a'), bl = lam('#1a1a1a'), gl = new THREE.MeshPhongMaterial({ color: '#1c2a30', transparent: true, opacity: 0.7, shininess: 90 });
+    const bx = (w, h, d, m, x, y, z, p = g) => { const o = new THREE.Mesh(BOX, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+    bx(170, 70, 84, ol, 0, 58, 0); bx(60, 56, 76, ol, 112, 52, 0); bx(34, 40, 70, gl, 134, 66, 0); bx(46, 34, 86, gl, 70, 76, 0); bx(30, 50, 86.5, dk, -20, 58, 0);
+    bx(86, 26, 56, ol, -16, 104, 0); bx(30, 10, 40, dk, -54, 110, 0); bx(190, 22, 20, ol, -178, 76, 0); bx(36, 64, 6, ol, -266, 102, 0); bx(12, 5, 70, ol, -236, 78, 0);
+    for (const s of [-1, 1]) { bx(230, 5, 6, bl, 10, 3, s * 44); bx(6, 30, 5, bl, 60, 18, s * 40); bx(6, 30, 5, bl, -40, 18, s * 40);
+      bx(70, 16, 16, dk, 30, 40, s * 58); bx(8, 16, 16, bl, 66, 40, s * 58); bx(14, 6, 6, bl, 20, 40, s * 48); // Raketenbehälter
+      bx(50, 5, 5, bl, 82, 30, s * 47); bx(18, 10, 10, dk, 52, 30, s * 47); } // Bord-MG
+    bx(4, 14, 4, bl, 0, 120, 0); const rotor = new THREE.Group(); rotor.position.set(0, 128, 0); g.add(rotor); bx(440, 2.5, 18, bl, 0, 0, 0, rotor); bx(18, 2.5, 440, bl, 0, 0, 0, rotor); bx(16, 6, 16, dk, 0, 0, 0, rotor);
+    const tr = new THREE.Group(); tr.position.set(-266, 104, 6); g.add(tr); bx(4, 70, 8, bl, 0, 0, 0, tr); bx(4, 8, 70, bl, 0, 0, 0, tr);
+    const blur = new THREE.Mesh(new THREE.CircleGeometry(220, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#202020', transparent: true, opacity: 0, depthWrite: false })); blur.position.y = 128; g.add(blur);
+    g.userData = { rotor, tr, blur }; return g;
+  }
+  let HM = null;
+  function syncHeli(parent, dt) { const h = WORLD.heli; if (!h || h.dead && !h.wreckShow) { if (HM && HM.parent) HM.parent.remove(HM); return; } if (!HM) HM = heliMesh(); if (HM.parent !== parent) parent.add(HM);
+    HM.position.set(h.x, h.alt, h.y); HM.rotation.set(0, -h.a, -clamp(h.spd / 1400, -0.3, 1) * 0.16 + (h.dead ? 0.3 : 0)); const u = HM.userData; u.rotor.rotation.y += h.rot * dt; u.tr.rotation.z += h.rot * dt * 2.3; u.blur.material.opacity = clamp(h.rot / 40, 0, 1) * 0.28; }
   function carMesh(c) {
     const g = new GB(), gl = new GB(); const L = c.w, W = c.h, m = c.model; const r = RNG(c.seed || 1);
     let col = c.color; if (c.wreck) col = mix(mix(col, '#2a1e16', 0.6), '#5a3a22', 0.3); else if (c.rust > 0.4) col = mix(col, '#6a4a30', (c.rust - 0.4) * 0.6);
@@ -566,7 +583,7 @@ const R3 = (() => {
     for (const k of ['pl', 'pb', 'ps']) { fx[k].instanceMatrix.needsUpdate = true; if (fx[k].instanceColor) fx[k].instanceColor.needsUpdate = true; }
     const sig = decals.length + ':' + (decals.length ? decals[decals.length - 1].s : 0);
     if (sig !== fx.decSig) { fx.decSig = sig; let n = 0; for (const d of decals) { if (n >= 400) break; setInst(fx.dec, n++, d.x, 0.7 + n * 0.001, d.y, d.t === 'pool' ? d.r * 1.4 : d.r * 1.2, 1, d.t === 'pool' ? d.r : d.r * 1.2, d.a, d.col); } fx.dec.count = n; fx.dec.instanceMatrix.needsUpdate = true; if (fx.dec.instanceColor) fx.dec.instanceColor.needsUpdate = true; }
-    const ta = fx.tr.geometry.attributes.position; let n = 0; for (const tr of G.tracers) { if (n >= 64) break; ta.setXYZ(n * 2, tr.x0, 38, tr.y0); ta.setXYZ(n * 2 + 1, tr.x1, 38, tr.y1); n++; } fx.tr.geometry.setDrawRange(0, n * 2); ta.needsUpdate = true;
+    const ta = fx.tr.geometry.attributes.position; let n = 0; for (const tr of G.tracers) { if (n >= 64) break; ta.setXYZ(n * 2, tr.x0, tr.h0 ?? 38, tr.y0); ta.setXYZ(n * 2 + 1, tr.x1, tr.h1 ?? 38, tr.y1); n++; } fx.tr.geometry.setDrawRange(0, n * 2); ta.needsUpdate = true;
     const nr = G.noiseRing; if (nr && nr.r > 500) { fx.ring.visible = true; const rr = nr.r * (1 - nr.t / 0.6 * 0.5); fx.ring.position.x = nr.x; fx.ring.position.z = nr.y; fx.ring.scale.set(rr, 1, rr); fx.ring.material.opacity = nr.t * 0.45; } else fx.ring.visible = false;
     if (P.flash > 0 && !P.car && !G.fp) { const rifle = P.weapon && !['glock', 'p99', 'revolver'].includes(P.weapon.id); const l = rifle ? 52 : 34; fx.mz.visible = true; fx.mz.position.set(P.x + Math.cos(P.a) * l, 37, P.y + Math.sin(P.a) * l); const sc = 26 + Math.random() * 16; fx.mz.scale.set(sc, sc, 1); fx.mz.material.rotation = Math.random() * 3; } else fx.mz.visible = false;
   }
@@ -693,9 +710,9 @@ const R3 = (() => {
       const sh = cam.shake * 0.004; const pit = (P.pitch || 0) + (sh ? (Math.random() - 0.5) * sh : 0) + (P.car ? 0 : P.kick * 0.006); yaw += sh ? (Math.random() - 0.5) * sh : 0;
       if (P.car) { // Verfolgerkamera: von schräg oben hinter dem Auto
         const c = P.car; if (chCar !== c || chYaw === null) { chYaw = c.a; chCar = c; } chYaw += angDiff(chYaw, c.a) * Math.min(1, dt * 2.6);
-        const yw = chYaw + P.carLook, spd = Math.hypot(c.vx || 0, c.vy || 0); const back = c.w * 1.05 + 105 + spd * 0.05, up = 78 + c.w * 0.18 + (c.model === 'lkw' ? 50 : 0);
+        const yw = chYaw + P.carLook, spd = Math.hypot(c.vx || 0, c.vy || 0); const hl = c.heli, back = hl ? 430 + spd * 0.06 : c.w * 1.05 + 105 + spd * 0.05, up = hl ? 170 + (c.alt || 0) : 78 + c.w * 0.18 + (c.model === 'lkw' ? 50 : 0);
         x = c.x - Math.cos(yw) * back; y = c.y - Math.sin(yw) * back; camera.position.set(x + (sh ? (Math.random() - 0.5) * 6 : 0), up, y);
-        camera.lookAt(c.x + Math.cos(yw) * 230, 34, c.y + Math.sin(yw) * 230); lcx = c.x; lcy = c.y;
+        camera.lookAt(c.x + Math.cos(yw) * (hl ? 420 : 230), hl ? 60 + (c.alt || 0) * 0.55 : 34, c.y + Math.sin(yw) * (hl ? 420 : 230)); lcx = c.x; lcy = c.y;
       } else { chYaw = null;
       camera.position.set(x, eye, y); camera.lookAt(x + Math.cos(yaw) * Math.cos(pit) * 100, eye + Math.sin(pit) * 100, y + Math.sin(yaw) * Math.cos(pit) * 100); lcx = x; lcy = y; }
       skyM.position.set(x, 0, y);
@@ -728,6 +745,7 @@ const R3 = (() => {
       for (const e of REG.values()) for (const f of e.flags) f.rotation.y = Math.sin(t * 1.3) * 0.35 + Math.sin(t * 3.1) * 0.08;
       const bk = WORLD.bunker; if (bk) { bunkerL.position.set(bk.x, 380, bk.y); bunkerL.intensity = (1 - day) * 0.9; }
       // Autos
+      syncHeli(wdyn, dt);
       for (const c of WORLD.cars) { if (Math.abs(c.x - cam.x) > 2300 || Math.abs(c.y - cam.y) > 2300) continue; if (c.meshDirty) { const om = MAPS.car.get(c); if (om) { if (om.parent) om.parent.remove(om); MAPS.car.delete(c); } c.meshDirty = false; } const m = touch(MAPS.car, c, carMesh, wdyn); m.position.set(c.x, 0, c.y); m.rotation.set(0, -c.a, 0); if (m.userData.tilt) { m.rotation.x = m.userData.tilt[0]; m.rotation.z = m.userData.tilt[1]; m.position.y = -2; } m.userData.lm.material = (c === P.car && c.fuel > 0 && day < 0.7) ? LIGHTON : LIGHTOFF; }
       // Leichen & Gegenstände
       for (const c of WORLD.chash.query(cam.x - 1900, cam.y - 1900, cam.x + 1900, cam.y + 1900)) syncCorpse(c, wdyn, dt, t);

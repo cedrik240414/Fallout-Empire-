@@ -27,7 +27,7 @@ function pat(ctx, name) { return ctx.createPattern(TEX[name], 'repeat'); }
 const WORLD = {
   buildings: [], trees: [], roads: [], segs: [], cars: [], items: [], corpses: [], props: [], decals: [],
   bhash: new SpatialHash(512), thash: new SpatialHash(512), shash: new SpatialHash(512), ihash: null,
-  bunker: null, safeR: 1050, chunks: new Map(), safes: [], ebase: null, ownCar: null, ownSpot: null,
+  bunker: null, safeR: 1050, chunks: new Map(), safes: [], ebase: null, ownCar: null, ownSpot: null, heli: null, heliPad: null, heliBase: null,
 };
 
 function inZone(x, y, k) { for (const z of GEO.zones) if ((!k || z.k === k) && pointInPoly(x, y, z.p)) return z; return null; }
@@ -217,7 +217,10 @@ function genWorld(seed) {
     for (const s of [-1, 1]) WORLD.props.push({ t: 'barricade', x: mb.x + Math.cos(gate) * (R0 + 60) + Math.cos(gate + Math.PI / 2) * s * 70, y: mb.y + Math.sin(gate) * (R0 + 60) + Math.sin(gate + Math.PI / 2) * s * 70, a: gate + Math.PI / 2 });
     for (let i = 0; i < 10; i++) { const ang = rng.range(0, TAU), d = rng.range(260, R0 - 120); const x = mb.x + Math.cos(ang) * d, y = mb.y + Math.sin(ang) * d; if (WORLD.bhash.query(x - 40, y - 40, x + 40, y + 40).some(b => pointInOBB(x, y, b, 20))) continue; WORLD.props.push({ t: 'crate', x, y, a: rng.range(0, TAU) }); for (const it of rollLoot('military', rng, rng.int(1, 2))) WORLD.items.push({ x: x + rng.range(-40, 40), y: y + rng.range(-40, 40), a: rng.range(0, TAU), item: it }); }
     for (let i = 0; i < 3; i++) WORLD.props.push({ t: 'fire', x: mb.x + rng.range(-400, 400), y: mb.y + rng.range(-400, 400) });
+    // Hubschrauber-Landeplatz mit vollgetanktem Militär-Heli
+    const pad = findPad(mb.x, mb.y, [330, 420, 500], gate + Math.PI); if (pad) { clearTrees(pad.x, pad.y, 300); WORLD.heliBase = pad; WORLD.props.push({ t: 'helipad', x: pad.x, y: pad.y, a: pad.a }); WORLD.heli = mkHeli(pad); }
   }
+  if (bk) { const pad = findPad(bk.x, bk.y, [440, 520, 600], Math.atan2(bk.door.ny, bk.door.nx) + Math.PI); if (pad) { clearTrees(pad.x, pad.y, 300); WORLD.heliPad = pad; WORLD.props.push({ t: 'helipad', x: pad.x, y: pad.y, a: pad.a }); } }
   // Kleine sichere Außenposten über die ganze Karte verteilt
   { const cand = []; const bb = polyBBox(GEO.yellow);
     for (let x = bb.x0; x < bb.x1; x += 600) for (let y = bb.y0; y < bb.y1; y += 600) { const px = x + rng.range(-200, 200), py = y + rng.range(-200, 200);
@@ -243,6 +246,13 @@ function genWorld(seed) {
   WORLD.chash = new SpatialHash(256); for (const c of WORLD.corpses) WORLD.chash.insert(c, c.x, c.y, c.x, c.y);
 }
 
+function findPad(cx, cy, radii, a0) {
+  for (const r of radii) for (let k = 0; k < 24; k++) { const ang = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26; const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
+    if (!inYellow(x, y) || inWater(x, y) || nearWater(x, y, 150)) continue; if (WORLD.bhash.query(x - 260, y - 260, x + 260, y + 260).some(b => pointInOBB(x, y, b, 200))) continue; if (roadDist(x, y, 200)[0] < 130) continue; return { x, y, a: ang + Math.PI }; }
+  return null;
+}
+function clearTrees(x, y, r) { for (const t of WORLD.thash.query(x - r, y - r, x + r, y + r)) if (dist(t.x, t.y, x, y) < r) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; } }
+function mkHeli(p) { return { model: 'heli', heli: true, x: p.x, y: p.y, a: p.a, vx: 0, vy: 0, av: 0, spd: 0, w: 300, h: 80, alt: 0, vz: 0, fuel: 400, maxFuel: 400, hp: 100, rockets: 8, maxRockets: 8, rot: 0, mgT: 0, rkT: 0, dead: false, seed: 77, color: '#4b5320', loot: [], searched: true }; }
 function mkCar(x, y, a, model, rng, o = {}) {
   const dims = { golf: [130, 56], polo: [120, 54], kombi: [148, 57], mercedes: [152, 58], transporter: [155, 62], polizei: [142, 57], wolf: [140, 60], lkw: [300, 78] }[model];
   return { x, y, a, vx: 0, vy: 0, av: 0, spd: 0, model, w: dims[0], h: dims[1], color: o.color || '#888', fuel: o.fuel ?? (rng() < 0.55 ? 0 : Math.round(rng.range(1, 18))), maxFuel: 45, hp: o.wreck ? 0 : rng.range(40, 100), wreck: !!o.wreck || model === 'lkw', rust: rng.range(0, 0.8), seed: rng.int(1, 1e9), glass: rng() < 0.3, doorsOpen: rng() < 0.2, searched: false, loot: rollLoot('car', rng, rng.int(0, 3)) };

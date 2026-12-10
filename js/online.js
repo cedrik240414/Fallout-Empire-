@@ -31,7 +31,7 @@ const NET = (() => {
   };
   N.init = () => { if (base === null) { N.checked = true; return Promise.resolve(); }
     return fetch('/api/ping').then(r => r.ok ? r.json() : null).then(j => { if (!(j && j.fe)) return; N.ok = true; N.ver = j.v; N.watchUpdates(); document.body.classList.add('online');
-      if (N.sid) return fetch('/api/me?sid=' + N.sid).then(r => r.json()).then(m => { if (m && m.ok) { N.user = m.name; N.name = m.name; N.connect(); } else { N.sid = ''; LS('fe-sid', ''); } }); }).catch(() => { }).finally(() => { N.checked = true; }); };
+      if (N.sid) return fetch('/api/me?sid=' + N.sid).then(r => r.json()).then(m => { if (m && m.ok) { N.user = m.name; N.name = m.name; N.connect(); return N.board('score').then(b => { if (b && b.me) N.best = b.me.score; }).catch(() => { }); } else { N.sid = ''; LS('fe-sid', ''); } }); }).catch(() => { }).finally(() => { N.checked = true; }); };
   // ---------- Automatische Updates: neue Version erkennen und selbst neu laden ----------
   N.checkVersion = () => fetch('/api/version', { cache: 'no-store' }).then(r => r.json()).then(j => { if (j && j.v && N.ver && j.v !== N.ver) N.applyUpdate(); }).catch(() => { });
   N.applyUpdate = () => {
@@ -55,12 +55,16 @@ const NET = (() => {
     if (!N.ws || N.ws.readyState !== 1) return;
     N.sendT -= dt; if (N.sendT <= 0) { N.sendT = 0.1;
       N.send({ t: 'st', x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(3), w: P.weapon ? P.weapon.id : null, mv: P.moving ? 1 : 0, sp: P.sprinting ? 1 : 0, sn: P.sneak ? 1 : 0, in: G.scene !== 'world' ? 1 : 0, car: P.car ? WORLD.cars.indexOf(P.car) : -1, ca: P.car ? +P.car.a.toFixed(3) : 0, hp: Math.round(P.hp), am: P.aiming ? 1 : 0 }); }
-    N.scoreT -= dt; if (N.scoreT <= 0) { N.scoreT = 60; N.submit(false); }
+    N.scoreT -= dt; if (N.scoreT <= 0) { N.scoreT = 30; N.submit(false); }
+    { const ri = N.rankOf(N.score()).i; if (G.rankI === undefined) G.rankI = ri; else if (ri > G.rankI) { G.rankI = ri; const r = N.rankOf(N.score()); msg('⬆ Neuer Rang: ' + r.n + '!', 'good'); AUDIO.S.pickup(); } }
   };
   N.shot = w => N.send({ t: 'shot', w });
-  N.submit = final => { if (!N.ok || !N.sid) return; const body = JSON.stringify({ sid: N.sid, days: G.day, hours: G.time / 60, kills: G.stats.kills, looted: G.stats.looted, missions: G.stats.missions || 0 });
-    fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).then(r => r.json()).then(j => { if (j && j.ok) { N.best = j.best; N.rank = j.rank; if (final) msg(`Rangliste: Platz ${j.rank} (${j.best} Punkte)`, 'good'); } }).catch(() => { }); };
-  N.board = () => fetch('/api/leaderboard').then(r => r.json());
-  N.score = () => G.stats.kills * 10 + G.stats.looted * 2 + (G.stats.missions || 0) * 50 + (G.day - 1) * 100 + Math.floor(G.time / 60) * 4;
+  N.submit = final => { if (!N.ok || !N.sid) return; if (G.mode !== 'play' && G.mode !== 'dead') return Promise.resolve(); const body = JSON.stringify({ sid: N.sid, days: G.day, hours: G.time / 60, kills: G.stats.kills, looted: G.stats.looted, missions: G.stats.missions || 0, enemies: G.stats.enemies || 0, bases: G.stats.bases || 0 });
+    return fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).then(r => r.json()).then(j => { if (j && j.ok) { if (j.best !== undefined) N.best = j.best; if (j.rank) N.rank = j.rank; if (final) msg(`Rangliste: Platz ${j.rank} (${j.best} Punkte)`, 'good'); } }).catch(() => { }); };
+  N.board = (cat = 'score') => fetch('/api/leaderboard?cat=' + cat + (N.sid ? '&sid=' + N.sid : ''), { cache: 'no-store' }).then(r => r.json());
+  N.score = () => G.stats.kills * 10 + (G.stats.enemies || 0) * 25 + G.stats.looted * 2 + (G.stats.missions || 0) * 50 + (G.stats.bases || 0) * 200 + (G.day - 1) * 100 + Math.floor(G.time / 60) * 4;
+  // Ränge nach Punkten
+  N.RANKS = [[0, 'Zivilist', '#9a9a8a'], [150, 'Überlebender', '#b8b090'], [400, 'Plünderer', '#c9a227'], [900, 'Späher', '#8fc06a'], [1800, 'Jäger', '#5fb04a'], [3200, 'Veteran', '#4aa0d0'], [5500, 'Kommandant', '#7a6ae0'], [9000, 'Warlord', '#d0503a'], [15000, 'Legende von Ratingen', '#ffd700']];
+  N.rankOf = s => { let i = 0; while (i + 1 < N.RANKS.length && s >= N.RANKS[i + 1][0]) i++; const r = N.RANKS[i], nx = N.RANKS[i + 1]; return { i, n: r[1], col: r[2], next: nx ? nx[1] : null, nextAt: nx ? nx[0] : null, from: r[0] }; };
   return N;
 })();

@@ -34,6 +34,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS accounts (nlc TEXT PRIMARY KEY, name TEXT, salt TEXT, hash TEXT, created INTEGER, fails INTEGER DEFAULT 0, lock INTEGER DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (sid TEXT PRIMARY KEY, nlc TEXT, ts INTEGER)`);
     this.sql.exec(`DELETE FROM scores WHERE tok NOT LIKE 'acc:%'`);
+    for (const c of ['missions', 'enemies', 'bases']) { try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch (e) { } }
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -73,23 +74,29 @@ export class Lobby extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (url.pathname === '/api/leaderboard') {
-      const rows = this.sql.exec(`SELECT name, score, days, kills, looted, ts FROM scores ORDER BY score DESC LIMIT 50`).toArray();
-      return json({ rows, online: this.ctx.getWebSockets().length });
+      const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };
+      const col = CAT[url.searchParams.get('cat')] || 'score';
+      const rows = this.sql.exec(`SELECT name, score, days, kills, looted, missions, enemies, bases, ts FROM scores ORDER BY ${col} DESC, score DESC LIMIT 50`).toArray();
+      let me = null; const w = this.who(url.searchParams.get('sid'));
+      if (w) { const r = this.sql.exec(`SELECT name, score, days, kills, looted, missions, enemies, bases FROM scores WHERE tok = ?`, 'acc:' + w.nlc).toArray()[0]; if (r) { me = r; me.place = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE ${col} > ?`, r[col]).toArray()[0].n + 1; } }
+      const total = this.sql.exec(`SELECT COUNT(*) AS n FROM scores`).toArray()[0].n;
+      return json({ cat: col, rows, me, total, online: this.ctx.getWebSockets().length });
     }
     if (url.pathname === '/api/score' && req.method === 'POST') {
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
       const who = this.who(b.sid); if (!who) return json({ error: 'nicht angemeldet' }, 401);
       const tok = 'acc:' + who.nlc, name = who.name;
       const days = Math.floor(num(b.days, 1, 100000)), kills = Math.floor(num(b.kills, 0, 1e6)), looted = Math.floor(num(b.looted, 0, 1e6));
-      const missions = Math.floor(num(b.missions, 0, 1e5)); const score = kills * 10 + looted * 2 + missions * 50 + (days - 1) * 100 + Math.floor(num(b.hours, 0, 24)) * 4;
+      const missions = Math.floor(num(b.missions, 0, 1e5)), enemies = Math.floor(num(b.enemies, 0, 1e6)), bases = Math.floor(num(b.bases, 0, 1e5));
+      const score = kills * 10 + enemies * 25 + looted * 2 + missions * 50 + bases * 200 + (days - 1) * 100 + Math.floor(num(b.hours, 0, 24)) * 4;
       const old = this.sql.exec(`SELECT score, ts FROM scores WHERE tok = ?`, tok).toArray()[0];
       const now = Date.now();
-      if (old && now - old.ts < 5000) return json({ ok: false, wait: true });
-      if (!old) this.sql.exec(`INSERT INTO scores VALUES (?,?,?,?,?,?,?)`, tok, name, score, days, kills, looted, now);
-      else if (score > old.score) this.sql.exec(`UPDATE scores SET name=?, score=?, days=?, kills=?, looted=?, ts=? WHERE tok=?`, name, score, days, kills, looted, now, tok);
-      else this.sql.exec(`UPDATE scores SET name=?, ts=? WHERE tok=?`, name, now, tok);
-      const rank = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE score > ?`, Math.max(score, old ? old.score : 0)).toArray()[0].n + 1;
-      return json({ ok: true, score, best: Math.max(score, old ? old.score : 0), rank });
+      if (old && now - old.ts < 2000) return json({ ok: true, wait: true, best: old.score });
+      if (!old) this.sql.exec(`INSERT INTO scores (tok, name, score, days, kills, looted, ts, missions, enemies, bases) VALUES (?,?,?,?,?,?,?,?,?,?)`, tok, name, score, days, kills, looted, now, missions, enemies, bases);
+      else this.sql.exec(`UPDATE scores SET name=?, score=MAX(score,?), days=MAX(days,?), kills=MAX(kills,?), looted=MAX(looted,?), missions=MAX(COALESCE(missions,0),?), enemies=MAX(COALESCE(enemies,0),?), bases=MAX(COALESCE(bases,0),?), ts=? WHERE tok=?`, name, score, days, kills, looted, missions, enemies, bases, now, tok);
+      const best = this.sql.exec(`SELECT score FROM scores WHERE tok = ?`, tok).toArray()[0].score;
+      const rank = this.sql.exec(`SELECT COUNT(*) AS n FROM scores WHERE score > ?`, best).toArray()[0].n + 1;
+      return json({ ok: true, score, best, rank });
     }
     return json({ error: 'nicht gefunden' }, 404);
   }

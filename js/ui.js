@@ -32,6 +32,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
   // Sichere Basen & Feindbasis
   for (const s of WORLD.safes) { const x = s.x / MS, y = s.y / MS; g.fillStyle = 'rgba(80,200,90,0.18)'; g.strokeStyle = '#5fd06a'; g.lineWidth = 1.5 * k; g.beginPath(); g.arc(x, y, Math.max(s.r / MS, 6 * k), 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#5fd06a'; g.font = `700 ${11 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⛨', x, y); if (labels) { g.font = `600 ${10 * k}px "Roboto Condensed"`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(s.n, x, y + 12 * k); g.fillText(s.n, x, y + 12 * k); } }
   { const e = WORLD.ebase; if (e) { const x = e.x / MS, y = e.y / MS; g.fillStyle = 'rgba(220,40,30,0.22)'; g.strokeStyle = '#e04030'; g.lineWidth = 1.5 * k; g.beginPath(); g.arc(x, y, e.r / MS, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ff5a40'; g.font = `700 ${11 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('☠', x, y); if (labels) { g.font = `600 ${10 * k}px "Roboto Condensed"`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText('Feindliche Militärbasis', x, y + 13 * k); g.fillText('Feindliche Militärbasis', x, y + 13 * k); } } }
+  { const h = WORLD.heli; if (h && !h.dead && h !== P.car) { g.fillStyle = G.heliOwned ? '#7ec8e3' : '#ff8a3a'; g.font = `700 ${13 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 2.5 * k; g.strokeStyle = '#000'; g.strokeText('🚁', h.x / MS, h.y / MS); g.fillText('🚁', h.x / MS, h.y / MS); } }
   { const c = WORLD.ownCar; if (c && c !== P.car) { g.fillStyle = '#e8c21a'; g.strokeStyle = '#000'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(c.x / MS, c.y / MS, 3.5 * k, 0, TAU); g.fill(); g.stroke(); } }
   // Autos (nur nahe) & Spieler
   for (const c of WORLD.cars) if (!c.wreck && dist2(c.x, c.y, cx, cy) < 3000 * 3000) { g.fillStyle = c.fuel > 0 ? '#7ec8e3' : '#557'; g.fillRect(c.x / MS - 1.5 * k, c.y / MS - 1.5 * k, 3 * k, 3 * k); }
@@ -83,12 +84,22 @@ const UI = {
       if (i !== G.mTrack) bt('Verfolgen', () => { G.mTrack = i; UI.renderMissions(); }); else { const s = document.createElement('span'); s.className = 'muted'; s.textContent = '◆ wird verfolgt'; el.querySelector('.mbtn').appendChild(s); }
       bt('Abbrechen', () => { MIS.drop(i); UI.renderMissions(); }); box.appendChild(el); });
   },
+  rankCat: 'score',
+  RCATS: [['score', '★ Punkte', 'Punkte'], ['kills', '☣ Zombies', 'Zombies'], ['enemies', '☠ Soldaten', 'Feindsoldaten'], ['days', '☀ Tage', 'Tage'], ['missions', '◆ Aufträge', 'Aufträge'], ['bases', '⚑ Basen', 'Basen'], ['looted', '⌕ Geplündert', 'Behälter']],
+  rankBadge(score) { const r = NET.rankOf(score || 0); return `<span class="rbadge" style="--rc:${r.col}">${'▮'.repeat(Math.min(r.i, 8)) || '·'} ${escH(r.n)}</span>`; },
   renderRank() {
-    const tb = $('ranktable'); if (NET.ok && NET.user) NET.submit(false); if (!NET.ok) { tb.innerHTML = '<tr><td>Die Rangliste gibt es nur auf der Website (Online-Modus).</td></tr>'; $('rankinfo').textContent = ''; return; }
-    tb.innerHTML = '<tr><td class="muted">Lade …</td></tr>'; $('rankinfo').textContent = 'Aktueller Lauf: ' + NET.score() + ' Punkte';
-    NET.board().then(j => { const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.map((r, i) => `<tr class="${r.name === NET.user ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Noch keine Einträge – sei der Erste!</td></tr>');
-      $('rankinfo').textContent = `Aktueller Lauf: ${NET.score()} Punkte · ${j.online} online`; }).catch(() => { tb.innerHTML = '<tr><td>Rangliste nicht erreichbar.</td></tr>'; });
+    const tb = $('ranktable'), cats = $('rankcats'), me = $('rankme');
+    cats.innerHTML = ''; for (const [k, l] of UI.RCATS) { const b = document.createElement('button'); b.className = 'rcat' + (UI.rankCat === k ? ' on' : ''); b.textContent = l; b.onclick = () => { UI.rankCat = k; UI.renderRank(); }; cats.appendChild(b); }
+    const playing = G.mode === 'play' || G.mode === 'dead'; const myScore = playing ? NET.score() : (NET.best || 0); const rk = NET.rankOf(myScore);
+    me.innerHTML = `<div class="rmrow"><div><small>Dein Rang</small><b style="color:${rk.col}">${escH(rk.n)}</b></div><div><small>${playing ? 'Aktuelle Punkte' : 'Bester Stand'}</small><b>${myScore}</b></div><div><small>Platz</small><b id="rkplace">–</b></div></div>` + (rk.next ? `<div class="rmbar"><i style="width:${Math.round((myScore - rk.from) / (rk.nextAt - rk.from) * 100)}%"></i></div><small class="muted">Nächster Rang: <b>${escH(rk.next)}</b> ab ${rk.nextAt} Punkten (noch ${rk.nextAt - myScore})</small>` : '<small class="muted">Höchster Rang erreicht!</small>');
+    if (!NET.ok) { tb.innerHTML = '<tr><td>Die Rangliste gibt es nur auf der Website (Online-Modus).</td></tr>'; $('rankinfo').textContent = ''; return; }
+    tb.innerHTML = '<tr><td class="muted">Lade …</td></tr>'; const cat = UI.rankCat; const lbl = UI.RCATS.find(c => c[0] === cat)[2];
+    (NET.user && playing ? NET.submit(false) : Promise.resolve()).then(() => NET.board(cat)).then(j => {
+      if (UI.rankCat !== cat) return;
+      tb.innerHTML = `<tr><th>#</th><th>Name</th><th>Rang</th><th>${lbl}</th>${cat !== 'score' ? '<th>Punkte</th>' : '<th>Tage</th>'}</tr>` + (j.rows.length ? j.rows.map((r, i) => `<tr class="${r.name === NET.user ? 'me' : ''}${i < 3 ? ' top' + (i + 1) : ''}"><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${escH(r.name)}</td><td>${UI.rankBadge(r.score)}</td><td><b>${r[cat] || 0}</b></td><td>${cat !== 'score' ? r.score : r.days}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Noch keine Einträge – sei der Erste!</td></tr>');
+      if (j.me) { const pl = $('rkplace'); if (pl) pl.textContent = j.me.place + ' / ' + j.total; if (!playing) NET.best = j.me.score; }
+      $('rankinfo').textContent = `${j.total || j.rows.length} Spieler · ${j.online} online`;
+    }).catch(() => { tb.innerHTML = '<tr><td>Rangliste gerade nicht erreichbar – versuch es gleich nochmal.</td></tr>'; });
   },
   close() { if (!G.panel) return; $('panel-' + G.panel).classList.add('hidden'); G.panel = null; },
   slotEl(it, extra = '') { const d = it ? ITEMS[it.id] : null; const el = document.createElement('div'); el.className = 'slot ' + extra; if (it) { const im = new Image(); im.src = ICON.url(it.id); im.alt = d.n; el.appendChild(im); if (it.q > 1) { const q = document.createElement('span'); q.className = 'q'; q.textContent = '×' + it.q; el.appendChild(q); } else if (d.w && d.w.type === 'gun') { const q = document.createElement('span'); q.className = 'q'; q.textContent = it.ammo + '/' + d.w.mag; el.appendChild(q); } el.title = d.n; } return el; },
@@ -168,7 +179,7 @@ const UI = {
     if (NET.ok) { const ni = $('netinfo'); const tx = NET.ws && NET.ws.readyState === 1 ? `● ${NET.count} online` : '○ verbinde …'; if (ni.textContent !== tx) ni.textContent = tx; ni.classList.remove('hidden'); }
     if (TOUCH.on) { const fa = $('fireAmmo'), tx = $('wammo').textContent; if (fa.textContent !== tx) fa.textContent = tx; }
     // Auto
-    $('carhud').classList.toggle('hidden', !P.car); if (P.car) { $('speed').textContent = Math.round(P.car.spd * 0.116) + ' km/h'; $('carhud').querySelector('.gauge .bar i').style.width = (P.car.fuel / P.car.maxFuel * 100) + '%'; $('fuelnum').textContent = P.car.fuel.toFixed(1) + ' L'; $('carhud').querySelector('.bar.dmg i').style.width = P.car.hp + '%'; }
+    $('carhud').classList.toggle('hidden', !P.car); if (P.car) { $('speed').textContent = Math.round(Math.abs(P.car.spd) * 0.116) + ' km/h' + (P.car.heli ? ` · ${Math.round(P.car.alt * 0.032)} m · 🚀 ${P.car.rockets}` : ''); $('carhud').querySelector('.gauge .bar i').style.width = (P.car.fuel / P.car.maxFuel * 100) + '%'; $('fuelnum').textContent = P.car.fuel.toFixed(1) + ' L'; $('carhud').querySelector('.bar.dmg i').style.width = P.car.hp + '%'; }
     // Hotbar
     const hb = $('hotbar'); const HB = Array.from({ length: cap() }, (_, i) => P.inv[i] || null); const sig = HB.map(i => i ? i.id + i.q + (i.ammo || '') + (i === P.weapon) : '-').join(); if (hb.dataset.sig !== sig) { hb.dataset.sig = sig; hb.innerHTML = ''; HB.forEach((it, i) => { const el = UI.slotEl(it, it && it === P.weapon ? 'eqd' : ''); const k = document.createElement('span'); k.className = 'k'; k.textContent = i < 9 ? i + 1 : i === 9 ? 0 : ''; el.appendChild(k); el.onclick = () => { if (it) useItem(it); }; hb.appendChild(el); }); }
     // Interaktionshinweis
@@ -235,7 +246,7 @@ function showTitle() {
   $('tc-login').classList.toggle('hidden', !needLogin); $('tc-menu').classList.toggle('hidden', needLogin);
   $('btn-cont').classList.toggle('hidden', !hasSave()); $('btn-new').classList.toggle('acc', !hasSave());
   $('btn-rank').classList.toggle('hidden', !online); $('btn-logout').classList.toggle('hidden', !logged);
-  $('tuser').innerHTML = logged ? `Angemeldet als <b>${escH(NET.user)}</b> · <span class="on">● online</span>` : 'Offline-Modus · Konto, Online-Spiel und Rangliste gibt es auf der Website';
+  $('tuser').innerHTML = logged ? `Angemeldet als <b>${escH(NET.user)}</b> · <span class="on">● online</span>` + (NET.best ? ` · ${UI.rankBadge(NET.best)}` : '') : 'Offline-Modus · Konto, Online-Spiel und Rangliste gibt es auf der Website';
 }
 function titleBG() { // langsam wandernde Karte von Ratingen im Hintergrund
   const c = $('titlebg'); const g = c.getContext('2d'); let t0 = performance.now();
