@@ -59,6 +59,11 @@ const ITEMS = {
   werkzeug: { n: 'Werkzeugkasten', cat: 'misc', stack: 1, v: 16, repair: 40 },
   klebeband: { n: 'Panzertape', cat: 'misc', stack: 5, v: 4, repair: 10 },
   batterie: { n: 'Batterien', cat: 'misc', stack: 10, v: 2, battery: 35 },
+  boeller: { n: 'Böller-Köder (lockt Zombies weg)', cat: 'misc', stack: 5, v: 12, lure: true },
+  fleisch: { n: 'Wildfleisch (gebraten)', cat: 'food', stack: 5, v: 8, food: 38 },
+  fell: { n: 'Tierfell', cat: 'misc', stack: 5, v: 14 },
+  akte: { n: 'Geheimakte', cat: 'misc', stack: 1, v: 40, lore: true },
+  keycard: { n: 'Labor-Schlüsselkarte', cat: 'misc', stack: 1, v: 60 },
   // Ausrüstung
   turnbeutel: { n: 'Turnbeutel', cat: 'backpack', stack: 1, v: 12, slots: 4 },
   schulrucksack: { n: 'Schulrucksack', cat: 'backpack', stack: 1, v: 35, slots: 8 },
@@ -117,6 +122,9 @@ Object.assign(ITEMS, {
 function isPistol(id) { const d = ITEMS[id]; const P3 = ['glock', 'p99', 'revolver']; return !!d && (P3.includes(id) || P3.includes(d.base)); }
 
 const LOOT = {
+  biome_city: [['schmuck', 3], ['uhr', 3], ['handy', 3], ['medkit', 1.5], ['verband', 3], ['energy', 2], ['9mm', 2, 8, 20], ['glock', 0.6], ['wanderrucksack', 0.4], ['zigaretten', 3]],
+  biome_dorf: [['suppe', 5], ['eintopf', 4], ['brot', 4], ['apfel', 4], ['wasser', 4], ['saft', 3], ['werkzeug', 3], ['klebeband', 3], ['axt', 1], ['k98', 0.25], ['8mm', 0.8, 5, 10], ['batterie', 2]],
+  biome_ind: [['kanister', 5], ['leerkanister', 3], ['werkzeug', 4], ['klebeband', 4], ['batterie', 5], ['brechstange', 1.5], ['energy', 2]],
   kitchen: [['suppe', 8], ['ravioli', 7], ['eintopf', 4], ['thunfisch', 6], ['knaecke', 5], ['brot', 4], ['wasser', 6], ['saft', 4], ['cola', 4], ['bier', 3], ['messer', 3], ['hundefutter', 2], ['schoko', 3]],
   fridge: [['wasser', 6], ['cola', 5], ['bier', 6], ['saft', 4], ['apfel', 4], ['dreckwasser', 2], ['energy', 2]],
   wardrobe: [['lederjacke', 1.5], ['motorrad', 0.3], ['turnbeutel', 3], ['schulrucksack', 2], ['zigaretten', 4], ['uhr', 2], ['schmuck', 1], ['batterie', 3], ['baseball', 2], ['verband', 2]],
@@ -368,6 +376,11 @@ const ICON = (() => {
       case 'handy': c.fillStyle = '#212121'; c.beginPath(); c.roundRect(20, 8, 24, 48, 4); c.fill(); { const g = c.createLinearGradient(22, 12, 42, 50); g.addColorStop(0, '#37474f'); g.addColorStop(1, '#0d1418'); c.fillStyle = g; c.fillRect(22, 13, 20, 36); } c.strokeStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.moveTo(24, 40); c.lineTo(38, 16); c.stroke(); break;
       case 'werkzeug': { const g = c.createLinearGradient(0, 22, 0, 52); g.addColorStop(0, '#e53935'); g.addColorStop(1, '#7f0000'); c.fillStyle = g; c.fillRect(8, 24, 48, 28); c.fillStyle = '#8e0000'; c.fillRect(8, 24, 48, 6); c.strokeStyle = '#333'; c.lineWidth = 3; c.beginPath(); c.moveTo(22, 24); c.lineTo(22, 16); c.lineTo(42, 16); c.lineTo(42, 24); c.stroke(); c.fillStyle = '#ccc'; c.fillRect(30, 30, 4, 4); break; }
       case 'klebeband': c.fillStyle = '#9e9e9e'; c.beginPath(); c.arc(32, 32, 20, 0, TAU); c.fill(); c.fillStyle = '#c8a96e'; c.beginPath(); c.arc(32, 32, 10, 0, TAU); c.fill(); c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(32, 32, 7, 0, TAU); c.fill(); c.fillStyle = '#9e9e9e'; c.fillRect(32, 48, 20, 5); break;
+      case 'boeller': c.fillStyle = '#c62828'; c.fillRect(20, 18, 24, 34); c.fillStyle = '#fbc02d'; c.fillRect(20, 26, 24, 5); c.fillRect(20, 40, 24, 5); c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(32, 18); c.quadraticCurveTo(38, 10, 44, 8); c.stroke(); c.fillStyle = '#ff9800'; c.beginPath(); c.arc(45, 7, 3, 0, 7); c.fill(); break;
+      case 'fleisch': c.fillStyle = '#8d3a22'; c.beginPath(); c.ellipse(30, 34, 18, 13, -0.4, 0, 7); c.fill(); c.fillStyle = '#c96a4a'; c.beginPath(); c.ellipse(28, 33, 11, 7, -0.4, 0, 7); c.fill(); c.fillStyle = '#eee'; c.fillRect(44, 20, 12, 5); break;
+      case 'fell': c.fillStyle = '#7a5a3a'; c.beginPath(); c.ellipse(32, 34, 22, 15, 0, 0, 7); c.fill(); c.fillStyle = '#5a3e26'; for (let i = 0; i < 5; i++) c.fillRect(16 + i * 7, 26 + (i % 2) * 6, 4, 10); break;
+      case 'akte': c.fillStyle = '#c8a86a'; c.fillRect(12, 14, 40, 40); c.fillStyle = '#e8d8b0'; c.fillRect(16, 18, 32, 32); c.fillStyle = '#b71c1c'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('GEHEIM', 32, 32); c.fillStyle = '#555'; c.fillRect(20, 38, 24, 2); c.fillRect(20, 43, 18, 2); break;
+      case 'keycard': c.fillStyle = '#eceff1'; c.beginPath(); c.roundRect(10, 18, 44, 28, 4); c.fill(); c.fillStyle = '#1565c0'; c.fillRect(10, 22, 44, 6); c.fillStyle = '#c9a227'; c.fillRect(16, 32, 10, 8); c.fillStyle = '#b71c1c'; c.font = 'bold 7px sans-serif'; c.fillText('LABOR', 30, 44); break;
       case 'batterie': for (let i = 0; i < 3; i++) { const x = 14 + i * 13; const g = c.createLinearGradient(x, 0, x + 10, 0); g.addColorStop(0, '#222'); g.addColorStop(0.5, '#555'); g.addColorStop(1, '#111'); c.fillStyle = g; c.fillRect(x, 16, 10, 36); c.fillStyle = '#c9a227'; c.fillRect(x, 16, 10, 10); c.fillStyle = '#bbb'; c.fillRect(x + 3, 13, 4, 3); } break;
       case 'turnbeutel': c.fillStyle = '#1565c0'; c.beginPath(); c.moveTo(14, 14); c.lineTo(50, 14); c.lineTo(52, 56); c.lineTo(12, 56); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(14, 14); c.lineTo(32, 6); c.lineTo(50, 14); c.stroke(); break;
       case 'schulrucksack': bag('#7b1fa2', 0, false); break;

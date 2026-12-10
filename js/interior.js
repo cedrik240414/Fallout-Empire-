@@ -93,6 +93,7 @@ function genInterior(b) {
     for (const f of I.furn) if (f.loot) { f.loot.push(...rollLoot('ebunker', rng, rng.int(1, 2))); f.locked = f.type === 'armory' || f.type === 'gunsafe' || rng() < 0.5; }
     for (let i = 0; i < 4; i++) { for (let k = 0; k < 20; k++) { const x = rng.int(1, W - 2), y = rng.int(1, H - 5); if (I.grid[y][x] === 0 && !I.furn.some(f => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h)) { I.zombies.push(mkZombie(x * T + T / 2, y * T + T / 2, rng() < 0.25 ? 'brute' : 'soldier', rng)); break; } } }
   }
+  if (typeof SURV !== 'undefined') SURV.biomeLoot(I);
   INTERIORS.set(b.id, I); I.cv = null; return I;
 }
 

@@ -77,8 +77,8 @@ let gateT = 0;
 FLEET.update = (dt) => {
   gateT -= dt; if (gateT > 0 || G.scene !== 'world') return; gateT = 0.15;
   const pl = myPlot(); if (!pl) return; const st = BUILD.plots[pl.id]; if (!st || dist2(P.x, P.y, pl.x, pl.y) > (pl.r + 400) ** 2) return;
-  let ch = false;
-  for (const q of st.pieces) { if (PIECES[q.t].k !== 'autogate') continue; const w = pieceWorld(pl, q);
+  let ch = false; const pw = SURV.plotPowered(pl.id);
+  for (const q of st.pieces) { if (PIECES[q.t].k !== 'autogate') continue; if (!pw) { if (P.car && !q.o && dist2(P.car.x, P.car.y, pl.x, pl.y) < pl.r * pl.r) hintOnce('gatep', 'Dein automatisches Tor hat keinen Strom – bau einen Generator (Baumenü: Strom & Köder) und tank ihn auf.'); continue; } const w = pieceWorld(pl, q);
     const c = P.car && !P.car.heli ? P.car : null; const d = c ? dist(c.x, c.y, w.x, w.y) : dist(P.x, P.y, w.x, w.y);
     const want = c ? (d < 300 ? 1 : 0) : (d < 85 && (P.bz || 0) < 40 ? 1 : 0);
     if (want !== (q.o ? 1 : 0)) { if (!want && c && pointInOBB(c.x, c.y, { x: w.x, y: w.y, w: PIECES[q.t].w, h: 120, a: w.a }, c.w / 2)) continue; q.o = want; ch = true; AUDIO.S.empty(); } }

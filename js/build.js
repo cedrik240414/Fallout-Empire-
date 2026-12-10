@@ -1,6 +1,6 @@
 // ===== Eigene Basen: Grundstücke nehmen, Bauteile kaufen und bauen (online für alle sichtbar) =====
 'use strict';
-const BCATS = [['wand', 'Wände'], ['tuer', 'Türen & Tore'], ['boden', 'Böden & Treppen'], ['zaun', 'Zäune & Geländer'], ['licht', 'Licht'], ['moebel', 'Möbel'], ['def', 'Verteidigung'], ['haendler', 'Händler & Fahrzeuge']];
+const BCATS = [['wand', 'Wände'], ['tuer', 'Türen & Tore'], ['boden', 'Böden & Treppen'], ['zaun', 'Zäune & Geländer'], ['licht', 'Licht'], ['moebel', 'Möbel'], ['def', 'Verteidigung'], ['strom', 'Strom & Köder'], ['haendler', 'Händler & Fahrzeuge']];
 // k = Bauform, w = Länge, d = Tiefe, h = Höhe, p = Preis (D-Mark), solid = blockiert Bewegung
 const PIECES = {
   holzwand: { n: 'Holzwand', c: 'wand', k: 'wall', w: 100, d: 12, h: 110, col: '#8d6e4a', p: 15 },
@@ -47,7 +47,9 @@ const PIECES = {
   fernseher: { n: 'Fernseher', c: 'moebel', k: 'tv', w: 40, d: 14, h: 50, col: '#222', p: 25 },
   pflanze: { n: 'Topfpflanze', c: 'moebel', k: 'plant', w: 20, d: 20, h: 40, col: '#4a7a3a', p: 8, nos: true },
   fass: { n: 'Fass', c: 'moebel', k: 'barrel', w: 24, d: 24, h: 36, col: '#4a6a8a', p: 6 },
-  generator: { n: 'Generator', c: 'moebel', k: 'box', w: 50, d: 30, h: 34, col: '#c0a020', p: 70 },
+  generator: { n: 'Generator (Strom, braucht Benzin, laut)', c: 'strom', k: 'generator', w: 50, d: 30, h: 34, col: '#c0a020', p: 180 },
+  akku: { n: 'Batteriebank (+4 h Strom)', c: 'strom', k: 'akku', w: 40, d: 24, h: 50, col: '#37474f', p: 140 },
+  sirene: { n: 'Sirenenmast (Köder, lenkt Horden ab)', c: 'strom', k: 'sirene', w: 30, d: 30, h: 170, col: '#6d6d6d', p: 220 },
   flagge: { n: 'Flagge', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 12, nos: true },
   wachturm: { n: 'Überwachungsturm', c: 'def', k: 'tower', w: 100, d: 100, h: 170, col: '#6d4c2f', p: 250 },
   panzersperre: { n: 'Panzersperre', c: 'def', k: 'hedgehog', w: 44, d: 44, h: 44, col: '#444', p: 20 },
@@ -88,7 +90,7 @@ BUILD.indexPiece = (pl, q, pid) => {
   const add = (H, o) => H.insert(o, o.x - R, o.y - R, o.x + R, o.y + R);
   if (D.k === 'platform' || D.k === 'stairs') add(BUILD.surf, { x: w.x, y: w.y, w: D.w, h: D.d, a: w.a, z0, top: z0 + LVH, stairs: D.k === 'stairs', q, pid });
   if (D.k === 'tower') add(BUILD.surf, { x: w.x, y: w.y, w: D.w - 10, h: D.d - 10, a: w.a, z0: 0, top: D.h, tower: true, q, pid });
-  if (D.light) BUILD.lamps.push({ x: w.x, y: w.y, z: z0 + (D.k === 'string' ? 90 : D.k === 'fire' ? 50 : D.h - 6), col: D.light, q, k: D.k });
+  if (D.light) BUILD.lamps.push({ x: w.x, y: w.y, z: z0 + (D.k === 'string' ? 90 : D.k === 'fire' ? 50 : D.h - 6), col: D.light, q, k: D.k, pid });
   const solid = !D.nos && !['floor', 'tiles', 'helipad', 'carspot', 'platform', 'stairs'].includes(D.k) && !((D.k === 'door' || D.k === 'autogate') && q.o);
   if (solid) add(BUILD.hash, { x: w.x, y: w.y, w: D.w, h: Math.max(D.d, 8), a: w.a, z0, z1: z0 + D.h, q, pid });
 };
@@ -213,6 +215,7 @@ BUILD.click = () => {
   else { if (pv.ok) { msg(pv.ok, 'warn'); return; } if ((mats()[pv.q.t] || 0) <= 0) { msg(`Kein ${PIECES[pv.q.t].n} mehr – im Baumenü (B) nachkaufen.`, 'warn'); return; } mats()[pv.q.t]--; st.pieces.push(pv.q); AUDIO.S.step(); noise(P.x, P.y, 300); }
   BUILD.reindex(); BUILD.dirtyMesh(pv.pl.id); BUILD.save(); BUILD.bar(); if (['carspot'].includes(PIECES[(pv.q || {}).t] ? PIECES[pv.q.t].k : '')) FLEET.syncSpots();
 };
+BUILD.savePieces = (pid) => { G.build = G.build || { pid, t: null, r: 0, lv: 0, del: false, idle: true }; BUILD.save(); if (G.build.idle) setTimeout(() => { if (G.build && G.build.idle && !G.build.pending) G.build = null; }, 3000); };
 BUILD.toggleDoor = (pid, q) => { q.o = q.o ? 0 : 1; AUDIO.S.empty(); BUILD.reindex(); BUILD.dirtyMesh(pid); G.build = G.build || { pid, t: null, r: 0, lv: 0, del: false, idle: true }; BUILD.save(); if (G.build.idle) setTimeout(() => { if (G.build && G.build.idle && !G.build.pending) G.build = null; }, 3000); };
 
 // ---------- Interaktion ----------
@@ -221,13 +224,16 @@ BUILD.interact = () => {
   if (P.tower) return { t: 'btower', s: P.tower, label: '[E] Vom Turm herunterklettern' };
   const tw = BUILD.towerAt(P.x, P.y); if (tw && ez < 20) return { t: 'btower', s: tw, label: '[E] Überwachungsturm hochklettern' };
   let best = null, bd = 62;
-  for (const s of BUILD.hash.query(P.x - 120, P.y - 120, P.x + 120, P.y + 120).concat(BUILD.openDoors())) { const q = s.q, D = PIECES[q.t]; if (!['door', 'bed', 'menutable', 'chest', 'bench', 'trader'].includes(D.k)) continue; if (Math.abs(q.lv * LVH - ez) > 40) continue; const d = dist(P.x, P.y, s.x, s.y) - Math.min(D.w, 100) / 3; if (d < bd) { bd = d; best = s; } }
+  for (const s of BUILD.hash.query(P.x - 120, P.y - 120, P.x + 120, P.y + 120).concat(BUILD.openDoors())) { const q = s.q, D = PIECES[q.t]; if (!['door', 'bed', 'menutable', 'chest', 'bench', 'trader', 'generator', 'sirene', 'autogate'].includes(D.k)) continue; if (D.k === 'autogate' && (!isMine(s.pid) || SURV.plotPowered(s.pid))) continue; if (Math.abs(q.lv * LVH - ez) > 40) continue; const d = dist(P.x, P.y, s.x, s.y) - Math.min(D.w, 100) / 3; if (d < bd) { bd = d; best = s; } }
   if (best) { const q = best.q, D = PIECES[q.t], mine = isMine(best.pid);
     if (D.k === 'door') return mine ? { t: 'bdoor', s: best, label: `[E] ${D.n} ${q.o ? 'schließen' : 'öffnen'}` } : { t: 'locked', label: `${D.n} ist verschlossen (Basis von ${BUILD.plots[best.pid].owner})` };
     if (D.k === 'trader') return { t: 'htrader', pt: q.t, label: `[E] ${D.n.replace(' anheuern', '')}: Handeln` + (mine ? '' : ` (Basis von ${BUILD.plots[best.pid].owner})`) };
     if (!mine) return null;
     if (D.k === 'bed') return { t: 'sleep', bed: true, label: '[E] Im eigenen Bett schlafen (speichert)' };
-    if (D.k === 'menutable') return { t: 'terminal', label: '[E] Menü-Tisch: Menü, Rangliste & Aufträge' };
+    if (D.k === 'menutable') return SURV.plotPowered(best.pid) ? { t: 'terminal', label: '[E] Menü-Tisch: Menü, Rangliste & Aufträge' } : { t: 'locked', label: 'Menü-Tisch: kein Strom – bau einen Generator und tank ihn auf' };
+    if (D.k === 'generator') return { t: 'bgen', label: `[E] ${SURV.genLabel()} · ${power().fuel < 30 && invCount('kanister') ? 'Tanken (Benzinkanister)' : power().fuel <= 0 ? 'braucht Benzin' : power().on ? 'Ausschalten' : 'Einschalten'}` };
+    if (D.k === 'sirene') return { t: 'bsiren', s: best, label: SURV.plotPowered(best.pid) || invCount('batterie') ? '[E] Sirene einschalten (lockt Zombies & Horden 60 s an)' : 'Sirene: braucht Strom oder Batterien' };
+    if (D.k === 'autogate') return { t: 'bgate', s: best, label: `[E] Tor von Hand ${q.o ? 'schließen' : 'öffnen'} (kein Strom)` };
     if (D.k === 'chest') return { t: 'stash', label: `[E] Lagerkiste öffnen (${(G.storage || []).length}/${STORE_MAX})` };
     if (D.k === 'bench') return { t: 'bmenu', label: '[E] Werkbank: Baumenü' }; }
   for (const pl of WORLD.plots || []) { if (dist2(P.x, P.y, pl.x, pl.y) > 70 * 70) continue; const st = BUILD.plots[pl.id];
@@ -241,6 +247,9 @@ BUILD.doInteract = (it) => {
   switch (it.t) {
     case 'bclaim': BUILD.claim(it.pl); return true;
     case 'bmenu': BUILD.open(); return true;
+    case 'bgen': SURV.genUse(); return true;
+    case 'bsiren': { if (!SURV.plotPowered(it.s.pid)) { if (!invCount('batterie')) return true; invTake('batterie', 1); } SURV.addLure(it.s.x, it.s.y, 60, 2200, 'sirene'); msg('📢 Sirene heult! Zombies und Horden laufen jetzt dorthin – 60 Sekunden lang.', 'good'); return true; }
+    case 'bgate': BUILD.toggleDoor(it.s.pid, it.s.q); return true;
     case 'htrader': FLEET.openTrader(it.pt); return true;
     case 'cars': UI.open('cars'); return true;
     case 'carspot': G.spotSel = it.key; UI.open('carspot'); return true;
@@ -266,6 +275,9 @@ function pieceBoxes(q) {
     case 'door': { const fw = 16, dw = W - 2 * fw; B(-W / 2 + fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(W / 2 - fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(0, H - 7, 0, W, 14, Dd, D.fr);
       const dh = H - 16; if (q.o) { B(-W / 2 + fw + 3, dh / 2 + 1, -dw / 2, 5, dh, dw, c); } else if (D.grid) { for (let i = 0; i < 7; i++) B(-dw / 2 + 4 + i * (dw - 8) / 6, dh / 2 + 1, 0, 3, dh, 3, c); B(0, 12, 0, dw, 4, 4, c); B(0, dh - 6, 0, dw, 4, 4, c); } else { B(0, dh / 2 + 1, 0, dw, dh, Dd * 0.6, c); B(dw / 2 - 10, 50, Dd * 0.4, 6, 3, 4, '#d4b040'); } break; }
     case 'floor': B(0, 1 + q.lv * 0, 0, W, 2, Dd); break;
+    case 'generator': B(0, H / 2, 0, W, H - 6, Dd); B(0, 3, 0, W + 4, 6, Dd + 4, '#333'); B(0, H - 2, 0, W * 0.7, 4, Dd * 0.6, shade(c, -30)); B(W / 2 - 8, H + 8, -Dd / 4, 4, 16, 4, '#444'); B(-W / 4, H / 2, Dd / 2, 12, 8, 1, '#222'); B(W / 4, H / 2, Dd / 2 + 0.5, 5, 5, 1, q.o ? '#4aff6a' : '#552222', q.o ? 3 : 0); break;
+    case 'akku': for (let i = 0; i < 3; i++) { B(0, 6 + i * 16, 0, W, 13, Dd, c); B(-W / 2 + 6, 6 + i * 16, Dd / 2 + 0.5, 6, 6, 1, '#4aff6a', 3); } B(0, H - 1, 0, W + 2, 2, Dd + 2, '#222'); break;
+    case 'sirene': B(0, H / 2, 0, 6, H, 6); for (const a of [0, 1, 2, 3]) { const ca = Math.cos(a * Math.PI / 2), sa = Math.sin(a * Math.PI / 2); B(ca * 10, H - 12, sa * 10, a % 2 ? 6 : 16, 14, a % 2 ? 16 : 6, '#9e9e9e'); } B(0, H + 4, 0, 10, 8, 10, '#d32f2f', 3); B(0, 3, 0, 24, 6, 24, '#444'); break;
     case 'carspot': B(0, 1, 0, W, 2, Dd); for (const z of [-1, 1]) B(0, 2.3, z * (Dd / 2 - 4), W - 4, 0.6, 5, '#f2f2ea'); B(-W / 2 + 4, 2.3, 0, 5, 0.6, Dd - 4, '#f2f2ea'); B(-W / 2 + 14, 2.3, 0, 8, 1.2, 60, '#c8a020');
       B(-W / 2 - 4, 40, Dd / 2 - 10, 3, 80, 3, '#777'); B(-W / 2 - 4, 82, Dd / 2 - 10, 2, 22, 22, '#1d5fb4'); B(-W / 2 - 2.6, 82, Dd / 2 - 10, 0.6, 12, 4, '#ffffff', 3); B(-W / 2 - 2.6, 87, Dd / 2 - 7, 0.6, 3, 6, '#ffffff', 3); break;
     case 'autogate': { B(-W / 2 + 6, H / 2, 0, 12, H, Dd + 6, D.fr); B(W / 2 - 6, H / 2, 0, 12, H, Dd + 6, D.fr); B(0, H - 6, 0, W, 12, Dd + 8, D.fr); B(W / 2 - 6, H + 6, Dd / 2 + 2, 8, 8, 6, q.o ? '#4aff6a' : '#ff8a20', 3);
@@ -325,7 +337,7 @@ const BMAT = { solid: new THREE.MeshLambertMaterial({ vertexColors: true }), gla
 function buildPlotMesh(pid) {
   const old = BMESH.groups.get(pid); if (old) { R3.scene.remove(old); old.traverse(o => o.geometry && o.geometry.dispose()); BMESH.groups.delete(pid); }
   const st = BUILD.plots[pid]; if (!st || !st.pieces.length) return; const pl = WORLD.plots[pid];
-  const L = [[], [], [], []]; for (const q of st.pieces) { const w = pieceWorld(pl, q); for (const b of pieceBoxes(q)) L[b[7]].push([w.x, w.y, q.lv * LVH + (PIECES[q.t].k === 'floor' || PIECES[q.t].k === 'tiles' ? 0.5 : 0), w.a, b]); }
+  const pw = SURV.plotPowered(pid); const L = [[], [], [], []]; for (const q of st.pieces) { const w = pieceWorld(pl, q); const D0 = PIECES[q.t]; const needP = !pw && ((D0.light && D0.k !== 'fire') || D0.k === 'helipad' || D0.k === 'autogate' || D0.k === 'menutable' || D0.k === 'akku'); for (let b of pieceBoxes(q)) { if (needP && b[7] === 3) { b = b.slice(); b[6] = '#3a3a38'; b[7] = 0; } L[b[7]].push([w.x, w.y, q.lv * LVH + (PIECES[q.t].k === 'floor' || PIECES[q.t].k === 'tiles' ? 0.5 : 0), w.a, b]); } }
   const grp = new THREE.Group(); [BMAT.solid, BMAT.glass, BMAT.chain, BMAT.glow].forEach((m, i) => { if (!L[i].length) return; const mesh = new THREE.Mesh(mergeBoxes(L[i]), m); if (i === 0) { mesh.castShadow = true; mesh.receiveShadow = true; } grp.add(mesh); });
   R3.scene.add(grp); BMESH.groups.set(pid, grp);
 }
@@ -347,7 +359,7 @@ BUILD.frame = () => {
   for (const [pid, g] of BMESH.groups) { const pl = WORLD.plots[pid]; g.visible = world && Math.abs(pl.x - cx) < 3600 && Math.abs(pl.y - cy) < 3600; }
   // Lampen: die nächsten bekommen echtes Licht (nachts)
   if (!BMESH.lights.length) for (let i = 0; i < 5; i++) { const l = new THREE.PointLight('#ffd9a0', 0, 520, 1.4); R3.scene.add(l); BMESH.lights.push(l); }
-  const dk = darkness(); const ls = world && dk > 0.25 ? BUILD.lamps.map(l => [dist2(l.x, l.y, cx, cy), l]).filter(a => a[0] < 2400 * 2400).sort((a, b) => a[0] - b[0]) : [];
+  const dk = darkness(); const ls = world && dk > 0.25 ? BUILD.lamps.filter(l => l.k === 'fire' || SURV.plotPowered(l.pid)).map(l => [dist2(l.x, l.y, cx, cy), l]).filter(a => a[0] < 2400 * 2400).sort((a, b) => a[0] - b[0]) : [];
   const t = performance.now() / 1000; BMESH.lights.forEach((L, i) => { const e = ls[i]; if (!e) { L.intensity = 0; return; } const l = e[1]; L.position.set(l.x, l.z, l.y); L.color.set(l.col); L.distance = l.k === 'spot' || l.k === 'streetlamp' ? 900 : 520; L.intensity = (l.k === 'fire' ? 1.1 + Math.sin(t * 13 + i) * 0.15 : l.k === 'spot' ? 1.8 : 1.1) * clamp((dk - 0.25) * 2, 0, 1); });
   // Vorschau im Baumodus
   const pv = world && G.build && !G.build.idle ? BUILD.preview() : null;
