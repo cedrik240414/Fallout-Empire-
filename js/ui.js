@@ -207,7 +207,8 @@ function boot() {
   const t0 = performance.now();
   buildTextures(); genWorld(SEED); buildMap(); R3.init();
   $('loading').textContent = `${WORLD.buildings.length} Gebäude, ${WORLD.cars.length} Autos, ${WORLD.trees.length} Bäume geladen (${((performance.now() - t0) / 1000).toFixed(1)} s).`;
-  NETREADY.then(() => { showTitle(); if (!NET.user && !document.body.classList.contains('touch')) setTimeout(() => { if (!$('tc-login').classList.contains('hidden')) $('lname').focus(); }, 50); });
+  NETREADY.then(() => { showTitle(); let res = false; try { res = sessionStorage.getItem('fe-resume') === '1'; sessionStorage.removeItem('fe-resume'); } catch (e) { }
+    if (res && (NET.user || !NET.ok) && load()) { startPlay(); msg('✔ Update installiert – weiter geht’s!', 'good'); return; } if (!NET.user && !document.body.classList.contains('touch')) setTimeout(() => { if (!$('tc-login').classList.contains('hidden')) $('lname').focus(); }, 50); });
   titleBG();
   requestAnimationFrame(loop);
 }

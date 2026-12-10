@@ -15,7 +15,7 @@ const NET = (() => {
     let ws; try { ws = new WebSocket(url); } catch (e) { return; } N.ws = ws;
     ws.onopen = () => { N.retry = 0; if (P.look) N.hello(); };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } N.onMsg(m); };
-    ws.onclose = () => { if (N.ws !== ws) return; N.ws = null; N.players.clear(); N.count = 0; N.retry = Math.min(30, N.retry * 2 + 2); setTimeout(N.connect, N.retry * 1000); };
+    ws.onclose = () => { if (N.ws !== ws) return; setTimeout(N.checkVersion, 1500); N.ws = null; N.players.clear(); N.count = 0; N.retry = Math.min(30, N.retry * 2 + 2); setTimeout(N.connect, N.retry * 1000); };
   };
   const upd = (m) => { let r = N.players.get(m.id); if (!r) { r = { id: m.id, name: m.name, x: m.x, y: m.y, a: m.a, ph: 0, kick: 0, flash: 0 }; N.players.set(m.id, r); }
     if (m.name) r.name = m.name; if (m.look) r.look = m.look; if (m.x !== undefined) { r.tx = m.x; r.ty = m.y; r.ta = m.a; r.w = m.w; r.mv = m.mv; r.sp = m.sp; r.sn = m.sn; r.in = m.in; r.car = m.car; r.ca = m.ca; r.hp = m.hp; r.am = m.am; r.seen = performance.now(); if (r.x === undefined) { r.x = m.x; r.y = m.y; r.a = m.a; } } return r; };
@@ -30,8 +30,17 @@ const NET = (() => {
     }
   };
   N.init = () => { if (base === null) { N.checked = true; return Promise.resolve(); }
-    return fetch('/api/ping').then(r => r.ok ? r.json() : null).then(j => { if (!(j && j.fe)) return; N.ok = true; document.body.classList.add('online');
+    return fetch('/api/ping').then(r => r.ok ? r.json() : null).then(j => { if (!(j && j.fe)) return; N.ok = true; N.ver = j.v; N.watchUpdates(); document.body.classList.add('online');
       if (N.sid) return fetch('/api/me?sid=' + N.sid).then(r => r.json()).then(m => { if (m && m.ok) { N.user = m.name; N.name = m.name; N.connect(); } else { N.sid = ''; LS('fe-sid', ''); } }); }).catch(() => { }).finally(() => { N.checked = true; }); };
+  // ---------- Automatische Updates: neue Version erkennen und selbst neu laden ----------
+  N.checkVersion = () => fetch('/api/version', { cache: 'no-store' }).then(r => r.json()).then(j => { if (j && j.v && N.ver && j.v !== N.ver) N.applyUpdate(); }).catch(() => { });
+  N.applyUpdate = () => {
+    if (N.updating) return; const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.value) { setTimeout(N.applyUpdate, 3000); return; }
+    N.updating = true; try { if (G.mode === 'play') { save(true); sessionStorage.setItem('fe-resume', '1'); } } catch (e) { }
+    const o = document.createElement('div'); o.id = 'updbox'; o.textContent = 'Update wird geladen …'; document.body.appendChild(o);
+    setTimeout(() => location.reload(), 600);
+  };
+  N.watchUpdates = () => { if (N.watching) return; N.watching = true; setInterval(N.checkVersion, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) N.checkVersion(); }); };
   N.update = dt => {
     // Interpolation entfernter Spieler + von ihnen gefahrene Autos
     const k = Math.min(1, dt * 10);

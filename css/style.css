@@ -141,3 +141,4 @@ body.touch #mtrack{position:fixed;left:50%;transform:translateX(-50%);top:126px;
 @media(max-width:700px){.term .tgrid{grid-template-columns:repeat(2,1fr)}}
 body.touch #netinfo{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:3}
 *{touch-action:manipulation}#tpad,#touch,#touch *,canvas{touch-action:none}input{-webkit-user-select:text;user-select:text;touch-action:auto}
+#updbox{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99;background:rgba(14,16,10,.92);border:2px solid #e8c21a;color:#e8c21a;font:600 22px Oswald,sans-serif;padding:16px 28px;border-radius:8px;letter-spacing:1px}

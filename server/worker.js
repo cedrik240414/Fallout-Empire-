@@ -1,9 +1,9 @@
 // Fallout Empire – Server: liefert das Spiel aus, Online-Modus (WebSocket) und Rangliste.
 import { DurableObject } from 'cloudflare:workers';
-import SITE from './site.js';
+import SITE, { VERSION } from './site.js';
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
-function serve(path) { if (path === '/' || path === '') path = '/index.html'; const body = SITE[path]; if (body === undefined) return new Response('Nicht gefunden', { status: 404 }); const ext = path.split('.').pop(); return new Response(body, { headers: { 'content-type': TYPES[ext] || 'text/plain', 'cache-control': ext === 'html' ? 'no-cache' : 'public, max-age=300' } }); }
+function serve(path, req) { if (path === '/' || path === '') path = '/index.html'; const body = SITE[path]; if (body === undefined) return new Response('Nicht gefunden', { status: 404 }); const ext = path.split('.').pop(); const etag = '"' + VERSION + '"'; const h = { 'content-type': TYPES[ext] || 'text/plain', 'cache-control': 'no-cache', etag }; if (req && req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: h }); return new Response(body, { headers: h }); }
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 16) || 'Überlebender';
@@ -18,11 +18,11 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) {
-      if (url.pathname === '/api/ping') return json({ fe: 1 });
+      if (url.pathname === '/api/ping' || url.pathname === '/api/version') return json({ fe: 1, v: VERSION });
       const stub = env.LOBBY.get(env.LOBBY.idFromName('ratingen'));
       return stub.fetch(req);
     }
-    return serve(url.pathname);
+    return serve(url.pathname, req);
   }
 };
 
