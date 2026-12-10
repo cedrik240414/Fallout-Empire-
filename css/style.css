@@ -150,3 +150,4 @@ body.touch #netinfo{position:fixed;top:8px;left:50%;transform:translateX(-50%);z
 
 .shoptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:0;z-index:2;background:inherit;padding:2px 0}.shoptabs .btn.on{background:var(--acc);color:#111}.wst{opacity:.7;font-size:11px}
 .shoptabs .btn{min-height:34px;padding:5px 10px;font-size:13px}
+#area.horde{color:#ff5a3c;animation:hordeblink 1s infinite}@keyframes hordeblink{50%{opacity:.55}}
