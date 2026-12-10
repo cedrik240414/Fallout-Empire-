@@ -42,7 +42,14 @@ function takeItem(it, dropList) {
     if (dropList) dropList.push(old); else { const e = { x: P.x + R.range(-12, 12), y: P.y + R.range(-12, 12), a: R.range(0, TAU), item: old }; if (G.scene === 'interior') G.I.items.push(e); else { WORLD.items.push(e); WORLD.ihash.insert(e, e.x, e.y, e.x, e.y); } }
     msg(d.n + ' genommen – ' + ITEMS[old.id].n + (dropList ? ' zurückgelegt' : ' fallen gelassen'), 'good'); return true;
   }
-  if (!invAdd(it)) return false;
+  if (!invAdd(it)) {
+    // Kein Platz: mit dem wertlosesten Gegenstand im Inventar tauschen (nie mit der Waffe in der Hand)
+    const wa = new Set(P.inv.filter(o => o && ITEMS[o.id].w && ITEMS[o.id].w.ammo).map(o => ITEMS[o.id].w.ammo)); let cand = P.inv.filter(o => o && o !== P.weapon && o.id !== it.id); if (cand.some(o => !wa.has(o.id))) cand = cand.filter(o => !wa.has(o.id)); if (!cand.length) return false;
+    const val = o => (ITEMS[o.id].v || 1) * (ITEMS[o.id].stack > 1 ? o.q || 1 : 1); const old = cand.reduce((a, b) => val(b) < val(a) ? b : a);
+    P.inv[P.inv.indexOf(old)] = it;
+    if (dropList) dropList.push(old); else { const e = { x: P.x + R.range(-12, 12), y: P.y + R.range(-12, 12), a: R.range(0, TAU), item: old }; if (G.scene === 'interior') G.I.items.push(e); else { WORLD.items.push(e); WORLD.ihash.insert(e, e.x, e.y, e.x, e.y); } }
+    msg(`${d.n} genommen – Inventar voll, dafür ${ITEMS[old.id].n}${old.q > 1 ? ' ×' + old.q : ''} ${dropList ? 'zurückgelegt' : 'abgelegt'}`, 'good'); return 'swap';
+  }
   if (d.cat === 'weapon' && !P.weapon) P.weapon = it; return true;
 }
 function invCount(id) { return P.inv.reduce((s, it) => s + (it && it.id === id ? it.q : 0), 0); }
@@ -226,7 +233,7 @@ function findInteract() {
 function interact(it, hold) {
   if (!it) return;
   switch (it.t) {
-    case 'pickup': { const tgt = it.g; const isW = ITEMS[tgt.item.id].cat === 'weapon' && P.weapon; const ok = takeItem(tgt.item); if (ok) { AUDIO.S.pickup(); if (!isW) msg('Aufgehoben: ' + ITEMS[tgt.item.id].n, 'good'); if (G.scene === 'interior') G.I.items.splice(G.I.items.indexOf(tgt), 1); else { WORLD.items.splice(WORLD.items.indexOf(tgt), 1); WORLD.ihash.remove(tgt, tgt.x, tgt.y, tgt.x, tgt.y); } } else msg('Inventar voll! Ein Rucksack schafft Platz.', 'warn'); break; }
+    case 'pickup': { const tgt = it.g; const isW = ITEMS[tgt.item.id].cat === 'weapon' && P.weapon; const ok = takeItem(tgt.item); if (ok) { AUDIO.S.pickup(); if (!isW && ok === true) msg('Aufgehoben: ' + ITEMS[tgt.item.id].n, 'good'); if (G.scene === 'interior') G.I.items.splice(G.I.items.indexOf(tgt), 1); else { WORLD.items.splice(WORLD.items.indexOf(tgt), 1); WORLD.ihash.remove(tgt, tgt.x, tgt.y, tgt.x, tgt.y); } } else msg('Inventar voll! Ein Rucksack schafft Platz.', 'warn'); break; }
     case 'enter': enterBuilding(it.b); break;
     case 'exit': exitBuilding(); break;
     case 'car': enterCar(it.c); break;
