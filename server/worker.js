@@ -164,7 +164,7 @@ export class Lobby extends DurableObject {
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     const a = ws.deserializeAttachment(); if (!a) return; a.seen = Date.now();
     if (m.t === 'st') {
-      const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), z: Math.round(num(m.z, 0, 400)), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0 };
+      const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), z: Math.round(num(m.z, 0, 1500)), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0 };
       a.st = st; ws.serializeAttachment(a); this.broadcast({ t: 'st', id: a.id, name: a.name, ...st }, ws);
     } else if (m.t === 'hello') {
       a.look = m.look && typeof m.look === 'object' ? Object.fromEntries(Object.entries(m.look).slice(0, 12).map(([k, v]) => [String(k).slice(0, 12), typeof v === 'string' ? v.slice(0, 20) : !!v])) : null;

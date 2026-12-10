@@ -89,6 +89,10 @@ const UI = {
   },
   renderAdmin() {
     if (!NET.admin) { UI.close(); return; } $('admcaps').textContent = 'Angemeldet als ' + NET.user + ' · ' + P.caps + ' D-Mark';
+    const f = $('admfly'); f.textContent = P.fly ? '✔ Fliegen (an) – ausschalten' : 'Fliegen (Taste N)'; f.classList.toggle('on', !!P.fly);
+    { const box = $('admplots'); box.innerHTML = ''; for (const pl of WORLD.plots || []) { const st = BUILD.plots[pl.id]; const el = document.createElement('div'); el.className = 'admp'; el.innerHTML = '<b></b><i></i>'; el.querySelector('b').textContent = pl.n;
+        el.querySelector('i').textContent = (st ? 'Basis von ' + st.owner + ' · ' + st.pieces.length + ' Teile' : 'frei') + ' · Radius ' + pl.r + ' · ' + Math.round(dist(P.x, P.y, pl.x, pl.y) / 31) + ' m';
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Hinfliegen'; b.onclick = () => { if (G.scene !== 'world') exitBuilding(); if (P.car) exitCar(); if (P.car) return; adminFly(true); P.x = pl.x; P.y = pl.y + pl.r * 0.3; P.bz = 260; UI.close(); msg('Du schwebst über ' + pl.n + '. Mit C runter.', 'good'); }; el.appendChild(b); box.appendChild(el); } }
     const g = $('admgod'); g.textContent = G.god ? '✔ Unsterblich (an) – ausschalten' : 'Unsterblich machen'; g.classList.toggle('on', !!G.god);
     const res = (j, ok) => { if (j && j.ok) { msg(ok, 'good'); } else msg((j && j.error) || 'Fehler', 'warn'); UI.renderAdmin(); };
     NET.adminApi('list').then(j => { if (G.panel !== 'admin') return; const on = $('admonline'), bn = $('admbanned');
@@ -224,7 +228,7 @@ const UI = {
     UI.hudT -= 1; const setBar = (id, v, low) => { const el = $(id); el.querySelector('i').style.width = clamp(v, 0, 100) + '%'; el.classList.toggle('low', !!low); };
     setBar('st-hp', P.hp, P.hp < 25); setBar('st-food', P.food, P.food < 15); setBar('st-water', P.water, P.water < 15); setBar('st-stam', P.stam); setBar('st-rad', P.rad, P.rad > 60);
     const fx = []; for (const w of P.wounds || []) fx.push(WOUNDS[w.k].n + (w.b ? ' (verbunden)' : WOUNDS[w.k].bl ? ' – blutet!' : '')); if (P.infect > 1) fx.push('Infektion ' + (P.infect | 0) + '%'); { const aw = awakeDays(); if (aw >= 6) fx.push('Halluzinationen – schlafen!'); else if (aw >= 4) fx.push('Übermüdet (' + aw + ' Tage wach)'); } if (P.food <= 0) fx.push('Verhungern'); if (P.rad > 40) fx.push('Strahlenkrank'); if (P.lamp) fx.push('Lampe ' + (P.battery | 0) + '%'); $('status-fx').textContent = fx.join(' · ');
-    if (UI.hudT > 0) return; UI.hudT = 6;
+    if (UI.hudT > 0) return; UI.hudT = 6; document.body.classList.toggle('admin', !!NET.admin);
     $('clock').textContent = timeStr(); $('caps').querySelector('b').textContent = P.caps;
     // Minimap
     const mm = $('minimap'); const g = mm.getContext('2d'); g.save(); g.beginPath(); g.arc(100, 100, 100, 0, TAU); g.clip(); const wx = G.scene === 'interior' ? G.I.b.door.x : P.x, wy = G.scene === 'interior' ? G.I.b.door.y : P.y; drawMapTo(g, 200, 200, wx, wy, 1.15, false);
@@ -253,6 +257,7 @@ const UI = {
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => UI.close());
 $('bdel').onclick = () => BUILD.startDel();
 $('gadmin').onclick = () => UI.open('admin');
+$('admfly').onclick = () => { adminFly(); UI.renderAdmin(); };
 $('admgod').onclick = () => { if (!NET.admin) return; G.god = !G.god; msg(G.god ? 'Unsterblich: Du kannst nicht mehr sterben.' : 'Unsterblichkeit aus.', G.god ? 'good' : ''); UI.renderAdmin(); };
 const admMe = c => { if (!NET.admin || !(c > 0)) return; c = Math.min(1e6, Math.floor(c)); P.caps += c; msg(`+${c} D-Mark (Admin)`, 'good'); UI.renderAdmin(); };
 document.querySelectorAll('[data-me]').forEach(b => b.onclick = () => admMe(+b.dataset.me)); $('admme').onclick = () => admMe(+$('admmeamt').value);

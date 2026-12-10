@@ -660,6 +660,7 @@ function parkOwnCar(force) {
   if (!force && dist(c.x, c.y, s.x, s.y) < 500) return false;
   c.x = s.x; c.y = s.y; c.a = s.a; c.vx = c.vy = c.av = c.spd = 0; c.remote = null; if (c.hp < 30) c.hp = 30; return true;
 }
+function adminFly(on) { if (!NET.admin) return; P.fly = on === undefined ? !P.fly : on; if (P.fly) { P.tower = null; P.sneak = false; P.bz = Math.max(P.bz || 0, 60); msg('Fliegen an: Springen = hoch · Schleichen (C) = runter · Sprint = schneller · N = aus', 'good'); } else { P.softLand = true; msg('Fliegen aus – du landest.'); } document.querySelectorAll('[data-k="n"]').forEach(b => b.classList.toggle('on', !!P.fly)); }
 function die() {
   if (G.god && typeof NET !== 'undefined' && NET.admin) { P.hp = 100; return; }
   if (typeof NET !== 'undefined') NET.submit(false);
@@ -732,6 +733,8 @@ function keyAction(k, down) {
   if (down && G.build && !G.build.idle && !G.panel) { if (k === 'escape') { BUILD.exit(); return; } if (k === 'r') { BUILD.rotate(); return; } if (k === 'q') { BUILD.level(); return; } if (k === 'x') { if (G.build.del) { G.build.del = false; if (!G.build.t) { BUILD.exit(); return; } } else G.build.del = true; BUILD.bar(); return; } }
   if (k === 'escape' && down) { UI.close(); return; }
   if (G.panel) { if (down && (k === 'tab' || k === 'i') && G.panel === 'inv') UI.close(); else if (down && k === 'm' && G.panel === 'map') UI.close(); else if (down && k === 'e' && (G.panel === 'loot' || G.panel === 'shop')) UI.close(); return; }
+  if (P.fly && G.scene === 'world' && !P.car && (k === ' ' || k === 'jump' || k === 'c')) return; // im Flug: Höhe steuern
+  if (down && k === 'n' && NET.admin) { adminFly(); return; }
   if (down && (k === ' ' || k === 'jump') && !P.car && !(P.jz > 0) && !G.search) { P.jv = 290; P.jz = 0.01; AUDIO.S.step(); return; }
   if (!down) { if (k === 'e' && eHold) { const it = eHold; eHold = null; if (G.search) { G.search = null; } else { const tg = it.f || it.c; if (tg && tg.searched) UI.openLoot(tg.loot, it.t === 'corpse' ? 'Leiche' : it.f ? it.f.n : 'Auto'); } } return; }
   switch (k) {
@@ -783,7 +786,8 @@ function update(dt) {
     const sprint = (KEY['shift'] || TOUCH.sprint || TOUCH.stickSprint) && !hasBreak() && !P.aiming && !P.sneak && P.stam > 1 && ml > 0.1; P.sprinting = sprint;
     const spd = (sprint ? 175 : 105) * (P.hp < 25 ? 0.8 : 1) * (hasBreak() ? 0.62 : 1) * (G.sleeping ? 0 : 1) * (G.search ? 0 : 1) * (P.aiming ? 0.55 : 1) * (P.sneak ? 0.5 : 1) * (1 + perk('flink') * 0.04) * (P.armor && ITEMS[P.armor.id].slow ? 1 - ITEMS[P.armor.id].slow : 1) * (P.weapon && ITEMS[P.weapon.id].w && ITEMS[P.weapon.id].w.heavy ? 1 - ITEMS[P.weapon.id].w.heavy * 0.5 : 1);
     if (sprint) { P.stam -= dt * 18 * (1 - perk('ausdauer') * 0.12); noise(P.x, P.y, 260); } else P.stam = Math.min(100, P.stam + dt * (1 + perk('ausdauer') * 0.1) * (ml > 0.1 ? 9 : 16));
-    if (G.scene === 'world') moveWorld(P, mx * spd * dt, my * spd * dt, 7, true);
+    if (P.fly && G.scene === 'world') { const fs = (KEY['shift'] || TOUCH.sprint) ? 3.2 : 1.8; P.x += mx * 175 * fs * dt; P.y += my * 175 * fs * dt; const up = (KEY[' '] || KEY['jump'] ? 1 : 0) - (KEY['c'] ? 1 : 0); P.bz = clamp((P.bz || 0) + up * 260 * dt, 0, 1400); }
+    else if (G.scene === 'world') moveWorld(P, mx * spd * dt, my * spd * dt, 7, true);
     else { P.x += mx * spd * dt; P.y += my * spd * dt; const [qx, qy] = interiorSolid(G.I, P.x, P.y, 7); P.x += qx; P.y += qy; }
     P.moving = ml > 0.1 && !G.search; P.phase += ml * spd * dt * 0.16;
     if (P.moving && !P.sneak) { G.stepT -= dt * (sprint ? 1.6 : 1); if (G.stepT <= 0) { G.stepT = 0.38; AUDIO.S.step(); } }

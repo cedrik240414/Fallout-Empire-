@@ -47,7 +47,7 @@
   <button id="btnFire" aria-label="Feuern / Angreifen"><span>FEUER</span><small id="fireAmmo"></small></button>
   <div id="tbtns">
     <button data-k="shift">Sprint</button><button data-k="r">R</button>
-    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="b">Bauen</button><button data-k="k" class="onl">Rang</button>
+    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="b">Bauen</button><button data-k="n" class="adm">Fliegen</button><button data-k="k" class="onl">Rang</button>
   </div>
 </div>
 
@@ -100,8 +100,9 @@
   <div class="phead"><h2>🛡 Admin-Menü</h2><span class="muted" id="admcaps"></span><button class="x" data-close>✕</button></div>
   <div class="pbody">
     <div class="talkh">Du selbst</div>
-    <div class="admrow"><button class="btn" id="admgod"></button></div>
+    <div class="admrow"><button class="btn" id="admgod"></button><button class="btn" id="admfly"></button></div>
     <div class="admrow"><span>D-Mark für dich:</span><button class="btn" data-me="1000">+1.000</button><button class="btn" data-me="10000">+10.000</button><button class="btn" data-me="100000">+100.000</button><input id="admmeamt" type="number" min="1" placeholder="Betrag"><button class="btn" id="admme">Geben</button></div>
+    <div class="talkh">Grundstücke</div><div id="admplots"></div>
     <div class="talkh">Spieler online</div><div id="admonline" class="muted">Lade …</div>
     <div class="admrow"><span>Betrag zum Verschenken:</span><input id="admgift" type="number" min="1" value="500"></div>
     <div class="talkh">Spieler bannen (auch offline, per Name)</div>

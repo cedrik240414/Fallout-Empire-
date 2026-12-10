@@ -100,11 +100,12 @@ function surfaceAt(x, y, cz) {
 }
 BUILD.updatePlayer = (dt) => {
   if (G.scene !== 'world' || P.car) { P.bz = 0; P.bvz = 0; P.tower = null; return; }
+  if (P.fly && NET.admin) { P.bvz = 0; P.bfall = null; return; }
   if (P.tower) { const t = P.tower; const c = Math.cos(-t.a), sn = Math.sin(-t.a); let lx = (P.x - t.x) * c - (P.y - t.y) * sn, ly = (P.x - t.x) * sn + (P.y - t.y) * c; const m = 32; lx = clamp(lx, -m, m); ly = clamp(ly, -m, m); P.x = t.x + lx * Math.cos(t.a) - ly * Math.sin(t.a); P.y = t.y + lx * Math.sin(t.a) + ly * Math.cos(t.a); P.bz = t.top; P.bvz = 0; return; }
   const cz = P.bz || 0; const s = surfaceAt(P.x, P.y, cz);
   if (s >= cz - 1) { P.bz = s; P.bvz = 0; P.bfall = null; }
-  else { if (P.bfall === null || P.bfall === undefined) P.bfall = cz; P.bvz = (P.bvz || 0) - 1100 * dt; P.bz = cz + P.bvz * dt;
-    if (P.bz <= s) { const drop = P.bfall - s; P.bz = s; P.bvz = 0; P.bfall = null; AUDIO.S.step(); if (drop > 120) { P.hp -= (drop - 100) / 3; G.hurtT = 0.4; AUDIO.S.hurt(); if (drop > 140 && R() < 0.4) addWound('bruch'); } } }
+  else { if (P.bfall === null || P.bfall === undefined) P.bfall = cz; P.bvz = Math.max(P.softLand ? -380 : -1e9, (P.bvz || 0) - 1100 * dt); P.bz = cz + P.bvz * dt;
+    if (P.bz <= s) { const drop = P.softLand ? 0 : P.bfall - s; P.softLand = false; P.bz = s; P.bvz = 0; P.bfall = null; AUDIO.S.step(); if (drop > 120) { P.hp -= (drop - 100) / 3; G.hurtT = 0.4; AUDIO.S.hurt(); if (drop > 140 && R() < 0.4) addWound('bruch'); } } }
 };
 BUILD.towerAt = (x, y) => { for (const s of BUILD.surf.query(x - 90, y - 90, x + 90, y + 90)) if (s.tower && pointInOBB(x, y, s, 26)) return s; return null; };
 
