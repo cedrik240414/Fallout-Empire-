@@ -247,10 +247,16 @@ function genWorld(seed) {
       const b = { x, y, w: 280, h: 200, a: rng.range(-0.6, 0.6), kind: 'ebunker', name: 'Feindbunker ' + (lb ? lb.t : n + 1), poi: true, roof: 'bunker', seed: rng.int(1, 1e9) };
       if (overlapsB(b, 60)) continue; setDoor(b, 1); addB(b);
       for (const t of WORLD.thash.query(x - 560, y - 560, x + 560, y + 560)) if (dist(t.x, t.y, x, y) < 560) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; }
-      for (let i = 0; i < 44; i++) { const ang = i / 44 * TAU; const da = Math.atan2(b.door.ny, b.door.nx); if (Math.abs(angDiff(ang, da)) < 0.3) continue; WORLD.props.push({ t: 'sand', x: x + Math.cos(ang) * 420, y: y + Math.sin(ang) * 420, a: ang + Math.PI / 2 }); }
+      for (let i = 0; i < 44; i++) { const ang = i / 44 * TAU; const da = Math.atan2(b.door.ny, b.door.nx); if (Math.abs(angDiff(ang, da)) < 0.48) continue; WORLD.props.push({ t: 'sand', x: x + Math.cos(ang) * 420, y: y + Math.sin(ang) * 420, a: ang + Math.PI / 2 }); }
       for (const s2 of [-1, 1]) WORLD.props.push({ t: 'tower', x: x + Math.cos(b.a) * 330 * s2, y: y + Math.sin(b.a) * 330 * s2, a: b.a });
-      for (let i = 0; i < 3; i++) { const ang = rng.range(0, TAU); WORLD.props.push({ t: rng() < 0.5 ? 'crate' : 'barricade', x: x + Math.cos(ang) * 260, y: y + Math.sin(ang) * 260, a: rng.range(0, TAU) }); }
-      WORLD.ebunkers.push({ x, y, r: 520, n: b.name, b }); } }
+      for (let i = 0; i < 3; i++) { const ang = Math.atan2(b.door.ny, b.door.nx) + Math.PI + rng.range(-1.6, 1.6); WORLD.props.push({ t: rng() < 0.5 ? 'crate' : 'barricade', x: x + Math.cos(ang) * 260, y: y + Math.sin(ang) * 260, a: rng.range(0, TAU) }); }
+      WORLD.ebunkers.push({ x, y, r: 520, n: b.name, b });
+      // Militärfahrzeuge im Feindbunker: vollgetankt, gepanzert, mit Beute im Laderaum
+      const ca = Math.cos(b.a), sa = Math.sin(b.a), nx = b.door.nx, ny = b.door.ny; const want = n % 2 === 0 ? ['wolf', 'lkw'] : ['wolf'];
+      want.forEach((model, j) => { const along = (j ? -1 : 1) * 105, out = model === 'lkw' ? 250 : 215;
+        const vx = x + ca * along + nx * out, vy = y + sa * along + ny * out; const veh = mkCar(vx, vy, Math.atan2(ny, nx), model, rng, { color: model === 'lkw' ? '#4b5320' : '#556b2f', fuel: model === 'lkw' ? 80 : 45 });
+        Object.assign(veh, { wreck: false, hp: 100, rust: 0, glass: false, doorsOpen: false, mil: true, maxFuel: model === 'lkw' ? 80 : 45, tArm: model === 'lkw' ? 0.35 : 0.5, tSpd: model === 'lkw' ? 0.85 : 1.15, tAcc: model === 'lkw' ? 0.8 : 1.2, tGrip: 1.15, loot: rollLoot('military', rng, rng.int(2, 4)), locked: true });
+        WORLD.cars.push(veh); }); } }
   // Überlebende, die man anheuern kann (Begleiter)
   { WORLD.npcs = []; const NAMES = ['Mira', 'Tobi', 'Hakan', 'Svenja', 'Olli', 'Lena', 'Dragan', 'Frieda', 'Kemal', 'Ute'];
     const GUNS = [['glock', 120], ['p99', 130], ['revolver', 160], ['shotgun', 220], ['mp5', 260], ['k98', 280], ['ak', 340], ['g36', 380]];

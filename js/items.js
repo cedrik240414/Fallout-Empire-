@@ -43,7 +43,9 @@ const ITEMS = {
   dreckwasser: { n: 'Schmutziges Wasser', cat: 'drink', stack: 4, v: 1, water: 30, rad: 10 },
   // Medizin
   verband: { n: 'Verband', cat: 'med', stack: 6, v: 6, hp: 20, bleed: true },
-  medkit: { n: 'Erste-Hilfe-Kasten', cat: 'med', stack: 3, v: 25, hp: 65, bleed: true },
+  medkit: { n: 'Erste-Hilfe-Kasten', cat: 'med', stack: 3, v: 25, hp: 65, bleed: true, allw: true },
+  schiene: { n: 'Schiene', cat: 'med', stack: 3, v: 14, splint: true },
+  antibio: { n: 'Antibiotika', cat: 'med', stack: 4, v: 22, cure: true },
   schmerz: { n: 'Schmerztabletten', cat: 'med', stack: 8, v: 5, hp: 12 },
   jod: { n: 'Jodtabletten', cat: 'med', stack: 8, v: 10, rad: -30 },
   radaway: { n: 'Entstrahlungs-Infusion', cat: 'med', stack: 3, v: 30, rad: -75 },
@@ -119,21 +121,21 @@ const LOOT = {
   fridge: [['wasser', 6], ['cola', 5], ['bier', 6], ['saft', 4], ['apfel', 4], ['dreckwasser', 2], ['energy', 2]],
   wardrobe: [['lederjacke', 1.5], ['motorrad', 0.3], ['turnbeutel', 3], ['schulrucksack', 2], ['zigaretten', 4], ['uhr', 2], ['schmuck', 1], ['batterie', 3], ['baseball', 2], ['verband', 2]],
   night: [['schmerz', 5], ['handy', 4], ['uhr', 3], ['schmuck', 2], ['zigaretten', 4], ['batterie', 3], ['glock', 0.6], ['9mm', 1.5, 5, 15], ['schoko', 3]],
-  bath: [['verband', 6], ['schmerz', 6], ['jod', 2], ['medkit', 1]],
+  bath: [['antibio', 1], ['verband', 6], ['schmerz', 6], ['jod', 2], ['medkit', 1]],
   desk: [['handy', 4], ['batterie', 4], ['zigaretten', 3], ['schoko', 3], ['klebeband', 2], ['uhr', 1]],
   shelf_food: [['suppe', 8], ['ravioli', 8], ['eintopf', 6], ['thunfisch', 7], ['chips', 8], ['schoko', 7], ['knaecke', 6], ['hundefutter', 3]],
   shelf_drink: [['wasser', 9], ['cola', 6], ['energy', 4], ['bier', 6], ['saft', 6]],
-  shelf_drug: [['verband', 7], ['schmerz', 6], ['jod', 3], ['medkit', 1.5], ['batterie', 4], ['wasser', 2]],
+  shelf_drug: [['antibio', 2], ['schiene', 1], ['verband', 7], ['schmerz', 6], ['jod', 3], ['medkit', 1.5], ['batterie', 4], ['wasser', 2]],
   register: [['zigaretten', 5], ['batterie', 3], ['schoko', 3], ['handy', 1]],
-  pharmacy: [['verband', 6], ['medkit', 3], ['schmerz', 6], ['jod', 5], ['radaway', 1.5]],
-  hospital: [['abc', 0.5], ['verband', 6], ['medkit', 4], ['schmerz', 4], ['jod', 3], ['radaway', 2], ['wasser', 2]],
+  pharmacy: [['antibio', 4], ['schiene', 2], ['verband', 6], ['medkit', 3], ['schmerz', 6], ['jod', 5], ['radaway', 1.5]],
+  hospital: [['antibio', 4], ['schiene', 3], ['abc', 0.5], ['verband', 6], ['medkit', 4], ['schmerz', 4], ['jod', 3], ['radaway', 2], ['wasser', 2]],
   locker_police: [['sek', 0.25], ['glock', 3], ['p99', 3], ['mp5', 1], ['usp', 1], ['ump', 0.5], ['45acp', 2, 8, 24], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
   gunsafe: [['revolver', 3], ['k98', 2], ['shotgun', 3], ['glock', 2], ['357', 4, 6, 18], ['8mm', 4, 5, 15], ['12g', 4, 6, 14], ['9mm', 4, 10, 30]],
   military: [['exo', 0.12], ['abc', 0.6], ['sek', 0.2], ['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
   ebunker: [['rpg', 0.5], ['rakete', 1.2, 1, 3], ['m249', 0.6], ['scar', 0.8], ['hk416', 0.8], ['barrett', 0.3], ['awm', 0.3], ['sek', 0.5], ['exo', 0.2], ['abc', 0.5], ['762n', 2, 30, 90], ['50bmg', 0.6, 5, 15], ['medkit', 2], ['radaway', 1]],
   tools: [['brechstange', 4], ['axt', 1.5], ['werkzeug', 3], ['klebeband', 5], ['kanister', 2], ['leerkanister', 3], ['batterie', 3], ['machete', 1.5]],
   garage: [['motorrad', 0.6], ['lederjacke', 0.6], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
-  fire: [['feuerwehr', 2], ['abc', 0.4], ['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
+  fire: [['schiene', 2], ['feuerwehr', 2], ['abc', 0.4], ['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
   fastfood: [['cola', 6], ['chips', 4], ['wasser', 3], ['brot', 3], ['messer', 1]],
   bakery: [['brot', 8], ['knaecke', 4], ['wasser', 2], ['saft', 2]],
   electronics: [['batterie', 8], ['handy', 6], ['uhr', 2]],
@@ -355,6 +357,8 @@ const ICON = (() => {
       case 'verband': c.fillStyle = '#f5f5f0'; c.beginPath(); c.arc(32, 32, 18, 0, TAU); c.fill(); c.fillStyle = '#ddd'; c.beginPath(); c.arc(32, 32, 7, 0, TAU); c.fill(); c.strokeStyle = '#ccc'; c.beginPath(); c.arc(32, 32, 13, 0, TAU); c.stroke(); c.fillStyle = '#f5f5f0'; c.fillRect(32, 46, 22, 6); break;
       case 'medkit': box('#c62828', ''); c.fillStyle = '#fff'; c.fillRect(28, 22, 8, 22); c.fillRect(21, 29, 22, 8); c.fillStyle = '#333'; c.fillRect(26, 12, 12, 5); break;
       case 'schmerz': box('#eceff1', 'IBU', '#1565c0'); break;
+      case 'schiene': c.fillStyle = '#90a4ae'; c.fillRect(14, 26, 36, 12); c.fillStyle = '#eceff1'; c.fillRect(22, 24, 5, 16); c.fillRect(37, 24, 5, 16); break;
+      case 'antibio': box('#e8f5e9', 'AB', '#2e7d32'); break;
       case 'jod': box('#fff176', 'JOD', '#333'); break;
       case 'radaway': c.fillStyle = 'rgba(255,152,0,0.85)'; c.beginPath(); c.roundRect(18, 8, 28, 40, 6); c.fill(); c.fillStyle = '#333'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.fillText('☢', 32, 32); c.strokeStyle = '#999'; c.lineWidth = 2; c.beginPath(); c.moveTo(32, 48); c.lineTo(32, 60); c.stroke(); break;
       case 'kanister': case 'leerkanister': { const col = id === 'kanister' ? '#c62828' : '#6d6d6d'; const g = c.createLinearGradient(10, 0, 54, 0); g.addColorStop(0, shade(col, -0.4)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.5)); c.fillStyle = g; c.beginPath(); c.moveTo(12, 18); c.lineTo(42, 14); c.lineTo(52, 22); c.lineTo(52, 56); c.lineTo(12, 56); c.fill(); c.fillStyle = shade(col, -0.3); c.fillRect(18, 8, 18, 6); c.fillStyle = '#222'; c.fillRect(44, 8, 6, 8); c.strokeStyle = shade(col, -0.5); c.lineWidth = 1.5; c.beginPath(); c.moveTo(14, 22); c.lineTo(50, 54); c.moveTo(50, 24); c.lineTo(14, 54); c.stroke(); break; }

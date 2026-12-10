@@ -23,6 +23,8 @@ const NET = (() => {
     switch (m.t) {
       case 'welcome': N.id = m.id; N.count = m.count; N.players.clear(); for (const p of m.players) upd(p); break;
       case 'count': N.count = m.count; break;
+      case 'sleepv': { const was = G.sleepVote ? G.sleepVote.n : 0; G.sleepVote = { n: m.n, total: m.total }; if (m.n > was && !G.sleeping && G.mode === 'play') msg(`${m.n} von ${m.total} Spielern schlafen – leg dich ins Bett, damit die Nacht übersprungen wird.`); break; }
+      case 'night': G.sleepVote = null; nightSkipped(); break;
       case 'st': case 'hello': { const isNew = !N.players.has(m.id); const r = upd(m); if (isNew && m.t === 'hello' && G.mode === 'play') msg(r.name + ' ist online.'); break; }
       case 'leave': { const r = N.players.get(m.id); if (r) { if (r.car >= 0 && WORLD.cars[r.car]) WORLD.cars[r.car].remote = null; N.players.delete(m.id); } break; }
       case 'shot': { const r = N.players.get(m.id); if (!r || r.in || G.scene !== 'world') break; r.kick = 1; r.flash = 0.06; const d = dist(r.x, r.y, P.x, P.y); if (d < 2600) AUDIO.S.shot(m.w); if (d < 4000) noise(r.x, r.y, 900); break; }

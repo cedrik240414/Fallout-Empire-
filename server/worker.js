@@ -107,6 +107,9 @@ export class Lobby extends DurableObject {
   who(sid) { if (typeof sid !== 'string' || !/^[a-f0-9]{48}$/.test(sid)) return null; const r = this.sql.exec(`SELECT a.nlc, a.name FROM sessions s JOIN accounts a ON a.nlc = s.nlc WHERE s.sid = ?`, sid).toArray()[0]; return r || null; }
   // Nur Verbindungen zählen, die sich in den letzten 20 s gemeldet haben; tote Verbindungen schließen
   live() { const now = Date.now(); return this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); const age = now - ((a && a.seen) || 0); if (age > 60000) { try { w.close(1000, 'timeout'); } catch (e) { } return false; } return age < 20000; }); }
+  // Nacht überspringen, sobald die Mehrheit der Spieler schläft
+  sleepCheck(gone) { const live = this.live().filter(w => w !== gone); const sl = live.filter(w => { const a = w.deserializeAttachment(); return a && a.sl; }); const n = sl.length, total = live.length;
+    if (n > 0 && n * 2 > total) { for (const w of sl) { const a = w.deserializeAttachment(); a.sl = false; w.serializeAttachment(a); } this.broadcast({ t: 'night', n, total }, gone); } else this.broadcast({ t: 'sleepv', n, total }, gone); }
   broadcast(msg, except) { const s = JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) if (w !== except) { try { w.send(s); } catch (e) { } } }
   async webSocketMessage(ws, data) {
     if (typeof data !== 'string' || data.length > 2000) return;
@@ -120,12 +123,14 @@ export class Lobby extends DurableObject {
       ws.serializeAttachment(a); this.broadcast({ t: 'hello', id: a.id, name: a.name, look: a.look }, ws);
     } else if (m.t === 'ping') {
       ws.serializeAttachment(a); try { ws.send(JSON.stringify({ t: 'count', count: this.live().length })); } catch (e) { }
+    } else if (m.t === 'sleep') {
+      a.sl = !!m.on; ws.serializeAttachment(a); this.sleepCheck();
     } else if (m.t === 'shot') {
       this.broadcast({ t: 'shot', id: a.id, w: typeof m.w === 'string' ? m.w.slice(0, 16) : '' }, ws);
     } else if (m.t === 'chat') {
       const txt = String(m.txt || '').slice(0, 120).trim(); if (txt) this.broadcast({ t: 'chat', id: a.id, name: a.name, txt });
     }
   }
-  async webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.broadcast({ t: 'leave', id: a.id }, ws); this.broadcast({ t: 'count', count: this.live().filter(w => w !== ws).length }, ws); }
+  async webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.broadcast({ t: 'leave', id: a.id }, ws); this.broadcast({ t: 'count', count: this.live().filter(w => w !== ws).length }, ws); this.sleepCheck(ws); }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 }

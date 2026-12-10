@@ -808,7 +808,7 @@ const R3 = (() => {
   function setSpot(s, on, x, y, a, inten) { if (!on) { s.intensity = 0; return; } s.position.set(x + Math.cos(a) * 16, 66, y + Math.sin(a) * 16); s.target.position.set(x + Math.cos(a) * 420, 0, y + Math.sin(a) * 420); s.target.updateMatrixWorld(); s.intensity = inten; }
   function syncZombie(z, parent, t) {
     if (!z.alive) return; if (Math.abs(z.x - G.cam.x) > 2200 || Math.abs(z.y - G.cam.y) > 2200) return;
-    const m = touch(MAPS.z, z, z => hum(z.look, { zombie: !z.T.human, scale: z.T.scale }), parent); m.position.set(z.x, 0, z.y); m.rotation.y = -z.a;
+    const m = touch(MAPS.z, z, z => hum(z.look, { zombie: !z.T.human, scale: z.T.scale }), parent); m.position.set(z.x, 0, z.y); m.rotation.y = -z.a; m.visible = !z.ghost || Math.sin(t * 7 + z.x) > -0.55;
     if (z.T.human) { const mv = z.lastX !== undefined && Math.hypot(z.x - z.lastX, z.y - z.lastY) > 0.3; z.lastX = z.x; z.lastY = z.y; poseRemote(m.userData, { w: z.gun, ph: z.phase * 2.2, mv, sp: false, kick: z.kick || 0, sn: false }, t); } else poseZombie(z, m.userData, t); setFlash(m.userData, z.flash > 0.4);
   }
   function syncCorpse(c, parent, dt, t) { const m = touch(MAPS.c, c, corpseMesh, parent); if (c.fresh) { c.fresh = Math.max(0, c.fresh - dt * 2.2); const k = 1 - c.fresh; poseDead(m.userData, c.seed || (c.x * 3 + c.y), k * k); } const dot = m.userData.dot; dot.visible = !c.searched || c.loot.length > 0; if (dot.visible) dot.material.opacity = (0.45 + Math.sin(t * 3.2 + c.x) * 0.35) * (c.searched ? 0.45 : 1); }
