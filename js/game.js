@@ -185,13 +185,22 @@ function reload() {
 }
 
 // ---------- Interaktion ----------
+// Manche Behälter/Autos sind verschlossen: nur mit Brechstange zu öffnen, dafür mehr Beute
+const LOCKP = { gunsafe: 1, armory: 0.7, locker: 0.6, medcab: 0.45, register: 0.5, crate: 0.35, workbench: 0.25, desk: 0.18, wardrobe: 0.12, nightstand: 0.08, car: 0.22 };
+function isLocked(o, type) {
+  if (o.searched || (G.scene === 'interior' && G.I && G.I.safe && type !== 'car')) return false;
+  if (o.locked === undefined) { o.locked = R() < (LOCKP[type] || 0); if (o.locked && o.loot) o.loot.push(...rollLoot(o.table || (type === 'car' ? 'car' : 'tools'), R, R.int(1, 2))); }
+  return o.locked;
+}
+const hasBar = () => invCount('brechstange') > 0;
+function lockedIt(o, n, extra) { return hasBar() ? Object.assign({ label: `[E halten] 🔒 ${n} aufbrechen (Brechstange)`, dur: 2.6, pry: true }, extra) : { t: 'locked', n, label: `🔒 ${n} ist verschlossen – du brauchst eine Brechstange` }; }
 function findInteract() {
   if (P.car) return { t: 'exitcar', label: '[F] Aussteigen' };
   if (G.scene === 'interior') {
     const I = G.I;
     const dx = (I.doorX + 0.5) * T, dy = (I.H - 1) * T; if (dist(P.x, P.y, dx, dy) < 40) return { t: 'exit', label: '[E] Gebäude verlassen' };
     let best = null, bd = 48;
-    for (const f of I.furn) { const cx = clamp(P.x, f.x * T, (f.x + f.w) * T), cy = clamp(P.y, f.y * T, (f.y + f.h) * T); const d = dist(P.x, P.y, cx, cy); if (d < bd) { if (f.type === 'trader') { best = { t: 'shop', label: '[E] Mit Kalle handeln' }; bd = d; } else if (f.type === 'radio') { best = { t: 'talk', label: MIS.canDeliver().length ? '[E] Jana: Lieferung abgeben' : '[E] Mit Jana sprechen (Aufträge)' }; bd = d; } else if (f.type === 'terminal') { best = { t: 'terminal', label: '[E] Terminal: Menü, Rangliste & Aufträge' }; bd = d; } else if (f.type === 'cot' && I.safe) { best = { t: 'sleep', label: '[E] Schlafen bis zum Morgen (speichert)' }; bd = d; } else if (f.type === 'stash') { best = { t: 'stash', f, label: `[E] Lager öffnen (${(G.storage || []).length}/${STORE_MAX})` }; bd = d; } else if (f.loot) { best = { t: 'search', f, label: f.searched ? `[E] ${f.n} (durchsucht${f.loot.length ? ', ' + f.loot.length + ' übrig' : ''})` : `[E halten] ${f.n} durchsuchen`, dur: f.searched ? 0 : 1.3 }; bd = d; } } }
+    for (const f of I.furn) { const cx = clamp(P.x, f.x * T, (f.x + f.w) * T), cy = clamp(P.y, f.y * T, (f.y + f.h) * T); const d = dist(P.x, P.y, cx, cy); if (d < bd) { if (f.type === 'trader') { best = { t: 'shop', label: '[E] Mit Kalle handeln' }; bd = d; } else if (f.type === 'radio') { best = { t: 'talk', label: MIS.canDeliver().length ? '[E] Jana: Lieferung abgeben' : '[E] Mit Jana sprechen (Aufträge)' }; bd = d; } else if (f.type === 'terminal') { best = { t: 'terminal', label: '[E] Terminal: Menü, Rangliste & Aufträge' }; bd = d; } else if (f.type === 'cot' && I.safe) { best = { t: 'sleep', label: '[E] Schlafen bis zum Morgen (speichert)' }; bd = d; } else if (f.type === 'stash') { best = { t: 'stash', f, label: `[E] Lager öffnen (${(G.storage || []).length}/${STORE_MAX})` }; bd = d; } else if (f.loot && isLocked(f, f.type)) { best = lockedIt(f, f.n, { t: 'search', f }); bd = d; } else if (f.loot) { best = { t: 'search', f, label: f.searched ? `[E] ${f.n} (durchsucht${f.loot.length ? ', ' + f.loot.length + ' übrig' : ''})` : `[E halten] ${f.n} durchsuchen`, dur: f.searched ? 0 : 1.3 }; bd = d; } } }
     for (const c of (I.corpses || [])) { const d = dist(P.x, P.y, c.x, c.y); if (d < 30 && d < bd) { best = { t: 'corpse', c, label: c.searched ? '[E] Leiche (durchsucht)' : '[E halten] Leiche durchsuchen', dur: c.searched ? 0 : 1.5 }; bd = d; } }
     for (const g of I.items) { const d = dist(P.x, P.y, g.x, g.y); if (d < 30 && d < bd + 10) { best = { t: 'pickup', g, label: (ITEMS[g.item.id].cat === 'weapon' && P.weapon ? '[E] Tauschen: ' + ITEMS[P.weapon.id].n + ' → ' : '[E] Aufheben: ') + ITEMS[g.item.id].n + (g.item.q > 1 ? ' ×' + g.item.q : '') }; bd = d; } }
     return best;
@@ -204,7 +213,7 @@ function findInteract() {
   { const h = nearHeli(); if (h) return { t: 'heli', label: `[F] Einsteigen: Militär-Heli (${h.fuel.toFixed(0)} L · ${h.rockets} Raketen)` + (G.heliOwned ? '' : ' – am Bunker landen zum Sichern') }; }
   { const si = safeAt(P.x, P.y); if (si > 0) { const s = WORLD.safes[si]; if (dist(P.x, P.y, s.x - 60, s.y - 40) < 110) return { t: 'rest', i: si, label: `[E] Rasten in ${s.n} (Speichern & Aufwachpunkt)` }; } }
   const c = nearestCar(40); if (c && c.own && safeAt(c.x, c.y) === 0) return { t: 'garage', c, label: `[F] Einsteigen (${c.fuel.toFixed(0)}/${c.maxFuel} L) · [E] Werkstatt: Tunen, Tanken, Reparieren` };
-  if (c) { if (c.wreck) return { t: 'carloot', c, label: c.searched ? '[E] Wrack (durchsucht)' : '[E halten] Wrack durchsuchen', dur: c.searched ? 0 : 1.4 }; return { t: 'car', c, label: `[F] Einsteigen (${c.fuel.toFixed(0)} L Benzin)` + (c.searched ? (c.loot.length ? ' · [E] Kofferraum' : '') : ' · [E halten] Auto durchsuchen'), dur: c.searched ? 0 : 1.4 }; }
+  if (c) { if (c.wreck) return { t: 'carloot', c, label: c.searched ? '[E] Wrack (durchsucht)' : '[E halten] Wrack durchsuchen', dur: c.searched ? 0 : 1.4 }; if (!c.own && c.loot && isLocked(c, 'car')) { const L = lockedIt(c, 'Kofferraum', { t: 'car', c }); L.label = `[F] Einsteigen · ` + L.label.replace('[E halten] ', '[E halten] '); return L; } return { t: 'car', c, label: `[F] Einsteigen (${c.fuel.toFixed(0)} L Benzin)` + (c.searched ? (c.loot.length ? ' · [E] Kofferraum' : '') : ' · [E halten] Auto durchsuchen'), dur: c.searched ? 0 : 1.4 }; }
   return null;
 }
 function interact(it, hold) {
@@ -222,15 +231,16 @@ function interact(it, hold) {
     case 'rest': restAt(it.i); break;
     case 'garage': UI.open('garage'); break;
     case 'heli': keyAction('f', true); break;
+    case 'locked': AUDIO.S.empty(); msg(it.label, 'warn'); break;
     case 'sleep': sleep(); break;
   }
 }
 function startSearch(it) {
   const target = it.f || it.c; const title = it.t === 'corpse' ? 'Leiche' : it.t === 'carloot' || it.t === 'car' ? 'Auto' : it.f.n;
   if (target.searched) { UI.openLoot(target.loot, title); return; }
-  G.search = { target, t: 0, dur: it.dur, title }; AUDIO.S.search();
+  G.search = { target, t: 0, dur: it.dur, title, pry: !!it.pry }; if (it.pry) { AUDIO.S.hit(); msg('Brechstange angesetzt …'); } else AUDIO.S.search();
 }
-function finishSearch() { const s = G.search; G.search = null; s.target.searched = true; G.stats.looted++; MIS.onSearch(); noise(P.x, P.y, 120); if (G.I && G.I.furn.includes(s.target)) G.I.cv = null; UI.openLoot(s.target.loot, s.title); }
+function finishSearch() { const s = G.search; G.search = null; if (s.pry) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 420); G.cam.shake = Math.max(G.cam.shake, 3); msg('Aufgebrochen! Verschlossene Behälter haben mehr Beute.', 'good'); } s.target.searched = true; G.stats.looted++; MIS.onSearch(); noise(P.x, P.y, 120); if (G.I && G.I.furn.includes(s.target)) G.I.cv = null; UI.openLoot(s.target.loot, s.title); }
 
 // ---------- Gebäude ----------
 function enterBuilding(b) {
