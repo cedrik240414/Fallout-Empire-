@@ -23,6 +23,7 @@ const PIECES = {
   teppich: { n: 'Teppich', c: 'boden', k: 'floor', w: 100, d: 100, h: 2, col: '#7b1f2a', p: 10 },
   plattform: { n: 'Plattform (Obergeschoss)', c: 'boden', k: 'platform', w: 100, d: 100, h: 80, col: '#7a5c3a', p: 35 },
   treppe: { n: 'Treppe', c: 'boden', k: 'stairs', w: 100, d: 100, h: 80, col: '#7a5c3a', p: 40 },
+  landeplatz: { n: 'Heli-Landeplatz (mini)', c: 'boden', k: 'helipad', w: 200, d: 200, h: 3, col: '#5e5e58', p: 400 },
   saeule: { n: 'Säule', c: 'boden', k: 'box', w: 20, d: 20, h: 110, col: '#a19f96', p: 12 },
   holzzaun: { n: 'Holzzaun', c: 'zaun', k: 'fence', w: 100, d: 6, h: 60, col: '#8d6e4a', p: 8 },
   maschendraht: { n: 'Maschendrahtzaun', c: 'zaun', k: 'chain', w: 100, d: 4, h: 100, col: '#9aa5ab', p: 12 },
@@ -82,7 +83,7 @@ BUILD.indexPiece = (pl, q, pid) => {
   if (D.k === 'platform' || D.k === 'stairs') add(BUILD.surf, { x: w.x, y: w.y, w: D.w, h: D.d, a: w.a, z0, top: z0 + LVH, stairs: D.k === 'stairs', q, pid });
   if (D.k === 'tower') add(BUILD.surf, { x: w.x, y: w.y, w: D.w - 10, h: D.d - 10, a: w.a, z0: 0, top: D.h, tower: true, q, pid });
   if (D.light) BUILD.lamps.push({ x: w.x, y: w.y, z: z0 + (D.k === 'string' ? 90 : D.k === 'fire' ? 50 : D.h - 6), col: D.light, q, k: D.k });
-  const solid = !D.nos && !['floor', 'tiles', 'platform', 'stairs'].includes(D.k) && !(D.k === 'door' && q.o);
+  const solid = !D.nos && !['floor', 'tiles', 'helipad', 'platform', 'stairs'].includes(D.k) && !(D.k === 'door' && q.o);
   if (solid) add(BUILD.hash, { x: w.x, y: w.y, w: D.w, h: Math.max(D.d, 8), a: w.a, z0, z1: z0 + D.h, q, pid });
 };
 // Kollision für Spieler/Zombies/Autos: Bauteile wirken wie Wände (nur auf ihrer Höhe)
@@ -132,6 +133,7 @@ BUILD.flush = async () => {
 };
 
 // ---------- Zur eigenen Basis teleportieren ----------
+BUILD.myPad = () => { const pl = myPlot(); const st = pl && BUILD.plots[pl.id]; if (!st) return null; const q = st.pieces.find(o => PIECES[o.t] && PIECES[o.t].k === 'helipad'); if (!q) return null; const w = pieceWorld(pl, q); return { x: w.x, y: w.y, a: w.a, pl }; };
 BUILD.teleportHome = () => {
   const pl = myPlot(); if (!pl) { msg(typeof NET !== 'undefined' && NET.user ? 'Du hast noch keine Basis. Nimm ein freies Grundstück (auf der Karte grün ⌂).' : 'Melde dich an und nimm ein Grundstück, dann kannst du dich zu deiner Basis teleportieren.', 'warn'); return; }
   if (G.horde) { msg('Während die Horde angreift, kannst du nicht teleportieren!', 'warn'); return; }
@@ -143,6 +145,7 @@ BUILD.teleportHome = () => {
   for (let k = 0; k < 48; k++) { const a = k * 2.4, d = 70 + k * 9; if (d > pl.r - 20) break; const x = pl.x + Math.cos(a) * d, y = pl.y + Math.sin(a) * d; const q = collideBuild({ x, y }, 12, 0, 0, 0); if (!q[0] && !q[1] && !surfaceAt(x, y, 0)) { spot = [x, y]; break; } }
   P.x = spot[0]; P.y = spot[1]; P.bz = 0; G.cam.x = P.x; G.cam.y = P.y; if (typeof npcFollowers === 'function') for (const n of npcFollowers()) { n.x = P.x + R.range(-60, 60); n.y = P.y + R.range(-60, 60); }
   fade(); AUDIO.S.pickup(); msg('Du bist bei deiner Basis: ' + pl.n, 'good');
+  if (G.heliHome === 'base' && parkHeli()) msg('Dein Heli steht auf deinem Landeplatz.', 'good');
 };
 
 // ---------- Baumaterial ----------
@@ -178,15 +181,18 @@ BUILD.preview = () => {
   const D = PIECES[g.t]; const S = 25; let lx = Math.round((ax - pl.x) / S) * S, ly = Math.round((ay - pl.y) / S) * S;
   // Wände rasten auf Kanten des 100er-Rasters ein
   if (D.d <= 30 && D.w >= 100) { const along = g.r & 1 ? 'y' : 'x'; if (along === 'x') { ly = Math.round((ay - pl.y) / 50) * 50; lx = Math.round((ax - pl.x - D.w / 2) / 50) * 50 + D.w / 2; } else { lx = Math.round((ax - pl.x) / 50) * 50; ly = Math.round((ay - pl.y - D.w / 2) / 50) * 50 + D.w / 2; } }
-  if (D.k === 'floor' || D.k === 'tiles' || D.k === 'platform' || D.k === 'stairs' || D.k === 'tower') { lx = Math.round((ax - pl.x - 50) / 50) * 50 + 50; ly = Math.round((ay - pl.y - 50) / 50) * 50 + 50; }
+  if (D.k === 'floor' || D.k === 'tiles' || D.k === 'helipad' || D.k === 'platform' || D.k === 'stairs' || D.k === 'tower') { lx = Math.round((ax - pl.x - 50) / 50) * 50 + 50; ly = Math.round((ay - pl.y - 50) / 50) * 50 + 50; }
   const q = { t: g.t, x: lx, y: ly, r: g.r, lv: g.lv, o: 0 }; return { q, pl, ok: BUILD.valid(pl, st, q) };
 };
-const LAYER = k => (k === 'floor' || k === 'tiles') ? 'f' : (k === 'platform' || k === 'stairs') ? 'p' : 's';
+const LAYER = k => (k === 'floor' || k === 'tiles' || k === 'helipad') ? 'f' : (k === 'platform' || k === 'stairs') ? 'p' : 's';
 BUILD.valid = (pl, st, q) => {
   const D = PIECES[q.t]; const w = pieceWorld(pl, q); const R = Math.hypot(D.w, D.d) / 2;
   if (Math.hypot(q.x, q.y) + R > pl.r) return 'Zu nah am Rand des Grundstücks';
   if (st.pieces.length >= PIECE_MAX) return 'Maximal ' + PIECE_MAX + ' Bauteile';
   if (q.lv && (D.k === 'tower')) return 'Türme nur auf dem Boden';
+  if (q.lv && D.k === 'helipad') return 'Der Landeplatz muss auf den Boden';
+  if (D.k === 'helipad' && st.pieces.some(o => PIECES[o.t].k === 'helipad')) return 'Du hast schon einen Landeplatz';
+  if (D.k === 'helipad') { const D2 = { x: w.x, y: w.y, w: D.w - 4, h: D.d - 4, a: w.a }; for (const o of st.pieces) { const E = PIECES[o.t]; if (E.k === 'helipad' || E.k === 'floor' || E.k === 'tiles' || E.nos) continue; const ow = pieceWorld(pl, o); if (obbOverlap(D2, { x: ow.x, y: ow.y, w: E.w, h: Math.max(E.d, 6), a: ow.a })) return 'Der Landeplatz muss frei sein (keine Wände/Möbel darauf)'; } }
   if (q.lv && !st.pieces.some(o => o.lv === 0 && PIECES[o.t].k === 'platform' && pointInOBB(w.x, w.y, Object.assign({ w: 100, h: 100 }, pieceWorld(pl, o)), 2))) return 'Obergeschoss braucht eine Plattform darunter';
   const thin = (E) => E.d <= 30 && E.w >= 100 ? E.d + 6 : 4; const me = { x: w.x, y: w.y, w: D.w - thin(D), h: Math.max(D.d, 6) - 4, a: w.a }; const L = LAYER(D.k);
   for (const o of st.pieces) { const E = PIECES[o.t]; if (o.lv !== q.lv || LAYER(E.k) !== L) continue; const ow = pieceWorld(pl, o); if (obbOverlap(me, { x: ow.x, y: ow.y, w: E.w - thin(E), h: Math.max(E.d, 6) - 4, a: ow.a })) return 'Da steht schon etwas'; }
@@ -247,6 +253,9 @@ function pieceBoxes(q) {
     case 'door': { const fw = 16, dw = W - 2 * fw; B(-W / 2 + fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(W / 2 - fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(0, H - 7, 0, W, 14, Dd, D.fr);
       const dh = H - 16; if (q.o) { B(-W / 2 + fw + 3, dh / 2 + 1, -dw / 2, 5, dh, dw, c); } else if (D.grid) { for (let i = 0; i < 7; i++) B(-dw / 2 + 4 + i * (dw - 8) / 6, dh / 2 + 1, 0, 3, dh, 3, c); B(0, 12, 0, dw, 4, 4, c); B(0, dh - 6, 0, dw, 4, 4, c); } else { B(0, dh / 2 + 1, 0, dw, dh, Dd * 0.6, c); B(dw / 2 - 10, 50, Dd * 0.4, 6, 3, 4, '#d4b040'); } break; }
     case 'floor': B(0, 1 + q.lv * 0, 0, W, 2, Dd); break;
+    case 'helipad': B(0, 1.5, 0, W, 3, Dd); B(0, 3.2, 0, W - 10, 0.6, Dd - 10, '#6a6a64'); for (const s of [-1, 1]) B(s * 30, 3.8, 0, 16, 0.8, 104, '#e8c21a'); B(0, 3.8, 0, 46, 0.8, 16, '#e8c21a');
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; B(Math.cos(a) * 78, 3.8, Math.sin(a) * 78, 12, 0.8, 12, '#f2f2ea'); }
+      for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(x * (W / 2 - 6), 5, z * (Dd / 2 - 6), 8, 10, 8, '#7ec850', 3); break;
     case 'tiles': B(0, 1, 0, W, 2, Dd); for (let i = -2; i <= 2; i++) { B(i * 20, 2.2, 0, 0.8, 0.4, Dd, '#9aa4a8'); B(0, 2.2, i * 20, W, 0.4, 0.8, '#9aa4a8'); } break;
     case 'platform': B(0, LVH - 4, 0, W, 8, Dd); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(x * (W / 2 - 6), (LVH - 8) / 2, z * (Dd / 2 - 6), 10, LVH - 8, 10, shade(c, -15)); break;
     case 'stairs': for (let i = 0; i < 8; i++) { const h = (i + 1) * LVH / 8; B(-W / 2 + (i + 0.5) * W / 8, h - 3, 0, W / 8 + 0.5, 6, Dd * 0.7); B(-W / 2 + (i + 0.5) * W / 8, (h - 6) / 2, 0, W / 8, h - 6, 4, shade(c, -20)); } B(W / 2 - 4, (LVH) / 2, Dd * 0.35, 6, LVH, 6, shade(c, -25)); B(0, LVH * 0.55 + 30, Dd * 0.38, W, 4, 4, '#6d6d6d'); break;
