@@ -716,7 +716,7 @@ const R3 = (() => {
   function init() {
     buildTex(); buildMats(); buildStatic(); FXW = mkFX(scene); FXI = mkFX(iscene); inited = true;
   }
-  function playerMesh(parent) { const key = JSON.stringify([P.look.backpack, P.look.vest]); if (!PM || PMkey !== key) { if (PM && PM.parent) PM.parent.remove(PM); PM = hum(P.look); PMkey = key; } if (PM.parent !== parent) parent.add(PM); return PM; }
+  function playerMesh(parent) { const key = JSON.stringify([P.look.backpack, P.look.vest, P.look.helmet]); if (!PM || PMkey !== key) { if (PM && PM.parent) PM.parent.remove(PM); PM = hum(P.look); PMkey = key; } if (PM.parent !== parent) parent.add(PM); return PM; }
   const skyDay = new THREE.Color('#b8b6a0'), skyNight = new THREE.Color('#06080e'), skyDusk = new THREE.Color('#c07a4a'), radC = new THREE.Color('#7a9a2a'), sky = new THREE.Color();
   function render() {
     if (!inited) return; renderer.info.reset(); frameId++; const now = performance.now(); const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; const t = now / 1000;

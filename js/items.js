@@ -62,8 +62,14 @@ const ITEMS = {
   schulrucksack: { n: 'Schulrucksack', cat: 'backpack', stack: 1, v: 35, slots: 8 },
   wanderrucksack: { n: 'Wanderrucksack', cat: 'backpack', stack: 1, v: 80, slots: 14 },
   militaerrucksack: { n: 'Militärrucksack', cat: 'backpack', stack: 1, v: 150, slots: 20 },
-  weste: { n: 'Polizei-Schutzweste', cat: 'armor', stack: 1, v: 90, armor: 0.35 },
-  bwweste: { n: 'Bundeswehr-Plattenträger', cat: 'armor', stack: 1, v: 160, armor: 0.5 },
+  lederjacke: { n: 'Lederjacke', cat: 'armor', stack: 1, v: 30, armor: 0.12, col: '#3a2418' },
+  motorrad: { n: 'Motorrad-Schutzkombi', cat: 'armor', stack: 1, v: 55, armor: 0.2, col: '#1c1c1e' },
+  feuerwehr: { n: 'Feuerwehr-Einsatzjacke', cat: 'armor', stack: 1, v: 70, armor: 0.25, col: '#b8901c', label: 'FEUERWEHR' },
+  weste: { n: 'Polizei-Schutzweste', cat: 'armor', stack: 1, v: 90, armor: 0.35, col: '#263238', label: 'POLIZEI' },
+  abc: { n: 'ABC-Schutzanzug', cat: 'armor', stack: 1, v: 140, armor: 0.15, rad: 0.7, col: '#6a7a3a', label: 'ABC' },
+  bwweste: { n: 'Bundeswehr-Plattenträger', cat: 'armor', stack: 1, v: 160, armor: 0.5, col: '#5b6236' },
+  sek: { n: 'SEK-Einsatzrüstung', cat: 'armor', stack: 1, v: 260, armor: 0.58, col: '#14181c', label: 'SEK', helmet: true },
+  exo: { n: 'Schwere Exo-Rüstung', cat: 'armor', stack: 1, v: 900, armor: 0.75, rad: 0.4, slow: 0.15, col: '#4a4f55', helmet: true },
 };
 for (const k in ITEMS) ITEMS[k].id = k;
 
@@ -111,7 +117,7 @@ function isPistol(id) { const d = ITEMS[id]; const P3 = ['glock', 'p99', 'revolv
 const LOOT = {
   kitchen: [['suppe', 8], ['ravioli', 7], ['eintopf', 4], ['thunfisch', 6], ['knaecke', 5], ['brot', 4], ['wasser', 6], ['saft', 4], ['cola', 4], ['bier', 3], ['messer', 3], ['hundefutter', 2], ['schoko', 3]],
   fridge: [['wasser', 6], ['cola', 5], ['bier', 6], ['saft', 4], ['apfel', 4], ['dreckwasser', 2], ['energy', 2]],
-  wardrobe: [['turnbeutel', 3], ['schulrucksack', 2], ['zigaretten', 4], ['uhr', 2], ['schmuck', 1], ['batterie', 3], ['baseball', 2], ['verband', 2]],
+  wardrobe: [['lederjacke', 1.5], ['motorrad', 0.3], ['turnbeutel', 3], ['schulrucksack', 2], ['zigaretten', 4], ['uhr', 2], ['schmuck', 1], ['batterie', 3], ['baseball', 2], ['verband', 2]],
   night: [['schmerz', 5], ['handy', 4], ['uhr', 3], ['schmuck', 2], ['zigaretten', 4], ['batterie', 3], ['glock', 0.6], ['9mm', 1.5, 5, 15], ['schoko', 3]],
   bath: [['verband', 6], ['schmerz', 6], ['jod', 2], ['medkit', 1]],
   desk: [['handy', 4], ['batterie', 4], ['zigaretten', 3], ['schoko', 3], ['klebeband', 2], ['uhr', 1]],
@@ -120,19 +126,19 @@ const LOOT = {
   shelf_drug: [['verband', 7], ['schmerz', 6], ['jod', 3], ['medkit', 1.5], ['batterie', 4], ['wasser', 2]],
   register: [['zigaretten', 5], ['batterie', 3], ['schoko', 3], ['handy', 1]],
   pharmacy: [['verband', 6], ['medkit', 3], ['schmerz', 6], ['jod', 5], ['radaway', 1.5]],
-  hospital: [['verband', 6], ['medkit', 4], ['schmerz', 4], ['jod', 3], ['radaway', 2], ['wasser', 2]],
-  locker_police: [['glock', 3], ['p99', 3], ['mp5', 1], ['usp', 1], ['ump', 0.5], ['45acp', 2, 8, 24], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
+  hospital: [['abc', 0.5], ['verband', 6], ['medkit', 4], ['schmerz', 4], ['jod', 3], ['radaway', 2], ['wasser', 2]],
+  locker_police: [['sek', 0.25], ['glock', 3], ['p99', 3], ['mp5', 1], ['usp', 1], ['ump', 0.5], ['45acp', 2, 8, 24], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
   gunsafe: [['revolver', 3], ['k98', 2], ['shotgun', 3], ['glock', 2], ['357', 4, 6, 18], ['8mm', 4, 5, 15], ['12g', 4, 6, 14], ['9mm', 4, 10, 30]],
-  military: [['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
+  military: [['exo', 0.12], ['abc', 0.6], ['sek', 0.2], ['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
   tools: [['brechstange', 4], ['axt', 1.5], ['werkzeug', 3], ['klebeband', 5], ['kanister', 2], ['leerkanister', 3], ['batterie', 3], ['machete', 1.5]],
-  garage: [['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
-  fire: [['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
+  garage: [['motorrad', 0.6], ['lederjacke', 0.6], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
+  fire: [['feuerwehr', 2], ['abc', 0.4], ['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
   fastfood: [['cola', 6], ['chips', 4], ['wasser', 3], ['brot', 3], ['messer', 1]],
   bakery: [['brot', 8], ['knaecke', 4], ['wasser', 2], ['saft', 2]],
   electronics: [['batterie', 8], ['handy', 6], ['uhr', 2]],
   corpse_civ: [['wasser', 3], ['schoko', 3], ['zigaretten', 3], ['verband', 2], ['handy', 2], ['uhr', 1], ['9mm', 1, 3, 10], ['glock', 0.4], ['messer', 1], ['brot', 2]],
-  corpse_police: [['glock', 4], ['p99', 2], ['9mm', 6, 8, 24], ['verband', 2], ['weste', 0.8]],
-  corpse_soldier: [['g36', 2], ['556', 6, 10, 40], ['medkit', 2], ['eintopf', 3], ['wasser', 2], ['militaerrucksack', 0.6], ['bwweste', 0.5]],
+  corpse_police: [['sek', 0.1], ['glock', 4], ['p99', 2], ['9mm', 6, 8, 24], ['verband', 2], ['weste', 0.8]],
+  corpse_soldier: [['exo', 0.04], ['g36', 2], ['556', 6, 10, 40], ['medkit', 2], ['eintopf', 3], ['wasser', 2], ['militaerrucksack', 0.6], ['bwweste', 0.5]],
   corpse_hunter: [['k98', 2], ['8mm', 5, 4, 12], ['shotgun', 1], ['12g', 3, 4, 8], ['wasser', 2], ['messer', 2]],
   zombie: [['zigaretten', 3], ['handy', 2], ['uhr', 1], ['schmuck', 0.5], ['9mm', 0.6, 2, 8], ['schoko', 1], ['verband', 1], ['batterie', 1]],
   car: [['wasser', 3], ['cola', 2], ['chips', 2], ['zigaretten', 3], ['verband', 2], ['kanister', 1.2], ['klebeband', 2], ['schulrucksack', 0.5], ['9mm', 0.6, 4, 12], ['handy', 1]],
@@ -362,7 +368,7 @@ const ICON = (() => {
       case 'schulrucksack': bag('#7b1fa2', 0, false); break;
       case 'wanderrucksack': bag('#2e7d32', 3, true); break;
       case 'militaerrucksack': bag('#556b2f', 6, true); c.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 12; i++) c.fillRect(10 + (i * 7) % 44, 10 + (i * 13) % 44, 6, 4); break;
-      case 'weste': case 'bwweste': { const col = id === 'weste' ? '#263238' : '#5b6236'; const g = c.createLinearGradient(10, 0, 54, 0); g.addColorStop(0, shade(col, -0.4)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.4)); c.fillStyle = g; c.beginPath(); c.moveTo(14, 8); c.lineTo(24, 8); c.quadraticCurveTo(32, 16, 40, 8); c.lineTo(50, 8); c.lineTo(54, 56); c.lineTo(10, 56); c.fill(); c.fillStyle = shade(col, -0.25); for (let i = 0; i < 3; i++) c.fillRect(16 + i * 11, 36, 9, 14); if (id === 'weste') { c.fillStyle = '#fff'; c.font = 'bold 7px sans-serif'; c.textAlign = 'center'; c.fillText('POLIZEI', 32, 30); } break; }
+      case 'weste': case 'bwweste': case 'lederjacke': case 'motorrad': case 'feuerwehr': case 'abc': case 'sek': case 'exo': { const col = ITEMS[id].col || '#263238'; const g = c.createLinearGradient(10, 0, 54, 0); g.addColorStop(0, shade(col, -0.4)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.4)); c.fillStyle = g; c.beginPath(); c.moveTo(14, 8); c.lineTo(24, 8); c.quadraticCurveTo(32, 16, 40, 8); c.lineTo(50, 8); c.lineTo(54, 56); c.lineTo(10, 56); c.fill(); c.fillStyle = shade(col, -0.25); for (let i = 0; i < 3; i++) c.fillRect(16 + i * 11, 36, 9, 14); if (ITEMS[id].label) { c.fillStyle = '#fff'; c.font = 'bold 7px sans-serif'; c.textAlign = 'center'; c.fillText(ITEMS[id].label, 32, 30); } if (ITEMS[id].helmet) { c.fillStyle = shade(col, 0.15); c.beginPath(); c.arc(32, 9, 8, Math.PI, 0); c.fill(); } if (id === 'exo') { c.strokeStyle = '#9aa0a6'; c.lineWidth = 1.5; c.strokeRect(18, 20, 28, 12); c.fillStyle = '#e8c21a'; c.fillRect(30, 22, 4, 8); } break; }
     }
   }
   const BB = { glock: [18, 14, 96, 58], p99: [18, 14, 94, 58], revolver: [14, 13, 106, 58], messer: [8, 22, 112, 38], baseball: [4, 20, 118, 40], brechstange: [4, 16, 118, 38], machete: [2, 20, 118, 38], axt: [4, 6, 118, 52], mp5: [2, 10, 114, 60], shotgun: [0, 16, 120, 42], g36: [0, 4, 120, 58], ak: [0, 14, 118, 60], k98: [0, 14, 120, 44], minigun: [0, 2, 122, 60], rpg: [0, 16, 122, 54] };
