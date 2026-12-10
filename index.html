@@ -69,7 +69,7 @@
   </div>
 </div>
 <div id="panel-shop" class="panel hidden">
-  <div class="phead"><h2>Kalles Bunkerhandel</h2><span id="shopcaps"></span><button class="x" data-close>✕</button></div>
+  <div class="phead"><h2 id="shoptitle">Kalles Bunkerhandel</h2><span id="shopcaps"></span><button class="x" data-close>✕</button></div>
   <div class="pbody two">
     <div><h3>Kaufen</h3><div id="shopbuy" class="list"></div></div>
     <div><h3>Verkaufen (Hälfte des Werts)</h3><div id="shopsell" class="list"></div></div>
@@ -90,7 +90,15 @@
 </div>
 <div id="panel-garage" class="panel hidden">
   <div class="phead"><h2>Werkstatt · Dein Auto</h2><span class="muted" id="garcaps"></span><button class="x" data-close>✕</button></div>
-  <div class="pbody"><button class="btn admbtn hidden" id="gadmin">🛡 Admin-Menü</button><div id="garstat" class="garstat"></div><div class="talkh">Tuning</div><div id="gartune"></div><div class="talkh">Service</div><div id="garserv" class="garserv"></div><div class="talkh">Lackierung (20 D-Mark)</div><div id="garpaint" class="garpaint"></div></div>
+  <div class="pbody"><button class="btn admbtn hidden" id="gadmin">🛡 Admin-Menü</button><div id="garstat" class="garstat"></div><div class="talkh">Tuning</div><div id="gartune"></div><div class="talkh">Service</div><div id="garserv" class="garserv"></div><div class="talkh">Lackierung (20 D-Mark)</div><div id="garpaint" class="garpaint"></div><div class="talkh">Deine Autos (welches steht hier?)</div><div id="garcars"></div></div>
+</div>
+<div id="panel-cars" class="panel hidden">
+  <div class="phead"><h2>Autohändler · Autos kaufen</h2><span class="muted" id="carscaps"></span><button class="x" data-close>✕</button></div>
+  <div class="pbody"><p class="muted">Gekaufte Autos gehören dir für immer. Wähle in der Werkstatt am Bunker, welches Auto dort steht, oder stell sie auf Auto-Stellplätze in deiner Basis. Tuning gilt für alle deine Autos.</p><div id="carlist"></div></div>
+</div>
+<div id="panel-carspot" class="panel hidden">
+  <div class="phead"><h2>Auto-Stellplatz</h2><button class="x" data-close>✕</button></div>
+  <div class="pbody"><p class="muted">Wähle ein Auto aus deinem Besitz. Es steht ab jetzt immer hier – auch wenn du es woanders stehen lässt, kommt es zurück.</p><div id="spotlist"></div></div>
 </div>
 <div id="panel-perks" class="panel hidden">
   <div class="phead"><h2>Upgrades · Fähigkeiten</h2><span class="muted" id="perkcaps"></span><button class="x" data-close>✕</button></div>
@@ -190,6 +198,7 @@
 <script src="js/game.js"></script>
 <script src="js/missions.js"></script>
 <script src="js/build.js"></script>
+<script src="js/fleet.js"></script>
 <script src="js/online.js"></script>
 <script src="js/ui.js"></script>
 </body>

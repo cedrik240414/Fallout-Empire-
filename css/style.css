@@ -162,3 +162,7 @@ body.touch #netinfo{position:fixed;top:8px;left:50%;transform:translateX(-50%);z
 #tbtns .adm{display:none}body.admin #tbtns .adm{display:block}#admfly.on{background:#2e5a7d;border-color:#6fb0e0}#admplots{max-height:220px;overflow:auto;margin-bottom:8px}.admp i{font-style:normal;font-size:13px;color:var(--mute);min-width:150px}
 #btnAdmin{right:252px;display:none;background:rgba(58,42,90,.85);border-color:#a080e0;font-size:20px;flex-direction:column;align-items:center;justify-content:center;line-height:1}#btnAdmin small{font:600 11px Oswald,sans-serif;margin-top:1px}body.admin #btnAdmin{display:flex}
 .homebtn{margin-left:auto;min-height:38px;padding:4px 12px;font-size:14px;background:#1e3a5a;border-color:#3f8fff}.homebtn+.x{margin-left:8px}
+.li.ammoown { flex-wrap: wrap; cursor: default; }
+.li.ammoown .ambtns { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.li.ammoown { height: auto; min-height: 0; padding: 6px 8px; flex-shrink: 0; }
+.li.ammoown .ambtns { width: 100%; justify-content: flex-end; }

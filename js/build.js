@@ -1,6 +1,6 @@
 // ===== Eigene Basen: Grundstücke nehmen, Bauteile kaufen und bauen (online für alle sichtbar) =====
 'use strict';
-const BCATS = [['wand', 'Wände'], ['tuer', 'Türen & Tore'], ['boden', 'Böden & Treppen'], ['zaun', 'Zäune & Geländer'], ['licht', 'Licht'], ['moebel', 'Möbel'], ['def', 'Verteidigung']];
+const BCATS = [['wand', 'Wände'], ['tuer', 'Türen & Tore'], ['boden', 'Böden & Treppen'], ['zaun', 'Zäune & Geländer'], ['licht', 'Licht'], ['moebel', 'Möbel'], ['def', 'Verteidigung'], ['haendler', 'Händler & Fahrzeuge']];
 // k = Bauform, w = Länge, d = Tiefe, h = Höhe, p = Preis (D-Mark), solid = blockiert Bewegung
 const PIECES = {
   holzwand: { n: 'Holzwand', c: 'wand', k: 'wall', w: 100, d: 12, h: 110, col: '#8d6e4a', p: 15 },
@@ -52,6 +52,12 @@ const PIECES = {
   wachturm: { n: 'Überwachungsturm', c: 'def', k: 'tower', w: 100, d: 100, h: 170, col: '#6d4c2f', p: 250 },
   panzersperre: { n: 'Panzersperre', c: 'def', k: 'hedgehog', w: 44, d: 44, h: 44, col: '#444', p: 20 },
   bunkerwand: { n: 'Bunkerwand (Beton, hoch)', c: 'def', k: 'wall', w: 100, d: 26, h: 150, col: '#7e7d76', p: 70 },
+  autotor: { n: 'Automatisches Tor (öffnet für dein Auto)', c: 'tuer', k: 'autogate', w: 200, d: 14, h: 120, col: '#78909c', fr: '#5a5f62', p: 260 },
+  stellplatz: { n: 'Auto-Stellplatz', c: 'haendler', k: 'carspot', w: 180, d: 100, h: 2, col: '#4a4a48', p: 150 },
+  h_waffen: { n: 'Waffenhändler anheuern', c: 'haendler', k: 'trader', w: 120, d: 50, h: 100, col: '#5a6a2a', shirt: '#4b5320', p: 2500 },
+  h_versorgung: { n: 'Versorgungshändlerin anheuern', c: 'haendler', k: 'trader', w: 120, d: 50, h: 100, col: '#2e7d32', shirt: '#c8b48a', p: 1200, fem: true },
+  h_ruestung: { n: 'Rüstungshändler anheuern', c: 'haendler', k: 'trader', w: 120, d: 50, h: 100, col: '#37474f', shirt: '#1f3e5a', p: 1800 },
+  h_auto: { n: 'Autohändler anheuern', c: 'haendler', k: 'trader', w: 120, d: 50, h: 100, col: '#b71c1c', shirt: '#2a3550', p: 3000, cars: true },
   wachposten: { n: 'Sandsack-Stellung', c: 'def', k: 'sand', w: 100, d: 40, h: 60, col: '#9a8456', p: 26 },
 };
 const PIECE_MAX = 700, LVH = 80;
@@ -70,9 +76,9 @@ BUILD.setPlot = (pid, owner, pieces) => {
   const list = []; for (const a of pieces || []) { if (!Array.isArray(a) || !PIECES[a[0]]) continue; list.push({ t: a[0], x: a[1] | 0, y: a[2] | 0, r: a[3] & 3, lv: a[4] ? 1 : 0, o: a[5] ? 1 : 0 }); }
   if (owner) BUILD.plots[pid] = { owner, pieces: list }; else delete BUILD.plots[pid];
   if (!owner && G.build && G.build.pid === pid) BUILD.exit(true);
-  BUILD.reindex(); BUILD.dirtyMesh(pid);
+  BUILD.reindex(); BUILD.dirtyMesh(pid); if (owner && isMine(pid) && typeof FLEET !== 'undefined') FLEET.syncSpots();
 };
-BUILD.load = async () => { try { const r = await fetch('/api/plots', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); const seen = new Set(); for (const p of d.plots || []) { seen.add(p.pid); BUILD.setPlot(p.pid, p.owner, p.pieces); } for (const k of Object.keys(BUILD.plots)) if (!seen.has(+k)) BUILD.setPlot(+k, null); BUILD.loaded = true; } catch (e) { } };
+BUILD.load = async () => { try { const r = await fetch('/api/plots', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); const seen = new Set(); for (const p of d.plots || []) { seen.add(p.pid); BUILD.setPlot(p.pid, p.owner, p.pieces); } for (const k of Object.keys(BUILD.plots)) if (!seen.has(+k)) BUILD.setPlot(+k, null); BUILD.loaded = true; FLEET.afterPlots(); } catch (e) { } };
 BUILD.reindex = () => {
   BUILD.hash = new SpatialHash(256); BUILD.surf = new SpatialHash(256); BUILD.lamps = [];
   for (const pid in BUILD.plots) { const pl = WORLD.plots[pid]; for (const q of BUILD.plots[pid].pieces) BUILD.indexPiece(pl, q, +pid); }
@@ -83,7 +89,7 @@ BUILD.indexPiece = (pl, q, pid) => {
   if (D.k === 'platform' || D.k === 'stairs') add(BUILD.surf, { x: w.x, y: w.y, w: D.w, h: D.d, a: w.a, z0, top: z0 + LVH, stairs: D.k === 'stairs', q, pid });
   if (D.k === 'tower') add(BUILD.surf, { x: w.x, y: w.y, w: D.w - 10, h: D.d - 10, a: w.a, z0: 0, top: D.h, tower: true, q, pid });
   if (D.light) BUILD.lamps.push({ x: w.x, y: w.y, z: z0 + (D.k === 'string' ? 90 : D.k === 'fire' ? 50 : D.h - 6), col: D.light, q, k: D.k });
-  const solid = !D.nos && !['floor', 'tiles', 'helipad', 'platform', 'stairs'].includes(D.k) && !(D.k === 'door' && q.o);
+  const solid = !D.nos && !['floor', 'tiles', 'helipad', 'carspot', 'platform', 'stairs'].includes(D.k) && !((D.k === 'door' || D.k === 'autogate') && q.o);
   if (solid) add(BUILD.hash, { x: w.x, y: w.y, w: D.w, h: Math.max(D.d, 8), a: w.a, z0, z1: z0 + D.h, q, pid });
 };
 // Kollision für Spieler/Zombies/Autos: Bauteile wirken wie Wände (nur auf ihrer Höhe)
@@ -146,6 +152,7 @@ BUILD.teleportHome = () => {
   P.x = spot[0]; P.y = spot[1]; P.bz = 0; G.cam.x = P.x; G.cam.y = P.y; if (typeof npcFollowers === 'function') for (const n of npcFollowers()) { n.x = P.x + R.range(-60, 60); n.y = P.y + R.range(-60, 60); }
   fade(); AUDIO.S.pickup(); msg('Du bist bei deiner Basis: ' + pl.n, 'good');
   if (G.heliHome === 'base' && parkHeli()) msg('Dein Heli steht auf deinem Landeplatz.', 'good');
+  FLEET.parkSpots();
 };
 
 // ---------- Baumaterial ----------
@@ -181,18 +188,20 @@ BUILD.preview = () => {
   const D = PIECES[g.t]; const S = 25; let lx = Math.round((ax - pl.x) / S) * S, ly = Math.round((ay - pl.y) / S) * S;
   // Wände rasten auf Kanten des 100er-Rasters ein
   if (D.d <= 30 && D.w >= 100) { const along = g.r & 1 ? 'y' : 'x'; if (along === 'x') { ly = Math.round((ay - pl.y) / 50) * 50; lx = Math.round((ax - pl.x - D.w / 2) / 50) * 50 + D.w / 2; } else { lx = Math.round((ax - pl.x) / 50) * 50; ly = Math.round((ay - pl.y - D.w / 2) / 50) * 50 + D.w / 2; } }
-  if (D.k === 'floor' || D.k === 'tiles' || D.k === 'helipad' || D.k === 'platform' || D.k === 'stairs' || D.k === 'tower') { lx = Math.round((ax - pl.x - 50) / 50) * 50 + 50; ly = Math.round((ay - pl.y - 50) / 50) * 50 + 50; }
+  if (D.k === 'floor' || D.k === 'tiles' || D.k === 'helipad' || D.k === 'carspot' || D.k === 'platform' || D.k === 'stairs' || D.k === 'tower') { lx = Math.round((ax - pl.x - 50) / 50) * 50 + 50; ly = Math.round((ay - pl.y - 50) / 50) * 50 + 50; }
   const q = { t: g.t, x: lx, y: ly, r: g.r, lv: g.lv, o: 0 }; return { q, pl, ok: BUILD.valid(pl, st, q) };
 };
-const LAYER = k => (k === 'floor' || k === 'tiles' || k === 'helipad') ? 'f' : (k === 'platform' || k === 'stairs') ? 'p' : 's';
+const LAYER = k => (k === 'floor' || k === 'tiles' || k === 'helipad' || k === 'carspot') ? 'f' : (k === 'platform' || k === 'stairs') ? 'p' : 's';
 BUILD.valid = (pl, st, q) => {
   const D = PIECES[q.t]; const w = pieceWorld(pl, q); const R = Math.hypot(D.w, D.d) / 2;
   if (Math.hypot(q.x, q.y) + R > pl.r) return 'Zu nah am Rand des Grundstücks';
   if (st.pieces.length >= PIECE_MAX) return 'Maximal ' + PIECE_MAX + ' Bauteile';
   if (q.lv && (D.k === 'tower')) return 'Türme nur auf dem Boden';
-  if (q.lv && D.k === 'helipad') return 'Der Landeplatz muss auf den Boden';
+  if (q.lv && (D.k === 'helipad' || D.k === 'carspot' || D.k === 'trader' || D.k === 'autogate')) return 'Das geht nur auf dem Boden';
+  if (D.k === 'carspot' && st.pieces.filter(o => PIECES[o.t].k === 'carspot').length >= 6) return 'Maximal 6 Stellplätze';
+  if (D.k === 'trader' && st.pieces.some(o => o.t === q.t)) return 'Diesen Händler hast du schon angeheuert';
   if (D.k === 'helipad' && st.pieces.some(o => PIECES[o.t].k === 'helipad')) return 'Du hast schon einen Landeplatz';
-  if (D.k === 'helipad') { const D2 = { x: w.x, y: w.y, w: D.w - 4, h: D.d - 4, a: w.a }; for (const o of st.pieces) { const E = PIECES[o.t]; if (E.k === 'helipad' || E.k === 'floor' || E.k === 'tiles' || E.nos) continue; const ow = pieceWorld(pl, o); if (obbOverlap(D2, { x: ow.x, y: ow.y, w: E.w, h: Math.max(E.d, 6), a: ow.a })) return 'Der Landeplatz muss frei sein (keine Wände/Möbel darauf)'; } }
+  if (D.k === 'helipad' || D.k === 'carspot') { const D2 = { x: w.x, y: w.y, w: D.w - 4, h: D.d - 4, a: w.a }; for (const o of st.pieces) { const E = PIECES[o.t]; if (E.k === 'helipad' || E.k === 'carspot' || E.k === 'floor' || E.k === 'tiles' || E.nos) continue; const ow = pieceWorld(pl, o); if (obbOverlap(D2, { x: ow.x, y: ow.y, w: E.w, h: Math.max(E.d, 6), a: ow.a })) return (D.k === 'carspot' ? 'Der Stellplatz' : 'Der Landeplatz') + ' muss frei sein (keine Wände/Möbel darauf)'; } }
   if (q.lv && !st.pieces.some(o => o.lv === 0 && PIECES[o.t].k === 'platform' && pointInOBB(w.x, w.y, Object.assign({ w: 100, h: 100 }, pieceWorld(pl, o)), 2))) return 'Obergeschoss braucht eine Plattform darunter';
   const thin = (E) => E.d <= 30 && E.w >= 100 ? E.d + 6 : 4; const me = { x: w.x, y: w.y, w: D.w - thin(D), h: Math.max(D.d, 6) - 4, a: w.a }; const L = LAYER(D.k);
   for (const o of st.pieces) { const E = PIECES[o.t]; if (o.lv !== q.lv || LAYER(E.k) !== L) continue; const ow = pieceWorld(pl, o); if (obbOverlap(me, { x: ow.x, y: ow.y, w: E.w - thin(E), h: Math.max(E.d, 6) - 4, a: ow.a })) return 'Da steht schon etwas'; }
@@ -202,7 +211,7 @@ BUILD.click = () => {
   const pv = BUILD.preview(); if (!pv) return; const st = BUILD.plots[pv.pl.id];
   if (pv.del) { if (!pv.q) { msg('Kein Bauteil im Ziel.', 'warn'); return; } st.pieces.splice(st.pieces.indexOf(pv.q), 1); mats()[pv.q.t] = (mats()[pv.q.t] || 0) + 1; AUDIO.S.hit(); }
   else { if (pv.ok) { msg(pv.ok, 'warn'); return; } if ((mats()[pv.q.t] || 0) <= 0) { msg(`Kein ${PIECES[pv.q.t].n} mehr – im Baumenü (B) nachkaufen.`, 'warn'); return; } mats()[pv.q.t]--; st.pieces.push(pv.q); AUDIO.S.step(); noise(P.x, P.y, 300); }
-  BUILD.reindex(); BUILD.dirtyMesh(pv.pl.id); BUILD.save(); BUILD.bar();
+  BUILD.reindex(); BUILD.dirtyMesh(pv.pl.id); BUILD.save(); BUILD.bar(); if (['carspot'].includes(PIECES[(pv.q || {}).t] ? PIECES[pv.q.t].k : '')) FLEET.syncSpots();
 };
 BUILD.toggleDoor = (pid, q) => { q.o = q.o ? 0 : 1; AUDIO.S.empty(); BUILD.reindex(); BUILD.dirtyMesh(pid); G.build = G.build || { pid, t: null, r: 0, lv: 0, del: false, idle: true }; BUILD.save(); if (G.build.idle) setTimeout(() => { if (G.build && G.build.idle && !G.build.pending) G.build = null; }, 3000); };
 
@@ -212,9 +221,10 @@ BUILD.interact = () => {
   if (P.tower) return { t: 'btower', s: P.tower, label: '[E] Vom Turm herunterklettern' };
   const tw = BUILD.towerAt(P.x, P.y); if (tw && ez < 20) return { t: 'btower', s: tw, label: '[E] Überwachungsturm hochklettern' };
   let best = null, bd = 62;
-  for (const s of BUILD.hash.query(P.x - 120, P.y - 120, P.x + 120, P.y + 120).concat(BUILD.openDoors())) { const q = s.q, D = PIECES[q.t]; if (!['door', 'bed', 'menutable', 'chest', 'bench'].includes(D.k)) continue; if (Math.abs(q.lv * LVH - ez) > 40) continue; const d = dist(P.x, P.y, s.x, s.y) - Math.min(D.w, 100) / 3; if (d < bd) { bd = d; best = s; } }
+  for (const s of BUILD.hash.query(P.x - 120, P.y - 120, P.x + 120, P.y + 120).concat(BUILD.openDoors())) { const q = s.q, D = PIECES[q.t]; if (!['door', 'bed', 'menutable', 'chest', 'bench', 'trader'].includes(D.k)) continue; if (Math.abs(q.lv * LVH - ez) > 40) continue; const d = dist(P.x, P.y, s.x, s.y) - Math.min(D.w, 100) / 3; if (d < bd) { bd = d; best = s; } }
   if (best) { const q = best.q, D = PIECES[q.t], mine = isMine(best.pid);
     if (D.k === 'door') return mine ? { t: 'bdoor', s: best, label: `[E] ${D.n} ${q.o ? 'schließen' : 'öffnen'}` } : { t: 'locked', label: `${D.n} ist verschlossen (Basis von ${BUILD.plots[best.pid].owner})` };
+    if (D.k === 'trader') return { t: 'htrader', pt: q.t, label: `[E] ${D.n.replace(' anheuern', '')}: Handeln` + (mine ? '' : ` (Basis von ${BUILD.plots[best.pid].owner})`) };
     if (!mine) return null;
     if (D.k === 'bed') return { t: 'sleep', bed: true, label: '[E] Im eigenen Bett schlafen (speichert)' };
     if (D.k === 'menutable') return { t: 'terminal', label: '[E] Menü-Tisch: Menü, Rangliste & Aufträge' };
@@ -231,6 +241,9 @@ BUILD.doInteract = (it) => {
   switch (it.t) {
     case 'bclaim': BUILD.claim(it.pl); return true;
     case 'bmenu': BUILD.open(); return true;
+    case 'htrader': FLEET.openTrader(it.pt); return true;
+    case 'cars': UI.open('cars'); return true;
+    case 'carspot': G.spotSel = it.key; UI.open('carspot'); return true;
     case 'bdoor': BUILD.toggleDoor(it.s.pid, it.s.q); return true;
     case 'btower': { if (P.tower) { const t = P.tower; P.tower = null; P.x = t.x + Math.cos(t.a + Math.PI / 2) * 70; P.y = t.y + Math.sin(t.a + Math.PI / 2) * 70; P.bz = 0; msg('Du kletterst herunter.'); } else { P.tower = it.s; P.x = it.s.x; P.y = it.s.y; P.bz = it.s.top; msg('Oben auf dem Turm: Zombies kommen nicht hoch, du hast freie Sicht.', 'good'); } AUDIO.S.step(); return true; }
   }
@@ -253,6 +266,14 @@ function pieceBoxes(q) {
     case 'door': { const fw = 16, dw = W - 2 * fw; B(-W / 2 + fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(W / 2 - fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(0, H - 7, 0, W, 14, Dd, D.fr);
       const dh = H - 16; if (q.o) { B(-W / 2 + fw + 3, dh / 2 + 1, -dw / 2, 5, dh, dw, c); } else if (D.grid) { for (let i = 0; i < 7; i++) B(-dw / 2 + 4 + i * (dw - 8) / 6, dh / 2 + 1, 0, 3, dh, 3, c); B(0, 12, 0, dw, 4, 4, c); B(0, dh - 6, 0, dw, 4, 4, c); } else { B(0, dh / 2 + 1, 0, dw, dh, Dd * 0.6, c); B(dw / 2 - 10, 50, Dd * 0.4, 6, 3, 4, '#d4b040'); } break; }
     case 'floor': B(0, 1 + q.lv * 0, 0, W, 2, Dd); break;
+    case 'carspot': B(0, 1, 0, W, 2, Dd); for (const z of [-1, 1]) B(0, 2.3, z * (Dd / 2 - 4), W - 4, 0.6, 5, '#f2f2ea'); B(-W / 2 + 4, 2.3, 0, 5, 0.6, Dd - 4, '#f2f2ea'); B(-W / 2 + 14, 2.3, 0, 8, 1.2, 60, '#c8a020');
+      B(-W / 2 - 4, 40, Dd / 2 - 10, 3, 80, 3, '#777'); B(-W / 2 - 4, 82, Dd / 2 - 10, 2, 22, 22, '#1d5fb4'); B(-W / 2 - 2.6, 82, Dd / 2 - 10, 0.6, 12, 4, '#ffffff', 3); B(-W / 2 - 2.6, 87, Dd / 2 - 7, 0.6, 3, 6, '#ffffff', 3); break;
+    case 'autogate': { B(-W / 2 + 6, H / 2, 0, 12, H, Dd + 6, D.fr); B(W / 2 - 6, H / 2, 0, 12, H, Dd + 6, D.fr); B(0, H - 6, 0, W, 12, Dd + 8, D.fr); B(W / 2 - 6, H + 6, Dd / 2 + 2, 8, 8, 6, q.o ? '#4aff6a' : '#ff8a20', 3);
+      if (q.o) B(0, H - 20, 0, W - 24, 16, Dd + 10, shade(c, -15)); else { B(0, (H - 12) / 2, 0, W - 24, H - 12, Dd * 0.6, c); for (let i = 1; i < 9; i++) B(0, i * (H - 12) / 9, 0, W - 24, 1.4, Dd * 0.6 + 1, shade(c, -20)); for (let i = 0; i < 9; i++) B(-W / 2 + 22 + i * (W - 44) / 8, 8, 0, (W - 44) / 16, 8, Dd * 0.6 + 1.4, i % 2 ? '#222' : '#e8c21a'); } break; }
+    case 'trader': { B(0, 18, Dd / 2 - 8, W, 36, 14, '#6d5030'); B(0, 37, Dd / 2 - 8, W + 4, 3, 18, shade('#6d5030', 15)); for (const x of [-1, 1]) for (const z of [-1, 1]) B(x * (W / 2 - 3), H / 2, z * (Dd / 2 - 3), 5, H, 5, '#5a5a5a');
+      B(0, H + 2, 0, W + 14, 5, Dd + 14, c); for (let i = 0; i < 6; i++) B(-W / 2 - 4 + (i + 0.5) * (W + 8) / 6, H - 4, Dd / 2 + 7, (W + 8) / 6, 8, 2, i % 2 ? '#f2f2ea' : c); B(0, H + 16, Dd / 2 + 2, 70, 18, 3, '#f2f2ea'); B(0, H + 16, Dd / 2 + 3.8, 60, 6, 1, c, 3);
+      const sk = '#e0b896', sh = D.shirt; B(-8, 9, -6, 7, 18, 7, '#2a3550'); B(8, 9, -6, 7, 18, 7, '#2a3550'); B(0, 33, -6, 24, 30, 12, sh); for (const x of [-1, 1]) B(x * 15, 34, -2, 6, 22, 6, sh); for (const x of [-1, 1]) B(x * 15, 22, 3, 5, 6, 10, sk); B(0, 56, -6, 14, 14, 13, sk); B(0, 64, -7, 15, D.fem ? 8 : 4, 14, D.fem ? '#7a2a0a' : '#2a1a0a'); if (D.fem) B(0, 52, -13, 14, 16, 3, '#7a2a0a');
+      if (D.cars) { B(-34, 42, Dd / 2 - 8, 16, 8, 10, '#2a2a2a'); B(-34, 44, Dd / 2 - 8, 12, 3, 12, '#d8d8d8'); } else if (q.t === 'h_waffen') B(30, 42, Dd / 2 - 8, 34, 5, 6, '#222'); else if (q.t === 'h_ruestung') B(30, 46, Dd / 2 - 8, 18, 14, 6, '#4b5320'); else { B(28, 43, Dd / 2 - 8, 8, 12, 8, '#4a9ae0'); B(40, 42, Dd / 2 - 8, 10, 8, 10, '#c62828'); } break; }
     case 'helipad': B(0, 1.5, 0, W, 3, Dd); B(0, 3.2, 0, W - 10, 0.6, Dd - 10, '#6a6a64'); for (const s of [-1, 1]) B(s * 30, 3.8, 0, 16, 0.8, 104, '#e8c21a'); B(0, 3.8, 0, 46, 0.8, 16, '#e8c21a');
       for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; B(Math.cos(a) * 78, 3.8, Math.sin(a) * 78, 12, 0.8, 12, '#f2f2ea'); }
       for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(x * (W / 2 - 6), 5, z * (Dd / 2 - 6), 8, 10, 8, '#7ec850', 3); break;
@@ -318,6 +339,7 @@ function markerMesh(pl) {
 }
 BUILD.frame = () => {
   if (!R3.scene || !WORLD.plots) return;
+  FLEET.frame();
   if (!BMESH.markers.length) for (const pl of WORLD.plots) { const m = markerMesh(pl); R3.scene.add(m); BMESH.markers.push(m); }
   for (const pid of BMESH.dirty) buildPlotMesh(pid); BMESH.dirty.clear();
   const world = G.scene === 'world', cx = G.cam.x, cy = G.cam.y;

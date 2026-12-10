@@ -36,7 +36,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
   { const h = WORLD.heli; if (h && !h.dead && h !== P.car) { g.fillStyle = G.heliOwned ? '#7ec8e3' : '#ff8a3a'; g.font = `700 ${13 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 2.5 * k; g.strokeStyle = '#000'; g.strokeText('🚁', h.x / MS, h.y / MS); g.fillText('🚁', h.x / MS, h.y / MS); } }
   for (const p of WORLD.plots || []) { const st = BUILD.plots[p.id]; const mine = st && isMine(p.id); const col = !st ? '#3fbf60' : mine ? '#3f8fff' : '#d84030'; const x = p.x / MS, y = p.y / MS; g.fillStyle = col + '33'; g.strokeStyle = col; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(x, y, Math.max(p.r / MS, 3 * k), 0, TAU); g.fill(); g.stroke(); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${12 * k}px Oswald`; g.fillText('⌂', x, y); if (labels) { g.font = `600 ${10 * k}px Oswald`; g.fillText(mine ? 'Deine Basis' : st ? 'Basis ' + st.owner : 'Grundstück frei', x, y + 12 * k); } }
   for (const n of WORLD.npcs || []) { if (n.mode === 'follow') continue; const x = n.x / MS, y = n.y / MS; g.beginPath(); g.arc(x, y, 4.5 * k, 0, TAU); g.fillStyle = n.mode === 'free' ? '#e8c21a' : '#7cd67c'; g.fill(); g.lineWidth = 1.5 * k; g.strokeStyle = '#000'; g.stroke(); if (labels) { g.font = `600 ${9 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineWidth = 2.5 * k; g.strokeText(n.name, x, y - 6 * k); g.fillText(n.name, x, y - 6 * k); } }
-  { const c = WORLD.ownCar; if (c && c !== P.car) { g.fillStyle = '#e8c21a'; g.strokeStyle = '#000'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(c.x / MS, c.y / MS, 3.5 * k, 0, TAU); g.fill(); g.stroke(); } }
+  for (const c of [WORLD.ownCar].concat(FLEET.spotCars)) { if (c && c !== P.car) { g.fillStyle = '#e8c21a'; g.strokeStyle = '#000'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(c.x / MS, c.y / MS, 3.5 * k, 0, TAU); g.fill(); g.stroke(); } }
   // Autos (nur nahe) & Spieler
   for (const c of WORLD.cars) if (!c.wreck && dist2(c.x, c.y, cx, cy) < 3000 * 3000) { g.fillStyle = c.fuel > 0 ? '#7ec8e3' : '#557'; g.fillRect(c.x / MS - 1.5 * k, c.y / MS - 1.5 * k, 3 * k, 3 * k); }
   const px = (G.scene === 'interior' ? (G.I.b.door.x) : P.x) / MS, py = (G.scene === 'interior' ? G.I.b.door.y : P.y) / MS;
@@ -47,7 +47,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; UI.openT = performance.now(); $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); if (p === 'build') UI.renderBuild(); if (p === 'admin') UI.renderAdmin(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; UI.openT = performance.now(); $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'cars') FLEET.renderCars(); if (p === 'carspot') FLEET.renderSpot(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); if (p === 'build') UI.renderBuild(); if (p === 'admin') UI.renderAdmin(); },
   renderTerminal() {
     $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
@@ -107,7 +107,7 @@ const UI = {
   },
   renderGarage() {
     $('gadmin').classList.toggle('hidden', !NET.admin);
-    const c = WORLD.ownCar, t = tune(); if (!c) return; $('garcaps').textContent = P.caps + ' D-Mark';
+    const c = garCar(), t = tune(); if (!c) return; FLEET.renderGarageCars(); $('garcaps').textContent = P.caps + ' D-Mark';
     const bar = (l, v, m) => `<div class="gbar"><span>${l}</span><i><b style="width:${Math.round(clamp(v / m, 0, 1) * 100)}%"></b></i><em>${Math.round(v)}${m === 100 ? '%' : ' / ' + m + ' L'}</em></div>`;
     $('garstat').innerHTML = bar('Zustand', c.hp, 100) + bar('Benzin', c.fuel, c.maxFuel);
     const box = $('gartune'); box.innerHTML = '';
@@ -116,7 +116,7 @@ const UI = {
       if (lv < 3) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Kaufen'; b.disabled = P.caps < T0.cost[lv]; b.onclick = () => { buyTune(k); UI.renderGarage(); }; el.querySelector('.mbtn').appendChild(b); } box.appendChild(el); }
     const sv = $('garserv'); sv.innerHTML = ''; const fNeed = c.maxFuel - c.fuel, rNeed = 100 - c.hp;
     for (const [k, l, cost, need] of [['fuel', 'Volltanken', Math.ceil(fNeed * 2), fNeed > 0.5], ['repair', 'Reparieren', Math.ceil(rNeed * 1.5), rNeed >= 1]]) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = need ? `${l} (${cost} D-Mark)` : l + ' – nicht nötig'; b.disabled = !need; b.onclick = () => { garageService(k); UI.renderGarage(); }; sv.appendChild(b); }
-    const pt = $('garpaint'); pt.innerHTML = ''; for (const col of ['#7a2a1a', '#1d3f73', '#2e5a2a', '#d8d8d8', '#1a1a1a', '#e8c21a', '#c25a12', '#5a2a6a']) { const b = document.createElement('button'); b.className = 'swatch' + (t.color === col ? ' on' : ''); b.style.background = col; b.onclick = () => { paintCar(col); UI.renderGarage(); }; pt.appendChild(b); }
+    const pt = $('garpaint'); pt.innerHTML = ''; for (const col of ['#7a2a1a', '#1d3f73', '#2e5a2a', '#d8d8d8', '#1a1a1a', '#e8c21a', '#c25a12', '#5a2a6a']) { const b = document.createElement('button'); b.className = 'swatch' + (c.color === col ? ' on' : ''); b.style.background = col; b.onclick = () => { paintCar(col); UI.renderGarage(); }; pt.appendChild(b); }
   },
   renderTalk() {
     MIS.ensure(); const got = MIS.turnIn(); const L = G.missions, O = MIS.offers(), full = L.length >= MIS.MAX;
@@ -206,11 +206,26 @@ const UI = {
     return UI.shopTab === 'munition' ? UI.SHOP_AMMO : UI.shopTab === 'versorgung' ? UI.SHOP_SUP : UI.shopTab === 'ruestung' ? UI.SHOP_ARMOR : UI.SHOP_GEAR;
   },
 
+  // Munition passend zu den Waffen, die man schon hat (Inventar + Lager)
+  ownAmmo(box) {
+    const ap = {}; for (const [id, pr] of UI.SHOP_AMMO) ap[id] = pr; const seen = new Set(), guns = [];
+    for (const it of P.inv.concat(G.storage || [])) { const W0 = it && ITEMS[it.id] && ITEMS[it.id].w; if (!W0 || W0.type !== 'gun' || !ap[W0.ammo] || seen.has(it.id)) continue; seen.add(it.id); guns.push(it.id); }
+    if (!guns.length) return; const h = document.createElement('div'); h.className = 'talkh'; h.textContent = 'Munition für deine Waffen'; box.appendChild(h);
+    for (const g of guns) { const W0 = ITEMS[g].w, am = W0.ammo, have = P.inv.reduce((a, i) => a + (i && i.id === am ? i.q : 0), 0); const el = document.createElement('div'); el.className = 'li ammoown'; const im = new Image(); im.src = ICON.url(g); el.appendChild(im);
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = ITEMS[g].n; const sm = document.createElement('small'); sm.className = 'wst'; sm.textContent = ` ${ITEMS[am].n} · du hast ${have}`; nm.appendChild(document.createElement('br')); nm.appendChild(sm); el.appendChild(nm);
+      const bx = document.createElement('div'); bx.className = 'ambtns';
+      for (const k of [1, 3]) { const n = W0.mag * k, cost = ap[am] * n; const b = document.createElement('button'); b.className = 'btn small'; b.textContent = (k === 1 ? '1 Magazin' : k + ' Magazine') + ` (${n}) · ${cost} DM`; b.disabled = P.caps < cost;
+        b.onclick = (e) => { e.stopPropagation(); if (P.caps < cost) { msg('Nicht genug D-Mark.', 'warn'); return; } const st = ITEMS[am].stack || 1; let space = 0; for (let i = 0; i < cap(); i++) { const x = P.inv[i]; space += !x ? st : x.id === am ? Math.max(0, st - x.q) : 0; } if (space < n) { msg('Kein Platz im Inventar für so viel Munition!', 'warn'); return; } for (let left = n; left > 0; left -= st) invAdd(mkItem(am, Math.min(st, left))); P.caps -= cost; AUDIO.S.buy(); msg(`Gekauft: ${n}× ${ITEMS[am].n} für ${ITEMS[g].n}`, 'good'); UI.renderShop(); }; bx.appendChild(b); }
+      el.appendChild(bx); box.appendChild(el); }
+    const h2 = document.createElement('div'); h2.className = 'talkh'; h2.textContent = UI.shopTab === 'waffen' ? 'Alle Waffen' : 'Alle Munition'; box.appendChild(h2);
+  },
   renderShop() {
     $('shopcaps').innerHTML = `<b style="color:var(--acc);font:700 18px Oswald">${P.caps}</b> D-Mark`;
     const buy = $('shopbuy'); buy.innerHTML = '';
     const tabs = document.createElement('div'); tabs.className = 'shoptabs'; buy.appendChild(tabs);
-    for (const [k, l] of [['waffen', 'Waffen'], ['munition', 'Munition'], ['ruestung', 'Rüstung'], ['versorgung', 'Versorgung'], ['ausruestung', 'Ausrüstung']]) { const t = document.createElement('button'); t.className = 'btn small' + (UI.shopTab === k ? ' on' : ''); t.textContent = l; t.onclick = () => { UI.shopTab = k; UI.renderShop(); }; tabs.appendChild(t); }
+    const SK = G.shopKind; $('shoptitle').textContent = SK ? SK.n : 'Kalles Bunkerhandel'; if (SK && !SK.tabs.includes(UI.shopTab)) UI.shopTab = SK.tabs[0];
+    for (const [k, l] of [['waffen', 'Waffen'], ['munition', 'Munition'], ['ruestung', 'Rüstung'], ['versorgung', 'Versorgung'], ['ausruestung', 'Ausrüstung']].filter(e => !SK || SK.tabs.includes(e[0]))) { const t = document.createElement('button'); t.className = 'btn small' + (UI.shopTab === k ? ' on' : ''); t.textContent = l; t.onclick = () => { UI.shopTab = k; UI.renderShop(); }; tabs.appendChild(t); }
+    if (UI.shopTab === 'waffen' || UI.shopTab === 'munition') UI.ownAmmo(buy);
     for (const [id, price, n] of UI.shopList()) { const cost = n ? price * n : price; const el = document.createElement('div'); el.className = 'li' + (P.caps < cost ? ' no' : ''); const im = new Image(); im.src = ICON.url(id); el.appendChild(im); const nm = document.createElement('div'); nm.className = 'nm'; const W0 = ITEMS[id].w; nm.innerHTML = ''; nm.textContent = ITEMS[id].n + (n ? ' ×' + n : ''); if (W0 && W0.type === 'gun') { const sm = document.createElement('small'); sm.className = 'wst'; sm.textContent = ` ${W0.rocket ? 'Explosiv' : 'Schaden ' + Math.round(W0.dmg * (W0.pellets || 1))} · ${W0.auto ? 'Auto' : 'Einzel'} · ${ITEMS[W0.ammo].n}`; nm.appendChild(document.createElement('br')); nm.appendChild(sm); } else if (ITEMS[id].cat === 'armor') { const A = ITEMS[id]; const sm = document.createElement('small'); sm.className = 'wst'; sm.textContent = ` Schutz ${Math.round(A.armor * 100)} %` + (A.rad ? ` · Strahlenschutz ${Math.round(A.rad * 100)} %` : '') + (A.slow ? ' · schwer (langsamer)' : ''); nm.appendChild(document.createElement('br')); nm.appendChild(sm); } else if (W0) { const sm = document.createElement('small'); sm.className = 'wst'; sm.textContent = ' Nahkampf · Schaden ' + W0.dmg; nm.appendChild(document.createElement('br')); nm.appendChild(sm); } el.appendChild(nm); const pr = document.createElement('div'); pr.className = 'pr'; pr.textContent = cost + ' DM'; el.appendChild(pr);
       el.onclick = () => { if (P.caps < cost) { msg('Nicht genug D-Mark.', 'warn'); return; } const it = mkItem(id, n || 1); if (ITEMS[id].w && ITEMS[id].w.type === 'gun') it.ammo = ITEMS[id].w.mag; if (!invAdd(it)) { msg('Kein Platz im Inventar!', 'warn'); return; } P.caps -= cost; AUDIO.S.buy(); msg('Gekauft: ' + ITEMS[id].n, 'good'); UI.renderShop(); }; buy.appendChild(el); }
     const sell = $('shopsell'); sell.innerHTML = '';
