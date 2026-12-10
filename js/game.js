@@ -154,6 +154,7 @@ function fire() {
   it.ammo--; P.fireT = 1 / d.rate; P.kick = 4; P.flash = 0.06; G.cam.shake = Math.max(G.cam.shake, 2 + d.recoil * 20);
   AUDIO.S.shot(it.id); noise(P.x, P.y, d.noise); if (typeof NET !== 'undefined') NET.shot(it.id);
   const mx = P.x + Math.cos(P.a) * 22, my = P.y + Math.sin(P.a) * 22;
+  if (d.rocket) { launchRocket(mx, my, P.a + R.range(-d.spread, d.spread) * (P.aiming ? 0.3 : 1), 40, d.dmg); G.cam.shake = Math.max(G.cam.shake, 8); G.parts.push({ t: 'smoke', x: P.x - Math.cos(P.a) * 30, y: P.y - Math.sin(P.a) * 30, vx: -Math.cos(P.a) * 80, vy: -Math.sin(P.a) * 80, life: 1.2, r: 10 }); return; }
   for (let k = 0; k < (d.pellets || 1); k++) shootRay(mx, my, P.a + R.range(-d.spread, d.spread) * (P.moving ? 1.5 : 1) * (P.aiming ? 0.3 : 1), d);
   // Hülse
   G.parts.push({ t: 'shell', x: P.x + Math.cos(P.a + 1.6) * 6, y: P.y + Math.sin(P.a + 1.6) * 6, vx: Math.cos(P.a + 1.6) * R.range(60, 110), vy: Math.sin(P.a + 1.6) * R.range(60, 110), life: 3, rot: R.range(0, 6), col: it.id === 'shotgun' ? '#b71c1c' : '#c9a227' });
@@ -551,7 +552,7 @@ function update(dt) {
   } else {
     if ((KEY['shift'] || TOUCH.stickSprint) && P.sneak && ml > 0.1) { P.sneak = false; document.querySelectorAll('[data-k="c"]').forEach(b => b.classList.remove('on')); }
     const sprint = (KEY['shift'] || TOUCH.sprint || TOUCH.stickSprint) && !P.aiming && !P.sneak && P.stam > 1 && ml > 0.1; P.sprinting = sprint;
-    const spd = (sprint ? 175 : 105) * (P.hp < 25 ? 0.8 : 1) * (G.search ? 0 : 1) * (P.aiming ? 0.55 : 1) * (P.sneak ? 0.5 : 1);
+    const spd = (sprint ? 175 : 105) * (P.hp < 25 ? 0.8 : 1) * (G.search ? 0 : 1) * (P.aiming ? 0.55 : 1) * (P.sneak ? 0.5 : 1) * (P.weapon && ITEMS[P.weapon.id].w && ITEMS[P.weapon.id].w.heavy ? 1 - ITEMS[P.weapon.id].w.heavy * 0.5 : 1);
     if (sprint) { P.stam -= dt * 18; noise(P.x, P.y, 260); } else P.stam = Math.min(100, P.stam + dt * (ml > 0.1 ? 9 : 16));
     if (G.scene === 'world') moveWorld(P, mx * spd * dt, my * spd * dt, 7, true);
     else { P.x += mx * spd * dt; P.y += my * spd * dt; const [qx, qy] = interiorSolid(G.I, P.x, P.y, 7); P.x += qx; P.y += qy; }

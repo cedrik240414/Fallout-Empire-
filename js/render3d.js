@@ -356,7 +356,14 @@ const R3 = (() => {
     WM.tape = lam('#202020', { shininess: 5 }); WM.bat = lam('#c9a77a', { shininess: 40, specular: 0x333028 }); WM.ash = lam('#c79a5a', { shininess: 30, specular: 0x302818 });
     return WM;
   }
+  const TINTM = {};
   function weaponMesh(id) {
+    const D = ITEMS[id];
+    if (D && D.base) {
+      const g1 = weaponMesh(D.base); if (!g1) return null; const g0 = new THREE.Group(); g0.add(g1); if (D.sc) g1.scale.setScalar(D.sc);
+      if (D.tint) { const tm = TINTM[D.tint] || (TINTM[D.tint] = lam(D.tint, { shininess: 50, specular: 0x333333 })); let i = 0; g0.traverse(m => { if (m.isMesh && (i++ % 3 === 0)) m.material = tm; }); }
+      return g0;
+    }
     const g = new THREE.Group(); const M = wmat();
     const add = (geo, m, sx, sy, sz, x, y, z, rz = 0, ry = 0, rx = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? lam(m) : m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
     const b = (w, h, d, m, x, y, z, rz = 0, ry = 0, rx = 0) => add(BOX, m, w, h, d, x, y, z, rz, ry, rx);
@@ -431,6 +438,20 @@ const R3 = (() => {
         c(32, 2.6, M.ash, 13, 0, 0); c(5, 2.8, M.tape, -1, 0, 0);
         b(5, 4.2, 2.2, M.red, 27, 0, 0); b(4, 7, 1.3, M.red, 27, -5, 0); b(4.6, 1.2, 1.35, M.edge, 27, -8.9, 0);
         b(2.2, 4.4, 1.4, M.red, 27, 4.2, 0); b(1.2, 3.0, 1.0, M.met, 27, 7.4, 0); break;
+      case 'minigun': {
+        for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; c(30, 1.3, M.dark, 24, 2.6 + Math.cos(an) * 2.2, Math.sin(an) * 2.2); }
+        c(1.6, 6.4, M.met, 38.5, 2.6, 0); c(1.6, 6.4, M.met, 26, 2.6, 0); c(1.6, 6.4, M.met, 13, 2.6, 0); c(4, 2.0, M.met, 40.5, 2.6, 0);
+        b(14, 8, 7, M.dark, 2, 2.4, 0); c(5, 4.6, M.met, 9.5, 2.6, 0);
+        b(2.2, 9, 2.2, M.dark, -6, 8, 0, 0.5); b(8, 1.8, 2.2, M.dark, -1, 10.8, 0);
+        b(8, 7, 9, M.green, 0, -6, 4); b(2.2, 7, 2.2, M.dark, -4, -2.5, 0, -0.3); b(2.2, 5, 2.2, M.dark, 6, -3.5, 0);
+        for (let i = 0; i < 5; i++) b(1.1, 1.6, 1.4, M.brass, -2 + i * 1.6, -0.4, 4.6, 0.3);
+        break;
+      }
+      case 'rpg':
+        c(40, 3.6, M.green, 6, 2.8, 0); c(3, 4.6, M.dark, -15, 2.8, 0); cone(4, 2.0, 2.6, M.dark, -17.5, 2.8, 0);
+        cone(9, 2.0, 4.8, M.green, 31, 2.8, 0); cone(7, 4.8, 0.6, '#3a4018', 39, 2.8, 0); c(2, 1.6, M.dark, 26, 2.8, 0);
+        b(12, 1.6, 4.2, M.wood, 4, 4.8, 0); b(2.4, 4.2, 2.4, M.dark, 7, 7, 1.2); c(4, 1.6, M.dark, 7, 9.4, 1.2);
+        b(2.8, 6.4, 2.6, M.dark, 0, -2, 0, -0.25); b(2.8, 5.4, 2.6, M.dark, 12, -1.6, 0); guard(1.6, -0.2, 4.0, M.dark); break;
       default: return null;
     }
     return g;
@@ -479,7 +500,7 @@ const R3 = (() => {
     poseWalk(u, P.phase * 0.45, P.moving ? 1 : 0, !d || d.type === 'melee');
     if (!P.moving) u.body.position.y = Math.sin(t * 2) * 0.4;
     if (d && d.type === 'gun') {
-      const k = P.kick * 0.05; const rifle = !['glock', 'p99', 'revolver'].includes(it.id);
+      const k = P.kick * 0.05; const rifle = !isPistol(it.id);
       if (P.reloadT > 0) { u.armR.rotation.set(0, -0.3, 0.9); u.armL.rotation.set(0, 0.6, 1.1 + Math.sin(t * 12) * 0.2); }
       else { u.armR.rotation.set(0, rifle ? -0.05 : -0.18, Math.PI / 2 - 0.05 + k); u.armL.rotation.set(0, rifle ? 0.3 : 0.5, Math.PI / 2 - (rifle ? 0.15 : 0.02) + k); u.body.position.x = -P.kick * 0.5; }
     } else if (P.swingT > 0) { const s = 1 - P.swingT / 0.28; if (d) { u.armR.rotation.set(0, lerp(-1.1, 1.0, s), lerp(2.6, 0.9, s)); u.body.rotation.y = lerp(0.45, -0.45, s); } else { u.armR.rotation.set(0, 0.1, 0.3 + Math.sin(s * Math.PI) * 1.4); u.armL.rotation.z = 0.8; } }
@@ -492,7 +513,7 @@ const R3 = (() => {
   function poseRemote(u, r, t) {
     resetPose(u); const d = r.w && ITEMS[r.w] ? ITEMS[r.w].w : null; setWeapon(u, d ? r.w : null);
     poseWalk(u, r.ph * 0.45, r.mv ? (r.sp ? 1.2 : 1) : 0, !d || d.type === 'melee'); if (!r.mv) u.body.position.y = Math.sin(t * 2) * 0.4;
-    if (d && d.type === 'gun') { const rifle = !['glock', 'p99', 'revolver'].includes(r.w); const k = r.kick * 0.2; u.armR.rotation.set(0, rifle ? -0.05 : -0.18, Math.PI / 2 - 0.05 + k); u.armL.rotation.set(0, rifle ? 0.3 : 0.5, Math.PI / 2 - (rifle ? 0.15 : 0.02) + k); }
+    if (d && d.type === 'gun') { const rifle = !isPistol(r.w); const k = r.kick * 0.2; u.armR.rotation.set(0, rifle ? -0.05 : -0.18, Math.PI / 2 - 0.05 + k); u.armL.rotation.set(0, rifle ? 0.3 : 0.5, Math.PI / 2 - (rifle ? 0.15 : 0.02) + k); }
     else if (d) u.armR.rotation.z = 0.35;
     if (r.sp) u.body.rotation.z = -0.2; if (r.sn) { u.body.position.y -= 9; u.body.rotation.z -= 0.28; u.legL.rotation.z += 0.55; u.legR.rotation.z += 0.55; }
   }
@@ -585,7 +606,7 @@ const R3 = (() => {
     if (sig !== fx.decSig) { fx.decSig = sig; let n = 0; for (const d of decals) { if (n >= 400) break; setInst(fx.dec, n++, d.x, 0.7 + n * 0.001, d.y, d.t === 'pool' ? d.r * 1.4 : d.r * 1.2, 1, d.t === 'pool' ? d.r : d.r * 1.2, d.a, d.col); } fx.dec.count = n; fx.dec.instanceMatrix.needsUpdate = true; if (fx.dec.instanceColor) fx.dec.instanceColor.needsUpdate = true; }
     const ta = fx.tr.geometry.attributes.position; let n = 0; for (const tr of G.tracers) { if (n >= 64) break; ta.setXYZ(n * 2, tr.x0, tr.h0 ?? 38, tr.y0); ta.setXYZ(n * 2 + 1, tr.x1, tr.h1 ?? 38, tr.y1); n++; } fx.tr.geometry.setDrawRange(0, n * 2); ta.needsUpdate = true;
     const nr = G.noiseRing; if (nr && nr.r > 500) { fx.ring.visible = true; const rr = nr.r * (1 - nr.t / 0.6 * 0.5); fx.ring.position.x = nr.x; fx.ring.position.z = nr.y; fx.ring.scale.set(rr, 1, rr); fx.ring.material.opacity = nr.t * 0.45; } else fx.ring.visible = false;
-    if (P.flash > 0 && !P.car && !G.fp) { const rifle = P.weapon && !['glock', 'p99', 'revolver'].includes(P.weapon.id); const l = rifle ? 52 : 34; fx.mz.visible = true; fx.mz.position.set(P.x + Math.cos(P.a) * l, 37, P.y + Math.sin(P.a) * l); const sc = 26 + Math.random() * 16; fx.mz.scale.set(sc, sc, 1); fx.mz.material.rotation = Math.random() * 3; } else fx.mz.visible = false;
+    if (P.flash > 0 && !P.car && !G.fp) { const rifle = P.weapon && !isPistol(P.weapon.id); const l = rifle ? 52 : 34; fx.mz.visible = true; fx.mz.position.set(P.x + Math.cos(P.a) * l, 37, P.y + Math.sin(P.a) * l); const sc = 26 + Math.random() * 16; fx.mz.scale.set(sc, sc, 1); fx.mz.material.rotation = Math.random() * 3; } else fx.mz.visible = false;
   }
 
   // ---------- Dynamische Objekte ----------
@@ -654,7 +675,7 @@ const R3 = (() => {
   const vmFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: '#ffd080' })); vmFlash.visible = false;
   function buildVM() {
     while (VM.children.length) VM.remove(VM.children[0]); VMP.H = null; VMP.grip = null;
-    const it = P.weapon; const id = it ? it.id : null; const d = id ? ITEMS[id].w : null; const gun = d && d.type === 'gun'; const rifle = gun && !['glock', 'p99', 'revolver'].includes(id);
+    const it = P.weapon; const id = it ? it.id : null; const d = id ? ITEMS[id].w : null; const gun = d && d.type === 'gun'; const rifle = gun && !isPistol(id);
     const sleeve = lam(P.look.shirt), skin = lam(P.look.skin);
     const bx = (par, w, h, dd, m, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(BOX, m); o.scale.set(w, h, dd); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); par.add(o); return o; };
     const right = new THREE.Group(), left = new THREE.Group(), hold = new THREE.Group(); VM.add(right, left); VMP.right = right; VMP.left = left; VMP.hold = hold;

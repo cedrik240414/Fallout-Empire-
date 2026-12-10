@@ -68,6 +68,46 @@ const ITEMS = {
 for (const k in ITEMS) ITEMS[k].id = k;
 
 // Beutetabellen: [id, Gewicht, min, max]
+
+// ===== Erweitertes Waffenarsenal (beim Händler kaufbar) =====
+// base = Modell/Icon-Vorlage, sc = Größe, tint = Farbton fürs Icon
+Object.assign(ITEMS, {
+  bajonett: { n: 'KM2000 Kampfmesser', cat: 'weapon', stack: 1, v: 18, base: 'messer', sc: 1.05, w: { type: 'melee', dmg: 26, rate: 2.8, range: 32, arc: 0.9, noise: 30, knock: 45 } },
+  spaten: { n: 'Klappspaten', cat: 'weapon', stack: 1, v: 20, base: 'brechstange', sc: 0.9, w: { type: 'melee', dmg: 40, rate: 1.3, range: 40, arc: 1.2, noise: 60, knock: 100 } },
+  katana: { n: 'Katana', cat: 'weapon', stack: 1, v: 70, base: 'machete', sc: 1.3, tint: '#b0b8c0', w: { type: 'melee', dmg: 62, rate: 1.5, range: 50, arc: 1.3, noise: 30, knock: 70 } },
+  vorschlag: { n: 'Vorschlaghammer', cat: 'weapon', stack: 1, v: 55, base: 'axt', sc: 1.1, tint: '#555', w: { type: 'melee', dmg: 95, rate: 0.6, range: 46, arc: 1.3, noise: 90, knock: 240 } },
+  p8: { n: 'H&K P8 (Bundeswehr)', cat: 'weapon', stack: 1, v: 75, base: 'p99', w: { type: 'gun', ammo: '9mm', mag: 15, dmg: 31, rate: 5.5, spread: 0.04, noise: 760, reload: 1.3, speed: 1400, range: 680, recoil: 0.04 } },
+  usp: { n: 'H&K USP .45', cat: 'weapon', stack: 1, v: 95, base: 'glock', sc: 1.05, w: { type: 'gun', ammo: '45acp', mag: 12, dmg: 40, rate: 4.5, spread: 0.04, noise: 820, reload: 1.4, speed: 1300, range: 680, recoil: 0.06 } },
+  glock18: { n: 'Glock 18 (Vollauto)', cat: 'weapon', stack: 1, v: 130, base: 'glock', w: { type: 'gun', ammo: '9mm', mag: 33, dmg: 24, rate: 17, auto: true, spread: 0.1, noise: 780, reload: 1.6, speed: 1400, range: 600, recoil: 0.04 } },
+  deagle: { n: 'Desert Eagle .50', cat: 'weapon', stack: 1, v: 220, base: 'glock', sc: 1.3, tint: '#9a9a98', w: { type: 'gun', ammo: '50ae', mag: 7, dmg: 105, rate: 2.2, spread: 0.035, noise: 1300, reload: 1.8, speed: 1700, range: 820, recoil: 0.2, pierce: 2 } },
+  uzi: { n: 'IMI Uzi', cat: 'weapon', stack: 1, v: 150, base: 'mp5', sc: 0.8, w: { type: 'gun', ammo: '9mm', mag: 32, dmg: 22, rate: 15, auto: true, spread: 0.1, noise: 820, reload: 1.9, speed: 1400, range: 600, recoil: 0.03 } },
+  ump: { n: 'H&K UMP45', cat: 'weapon', stack: 1, v: 210, base: 'mp5', sc: 1.05, w: { type: 'gun', ammo: '45acp', mag: 25, dmg: 33, rate: 10, auto: true, spread: 0.07, noise: 880, reload: 2.1, speed: 1300, range: 680, recoil: 0.04 } },
+  p90: { n: 'FN P90', cat: 'weapon', stack: 1, v: 280, base: 'mp5', sc: 0.95, tint: '#3a3d34', w: { type: 'gun', ammo: '57', mag: 50, dmg: 28, rate: 15, auto: true, spread: 0.06, noise: 860, reload: 2.4, speed: 1700, range: 760, recoil: 0.03, pierce: 2 } },
+  doppelflinte: { n: 'Doppelflinte', cat: 'weapon', stack: 1, v: 110, base: 'shotgun', sc: 0.9, w: { type: 'gun', ammo: '12g', mag: 2, dmg: 18, pellets: 10, rate: 3, spread: 0.22, noise: 1300, reload: 2.2, speed: 1100, range: 360, recoil: 0.22 } },
+  spas: { n: 'Franchi SPAS-12', cat: 'weapon', stack: 1, v: 260, base: 'shotgun', tint: '#222', w: { type: 'gun', ammo: '12g', mag: 8, dmg: 16, pellets: 9, rate: 2.2, spread: 0.19, noise: 1250, reload: 3.4, speed: 1100, range: 400, recoil: 0.18 } },
+  aa12: { n: 'AA-12 Automatikflinte', cat: 'weapon', stack: 1, v: 520, base: 'shotgun', sc: 1.05, tint: '#2a2c28', w: { type: 'gun', ammo: '12g', mag: 20, dmg: 15, pellets: 8, rate: 5, auto: true, spread: 0.2, noise: 1300, reload: 3.0, speed: 1100, range: 400, recoil: 0.12 } },
+  m4: { n: 'Colt M4A1', cat: 'weapon', stack: 1, v: 300, base: 'g36', tint: '#2a2b2c', w: { type: 'gun', ammo: '556', mag: 30, dmg: 38, rate: 12, auto: true, spread: 0.035, noise: 1300, reload: 2.3, speed: 2000, range: 1000, recoil: 0.035 } },
+  famas: { n: 'FAMAS F1', cat: 'weapon', stack: 1, v: 290, base: 'g36', sc: 0.95, tint: '#2e3030', w: { type: 'gun', ammo: '556', mag: 25, dmg: 36, rate: 15, auto: true, spread: 0.045, noise: 1300, reload: 2.4, speed: 2000, range: 950, recoil: 0.04 } },
+  hk416: { n: 'H&K HK416', cat: 'weapon', stack: 1, v: 380, base: 'g36', sc: 1.02, tint: '#6b5d45', w: { type: 'gun', ammo: '556', mag: 30, dmg: 42, rate: 11, auto: true, spread: 0.03, noise: 1300, reload: 2.2, speed: 2100, range: 1050, recoil: 0.035 } },
+  g3: { n: 'H&K G3', cat: 'weapon', stack: 1, v: 360, base: 'ak', sc: 1.08, tint: '#26282a', w: { type: 'gun', ammo: '762n', mag: 20, dmg: 58, rate: 8, auto: true, spread: 0.045, noise: 1450, reload: 2.6, speed: 2300, range: 1150, recoil: 0.07, pierce: 2 } },
+  scar: { n: 'FN SCAR-H', cat: 'weapon', stack: 1, v: 460, base: 'g36', sc: 1.06, tint: '#8a7a55', w: { type: 'gun', ammo: '762n', mag: 20, dmg: 60, rate: 9.5, auto: true, spread: 0.035, noise: 1450, reload: 2.5, speed: 2300, range: 1150, recoil: 0.06, pierce: 2 } },
+  svd: { n: 'Dragunow SWD', cat: 'weapon', stack: 1, v: 420, base: 'ak', sc: 1.25, w: { type: 'gun', ammo: '762n', mag: 10, dmg: 130, rate: 2.2, spread: 0.012, noise: 1500, reload: 2.8, speed: 2500, range: 1500, recoil: 0.14, pierce: 3, scope: true } },
+  awm: { n: 'Accuracy AWM .338', cat: 'weapon', stack: 1, v: 650, base: 'k98', sc: 1.1, tint: '#4a5a3a', w: { type: 'gun', ammo: '338', mag: 5, dmg: 230, rate: 0.75, spread: 0.006, noise: 1600, reload: 3.4, speed: 2800, range: 1900, recoil: 0.22, pierce: 4, scope: true } },
+  barrett: { n: 'Barrett M82 .50', cat: 'weapon', stack: 1, v: 950, base: 'k98', sc: 1.35, tint: '#2a2a2a', w: { type: 'gun', ammo: '50bmg', mag: 10, dmg: 340, rate: 1.2, spread: 0.008, noise: 1900, reload: 3.8, speed: 2900, range: 2200, recoil: 0.3, pierce: 6, scope: true } },
+  m249: { n: 'FN M249 MG', cat: 'weapon', stack: 1, v: 720, base: 'g36', sc: 1.2, tint: '#2c2d2a', w: { type: 'gun', ammo: '556', mag: 100, dmg: 36, rate: 13, auto: true, spread: 0.06, noise: 1400, reload: 4.5, speed: 2000, range: 1000, recoil: 0.04, heavy: 0.8 } },
+  mg3: { n: 'MG3 (Bundeswehr)', cat: 'weapon', stack: 1, v: 880, base: 'ak', sc: 1.3, tint: '#2a2c26', w: { type: 'gun', ammo: '762n', mag: 100, dmg: 50, rate: 19, auto: true, spread: 0.065, noise: 1600, reload: 5, speed: 2300, range: 1100, recoil: 0.05, heavy: 0.75, pierce: 2 } },
+  minigun: { n: 'M134 Minigun', cat: 'weapon', stack: 1, v: 2400, w: { type: 'gun', ammo: '762n', mag: 300, dmg: 46, rate: 42, auto: true, spread: 0.075, noise: 2000, reload: 6, speed: 2300, range: 1100, recoil: 0.02, heavy: 0.55, pierce: 2, spin: true } },
+  rpg: { n: 'RPG-7 Raketenwerfer', cat: 'weapon', stack: 1, v: 2000, w: { type: 'gun', ammo: 'rakete', mag: 1, dmg: 460, rate: 0.6, spread: 0.01, noise: 2000, reload: 2.6, speed: 1500, range: 1800, recoil: 0.3, rocket: true, heavy: 0.8 } },
+  '45acp': { n: '.45 ACP Munition', cat: 'ammo', stack: 75, v: 1.0 },
+  '50ae': { n: '.50 AE Patronen', cat: 'ammo', stack: 35, v: 3.0 },
+  '57': { n: '5,7×28 Munition', cat: 'ammo', stack: 150, v: 1.2 },
+  '762n': { n: '7,62×51 NATO', cat: 'ammo', stack: 200, v: 1.8 },
+  '338': { n: '.338 Lapua Magnum', cat: 'ammo', stack: 30, v: 6 },
+  '50bmg': { n: '.50 BMG Patronen', cat: 'ammo', stack: 30, v: 9 },
+  rakete: { n: 'PG-7 Rakete', cat: 'ammo', stack: 6, v: 60 },
+});
+function isPistol(id) { const d = ITEMS[id]; const P3 = ['glock', 'p99', 'revolver']; return !!d && (P3.includes(id) || P3.includes(d.base)); }
+
 const LOOT = {
   kitchen: [['suppe', 8], ['ravioli', 7], ['eintopf', 4], ['thunfisch', 6], ['knaecke', 5], ['brot', 4], ['wasser', 6], ['saft', 4], ['cola', 4], ['bier', 3], ['messer', 3], ['hundefutter', 2], ['schoko', 3]],
   fridge: [['wasser', 6], ['cola', 5], ['bier', 6], ['saft', 4], ['apfel', 4], ['dreckwasser', 2], ['energy', 2]],
@@ -81,9 +121,9 @@ const LOOT = {
   register: [['zigaretten', 5], ['batterie', 3], ['schoko', 3], ['handy', 1]],
   pharmacy: [['verband', 6], ['medkit', 3], ['schmerz', 6], ['jod', 5], ['radaway', 1.5]],
   hospital: [['verband', 6], ['medkit', 4], ['schmerz', 4], ['jod', 3], ['radaway', 2], ['wasser', 2]],
-  locker_police: [['glock', 3], ['p99', 3], ['mp5', 1], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
+  locker_police: [['glock', 3], ['p99', 3], ['mp5', 1], ['usp', 1], ['ump', 0.5], ['45acp', 2, 8, 24], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
   gunsafe: [['revolver', 3], ['k98', 2], ['shotgun', 3], ['glock', 2], ['357', 4, 6, 18], ['8mm', 4, 5, 15], ['12g', 4, 6, 14], ['9mm', 4, 10, 30]],
-  military: [['g36', 3], ['ak', 1], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
+  military: [['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
   tools: [['brechstange', 4], ['axt', 1.5], ['werkzeug', 3], ['klebeband', 5], ['kanister', 2], ['leerkanister', 3], ['batterie', 3], ['machete', 1.5]],
   garage: [['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
   fire: [['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
@@ -123,6 +163,19 @@ const ICON = (() => {
   function guard(c, x, y, w, h) { c.strokeStyle = '#1b1c1e'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - 1, y + h, x + w * 0.5, y + h); c.lineTo(x + w, y + h * 0.4); c.stroke(); c.strokeStyle = '#2a2a2a'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x + w * 0.45, y + 1); c.quadraticCurveTo(x + w * 0.35, y + h * 0.6, x + w * 0.5, y + h * 0.75); c.stroke(); }
   // Zeichnet jede Waffe in einem Koordinatensystem 120 x 60 (Mündung rechts)
   const W = {
+    minigun(c) {
+      for (let i = 0; i < 6; i++) { const y = 22 + i * 2.6; c.fillStyle = i % 2 ? '#2a2c2e' : '#3a3d40'; c.fillRect(46, y, 72, 2.4); }
+      P(c, [[112, 20], [118, 20], [118, 38], [112, 38]], '#1a1a1a'); P(c, [[70, 19], [74, 19], [74, 39], [70, 39]], '#1a1a1a');
+      P(c, [[14, 16], [48, 16], [50, 42], [12, 42]], metal(c, 16, 42, '#34373a')); P(c, [[2, 22], [14, 22], [14, 36], [2, 36]], '#222');
+      P(c, [[26, 4], [32, 4], [34, 16], [24, 16]], '#1e1e1e'); P(c, [[18, 42], [44, 42], [44, 58], [18, 58]], '#4b5320'); c.fillStyle = '#e8c21a'; c.font = 'bold 6px sans-serif'; c.fillText('7.62', 23, 53);
+      P(c, [[30, 42], [36, 42], [38, 50], [28, 50]], '#151515'); hl(c, 16, 18, 46);
+    },
+    rpg(c) {
+      P(c, [[4, 26], [96, 26], [96, 36], [4, 36]], metal(c, 26, 36, '#4b5320')); P(c, [[0, 24], [8, 24], [8, 38], [0, 38]], '#2a2a22');
+      P(c, [[96, 24], [100, 22], [112, 26], [120, 31], [112, 36], [100, 40], [96, 38]], '#3a4018'); P(c, [[92, 22], [98, 22], [98, 40], [92, 40]], '#5a5a48');
+      P(c, [[34, 18], [60, 18], [60, 26], [34, 26]], '#6b4a2a'); grain(c, 34, 18, 60, 26, 3);
+      P(c, [[40, 36], [46, 36], [48, 52], [40, 52]], '#1e1e1e'); P(c, [[60, 36], [66, 36], [66, 50], [60, 50]], '#1e1e1e'); P(c, [[50, 16], [56, 16], [56, 26], [50, 26]], '#1a1a1a'); hl(c, 6, 27, 94);
+    },
     glock(c) {
       P(c, [[28, 34], [48, 34], [46, 37], [42, 56], [27, 56], [24, 52], [27, 38]], '#1e1f21'); // Griff
       c.fillStyle = 'rgba(255,255,255,0.06)'; for (let y = 40; y < 54; y += 2) for (let x = 28; x < 42; x += 2) c.fillRect(x + (y % 4 ? 1 : 0), y, 1, 1);
@@ -281,14 +334,16 @@ const ICON = (() => {
       c.fillStyle = '#999'; c.fillRect(24, 32, 16, 2);
     };
     switch (id) {
-      case '9mm': case '357': case '556': case '762': case '8mm': case '12g': {
-        const shot = id === '12g'; const long = id === '556' || id === '762' || id === '8mm';
+      case '9mm': case '357': case '556': case '762': case '8mm': case '12g': case '45acp': case '50ae': case '57': case '762n': case '338': case '50bmg': {
+        const shot = id === '12g'; const long = ['556', '762', '8mm', '762n', '338', '50bmg', '57'].includes(id);
         for (let i = 0; i < 4; i++) {
           const x = 14 + i * 10, top = long ? 8 : shot ? 14 : 22;
           if (shot) { c.fillStyle = '#b71c1c'; c.fillRect(x, top, 8, 32); c.fillStyle = '#c9a227'; c.fillRect(x, top + 32, 8, 8); }
           else { const g = c.createLinearGradient(x, 0, x + 8, 0); g.addColorStop(0, '#8a6d1a'); g.addColorStop(0.5, '#f0d060'); g.addColorStop(1, '#7a5d10'); c.fillStyle = g; c.fillRect(x, top + 10, 8, 46 - top - 4); c.fillStyle = id === '357' ? '#9e9e9e' : '#b8733a'; c.beginPath(); c.moveTo(x, top + 10); c.quadraticCurveTo(x + 4, top - (long ? 6 : 2), x + 8, top + 10); c.fill(); }
         }
-        c.fillStyle = '#fff'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.fillText({ '9mm': '9mm', '357': '.357', '556': '5.56', '762': '7.62', '8mm': '8x57', '12g': '12/70' }[id], 32, 61); break;
+        c.fillStyle = '#fff'; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.fillText({ '9mm': '9mm', '357': '.357', '556': '5.56', '762': '7.62', '8mm': '8x57', '12g': '12/70', '45acp': '.45', '50ae': '.50AE', '57': '5.7', '762n': '7.62N', '338': '.338', '50bmg': '.50BMG' }[id], 32, 61); break;
+      }
+      case 'rakete': { c.fillStyle = '#4b5320'; c.fillRect(10, 26, 30, 12); c.fillStyle = '#3a4018'; c.beginPath(); c.moveTo(40, 22); c.lineTo(56, 32); c.lineTo(40, 42); c.fill(); c.fillStyle = '#6a6a5a'; c.fillRect(4, 28, 8, 8); c.fillStyle = '#222'; for (const y of [22, 38]) c.fillRect(2, y, 8, 4); break;
       }
       case 'verband': c.fillStyle = '#f5f5f0'; c.beginPath(); c.arc(32, 32, 18, 0, TAU); c.fill(); c.fillStyle = '#ddd'; c.beginPath(); c.arc(32, 32, 7, 0, TAU); c.fill(); c.strokeStyle = '#ccc'; c.beginPath(); c.arc(32, 32, 13, 0, TAU); c.stroke(); c.fillStyle = '#f5f5f0'; c.fillRect(32, 46, 22, 6); break;
       case 'medkit': box('#c62828', ''); c.fillStyle = '#fff'; c.fillRect(28, 22, 8, 22); c.fillRect(21, 29, 22, 8); c.fillStyle = '#333'; c.fillRect(26, 12, 12, 5); break;
@@ -310,10 +365,10 @@ const ICON = (() => {
       case 'weste': case 'bwweste': { const col = id === 'weste' ? '#263238' : '#5b6236'; const g = c.createLinearGradient(10, 0, 54, 0); g.addColorStop(0, shade(col, -0.4)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.4)); c.fillStyle = g; c.beginPath(); c.moveTo(14, 8); c.lineTo(24, 8); c.quadraticCurveTo(32, 16, 40, 8); c.lineTo(50, 8); c.lineTo(54, 56); c.lineTo(10, 56); c.fill(); c.fillStyle = shade(col, -0.25); for (let i = 0; i < 3; i++) c.fillRect(16 + i * 11, 36, 9, 14); if (id === 'weste') { c.fillStyle = '#fff'; c.font = 'bold 7px sans-serif'; c.textAlign = 'center'; c.fillText('POLIZEI', 32, 30); } break; }
     }
   }
-  const BB = { glock: [18, 14, 96, 58], p99: [18, 14, 94, 58], revolver: [14, 13, 106, 58], messer: [8, 22, 112, 38], baseball: [4, 20, 118, 40], brechstange: [4, 16, 118, 38], machete: [2, 20, 118, 38], axt: [4, 6, 118, 52], mp5: [2, 10, 114, 60], shotgun: [0, 16, 120, 42], g36: [0, 4, 120, 58], ak: [0, 14, 118, 60], k98: [0, 14, 120, 44] };
+  const BB = { glock: [18, 14, 96, 58], p99: [18, 14, 94, 58], revolver: [14, 13, 106, 58], messer: [8, 22, 112, 38], baseball: [4, 20, 118, 40], brechstange: [4, 16, 118, 38], machete: [2, 20, 118, 38], axt: [4, 6, 118, 52], mp5: [2, 10, 114, 60], shotgun: [0, 16, 120, 42], g36: [0, 4, 120, 58], ak: [0, 14, 118, 60], k98: [0, 14, 120, 44], minigun: [0, 2, 122, 60], rpg: [0, 16, 122, 54] };
   function draw(c, id, s) {
     const d = ITEMS[id]; c.save();
-    if (d.cat === 'weapon') { const bb = BB[id] || [0, 0, 120, 60]; const bw = bb[2] - bb[0], bh = bb[3] - bb[1]; const k = Math.min(s * 0.94 / bw, s * 0.94 / bh); c.translate(s / 2, s / 2); c.scale(k, k); c.translate(-(bb[0] + bw / 2), -(bb[1] + bh / 2)); W[id](c); }
+    if (d.cat === 'weapon') { const wid = W[id] ? id : d.base; const bb = BB[id] || BB[wid] || [0, 0, 120, 60]; const bw = bb[2] - bb[0], bh = bb[3] - bb[1]; const k = Math.min(s * 0.94 / bw, s * 0.94 / bh); c.translate(s / 2, s / 2); c.scale(k, k); c.translate(-(bb[0] + bw / 2), -(bb[1] + bh / 2)); W[wid](c); if (d.tint && !W[id]) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.45; c.fillStyle = d.tint; c.fillRect(bb[0], bb[1], bw, bh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } }
     else { c.scale(s / 64, s / 64); if (d.cat === 'food' || d.cat === 'drink') food(c, id); else other(c, id); }
     c.restore();
   }
@@ -325,13 +380,13 @@ const ICON = (() => {
   // Draufsicht-Zeichnung der gehaltenen Waffe (x nach vorne)
   function held(c, id) {
     const d = ITEMS[id]; if (!d || !d.w) return;
-    const len = { glock: 14, p99: 14, revolver: 16, mp5: 22, shotgun: 30, g36: 30, ak: 30, k98: 36, messer: 12, baseball: 24, brechstange: 24, machete: 22, axt: 24 }[id] || 16;
+    const LEN = { glock: 14, p99: 14, revolver: 16, mp5: 22, shotgun: 30, g36: 30, ak: 30, k98: 36, messer: 12, baseball: 24, brechstange: 24, machete: 22, axt: 24, minigun: 34, rpg: 38 }; const len = (LEN[id] || LEN[d.base] || 16) * (d.sc || 1);
     if (d.w.type === 'gun') {
       c.fillStyle = '#1d1e20'; c.fillRect(4, -2, len, 4);
       c.fillStyle = id === 'k98' || id === 'shotgun' || id === 'ak' ? '#6b4020' : '#2a2c2f'; c.fillRect(0, -2.5, len * 0.45, 5);
       c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(4, -1.5, len, 1);
     } else {
-      const col = { messer: '#cfd4d8', baseball: '#c9955c', brechstange: '#6b2020', machete: '#a8afb5', axt: '#8a5f30' }[id];
+      const col = d.tint || { messer: '#cfd4d8', baseball: '#c9955c', brechstange: '#6b2020', machete: '#a8afb5', axt: '#8a5f30' }[d.base || id] || '#999';
       c.fillStyle = col; c.fillRect(2, -1.5, len, 3);
       if (id === 'axt') { c.fillStyle = '#b01e1e'; c.fillRect(len - 4, -6, 6, 12); c.fillStyle = '#ccc'; c.fillRect(len - 2, 2, 4, 5); }
       if (id === 'messer' || id === 'machete') { c.fillStyle = '#222'; c.fillRect(0, -2, 6, 4); }
