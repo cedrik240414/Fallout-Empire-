@@ -46,8 +46,11 @@
   <button class="rbtn" id="btnJump" data-k="jump">⤒<small>Springen</small></button><button class="rbtn" id="btnAim" data-k="aim">◎<small>Zielen</small></button><button class="rbtn" id="btnE" data-k="e">E</button><button class="rbtn" id="btnCar" data-k="f">🚗︎</button><button class="rbtn" id="btnSneak" data-k="c">Schlei-<br>chen</button><button class="rbtn" id="btnAdmin" data-k="o">🛡︎<small>Admin</small></button>
   <button id="btnFire" aria-label="Feuern / Angreifen"><span>FEUER</span><small id="fireAmmo"></small></button>
   <div id="tbtns">
-    <button data-k="shift">Sprint</button><button data-k="r">R</button>
-    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="x">Akten</button><button data-k="b">Bauen</button><button data-k="y">Basis</button><button data-k="n" class="adm">Fliegen</button><button data-k="o" class="adm">Admin</button><button data-k="k" class="onl">Rang</button>
+    <button data-k="shift">Sprint</button><button data-k="r">R</button><button data-k="tab">Inv</button>
+    <button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button>
+  </div>
+  <div id="tbtns2" class="tbtns2">
+    <button data-k="m">Karte</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="x">Akten</button><button data-k="b">Bauen</button><button data-k="y">Basis</button><button data-k="k" class="onl">Rang</button><button data-k="n" class="adm">Fliegen</button><button data-k="o" class="adm">Admin</button>
   </div>
 </div>
 
@@ -90,7 +93,7 @@
 </div>
 <div id="panel-garage" class="panel hidden">
   <div class="phead"><h2>Werkstatt · Dein Auto</h2><span class="muted" id="garcaps"></span><button class="x" data-close>✕</button></div>
-  <div class="pbody"><button class="btn admbtn hidden" id="gadmin">🛡 Admin-Menü</button><div id="garstat" class="garstat"></div><div class="talkh">Tuning</div><div id="gartune"></div><div class="talkh">Service</div><div id="garserv" class="garserv"></div><div class="talkh">Lackierung (20 D-Mark)</div><div id="garpaint" class="garpaint"></div><div class="talkh">Deine Autos (welches steht hier?)</div><div id="garcars"></div></div>
+  <div class="pbody"><button class="btn admbtn hidden" id="gadmin">🛡 Admin-Menü</button><button class="btn" id="gtrunk">🧳 Kofferraum dieses Autos</button><div id="garstat" class="garstat"></div><div class="talkh">Tuning</div><div id="gartune"></div><div class="talkh">Service</div><div id="garserv" class="garserv"></div><div class="talkh">Lackierung (20 D-Mark)</div><div id="garpaint" class="garpaint"></div><div class="talkh">Deine Autos (welches steht hier?)</div><div id="garcars"></div></div>
 </div>
 <div id="panel-info" class="panel hidden">
   <div class="phead"><h2 id="infot">Info</h2><button class="x" data-close>✕</button></div>

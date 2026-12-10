@@ -55,6 +55,109 @@ WILD.readLore = (f) => {
   else if (isNew) msg(`Geheimakte gefunden (${L.length}/8) – im Menü unter „Akten“ nachlesbar.`, 'good');
 };
 WILD.loreHTML = () => { const L = WILD.read(); return WILD.LORE.map(([t, txt], i) => L.includes(i) ? `<div class="talkh">${i + 1}. ${t}</div><p class="lore">${txt}</p>` : `<div class="talkh muted">${i + 1}. ???</div>`).join('') + `<p class="muted">${L.length}/8 gefunden.</p>`; };
-WILD.reset = () => { G.lore = []; G.labsOpen = []; };
-WILD.save = () => ({ lore: G.lore || [], labs: G.labsOpen || [] });
-WILD.load = (d) => { WILD.reset(); if (!d) return; G.lore = (d.lore || []).filter(n => n >= 0 && n < 8); G.labsOpen = d.labs || []; };
+
+// ---------- Reisende Händler: ziehen mit zwei Wachen zwischen den Siedlungen umher ----------
+WILD.caravans = []; WILD.resc = null;
+const CV_NAMES = ['Ömer', 'Gisela', 'Bruno'];
+WILD.initCaravans = () => {
+  const S = WORLD.safes; WILD.caravans = []; if (S.length < 2) return;
+  for (let i = 0; i < 3; i++) { const from = (i * 2 + 1) % S.length, to = (from + 1 + i) % S.length; const s = S[from]; const t = i / 3;
+    const mk = (role, k) => ({ name: role === 'trader' ? CV_NAMES[i] : 'Wache', role, x: s.x, y: s.y, a: 0, w: role === 'trader' ? null : ['g36', 'ak', 'mp5'][k], ph: 0, mv: false, sp: false, kick: 0, sn: false, fireT: 0,
+      look: role === 'trader' ? { skin: ['#c99a74', '#e0b48c', '#b88a64'][i], shirt: ['#7a5a2a', '#5a2a4a', '#2a4a5a'][i], pants: '#3a3020', hair: '#4a3a2a', backpack: '#6a4a22', cap: true, capC: '#8a6a3a' } : { skin: '#c99a74', shirt: '#3d3f36', pants: '#2e302a', hair: '#2a1a0a', vest: '#2a2c22', helmet: true } });
+    const cv = { i, at: from, to, x: s.x, y: s.y, wait: 30 + i * 50, mem: [mk('trader'), mk('guard', i % 3), mk('guard', (i + 1) % 3)] };
+    // schon unterwegs: Startpunkt entlang der Strecke
+    const d = S[to]; cv.x = s.x + (d.x - s.x) * t; cv.y = s.y + (d.y - s.y) * t; WILD.caravans.push(cv); }
+};
+WILD.SHOP = (cv) => ({ n: 'Reisender Händler ' + cv.mem[0].name, tabs: ['waffen', 'munition', 'ruestung', 'versorgung', 'ausruestung'], disc: 0.85, sell: 1.25 });
+function cvUpdate(cv, dt) {
+  const S = WORLD.safes; const dest = S[cv.to]; const d = dist(cv.x, cv.y, dest.x, dest.y); let moving = false, a = Math.atan2(dest.y - cv.y, dest.x - cv.x);
+  if (cv.wait > 0) { cv.wait -= dt; if (cv.wait <= 0) { cv.at = cv.to; let n = cv.to; while (n === cv.to) n = R.int(0, S.length - 1); cv.to = n; } }
+  else if (d > dest.r * 0.55) { const busy = WILD.near(cv) && (G.panel === 'shop' && G.shopKind && G.shopKind.cv === cv); if (!busy) { const k = Math.min(d, 62 * dt); cv.x += Math.cos(a) * k; cv.y += Math.sin(a) * k; moving = true; } }
+  else cv.wait = R.range(90, 160);
+  const ca = Math.cos(a), sa = Math.sin(a);
+  cv.mem.forEach((m, j) => { const off = j === 0 ? [0, 0] : [-38, j === 1 ? 26 : -26]; const tx = cv.x + ca * off[0] - sa * off[1], ty = cv.y + sa * off[0] + ca * off[1];
+    m.mv = moving; if (moving) { m.a = a; m.ph += dt * 15; } m.x = tx; m.y = ty; m.kick = Math.max(0, m.kick - dt * 6); m.fireT -= dt; });
+  // Wachen verteidigen den Händler
+  if (G.scene !== 'world' || dist2(cv.x, cv.y, P.x, P.y) > 2600 * 2600) return;
+  for (const g of cv.mem) { if (!g.w) continue; let tg = null, td = 480; for (const z of G.zombies) { if (!z.alive || z.ghost || z.T.animal) continue; const dz = dist(g.x, g.y, z.x, z.y); if (dz < td) { td = dz; tg = z; } }
+    if (tg) { g.a = Math.atan2(tg.y - g.y, tg.x - g.x); if (g.fireT <= 0) { g.fireT = R.range(0.35, 0.7); g.kick = 1; AUDIO.S.shot(g.w); G.tracers.push({ x0: g.x + Math.cos(g.a) * 18, y0: g.y + Math.sin(g.a) * 18, x1: tg.x, y1: tg.y, life: 0.05 }); if (R() < 0.7) hitZombie(tg, 34, Math.cos(g.a), Math.sin(g.a), 50, G.zombies); } } }
+}
+WILD.near = (cv) => dist2(cv.x, cv.y, P.x, P.y) < 300 * 300;
+
+// ---------- Überlebende retten: eingekesselt von Zombies, danach Teil des Teams ----------
+const SV_NAMES = ['Jonas', 'Aylin', 'Marek', 'Heike', 'Bastian', 'Nele', 'Yusuf', 'Rosi', 'Pawel', 'Tamara', 'Ingo', 'Selin'];
+const SV_GUNS = ['glock', 'p99', 'revolver', 'shotgun', 'mp5', 'k98'];
+WILD.rescued = () => (G.rescued = G.rescued || []);
+WILD.addRescued = (r, i) => { if (!WORLD.npcs) WORLD.npcs = []; const id = 100 + i; if (WORLD.npcs.some(n => n.id === id)) return WORLD.npcs.find(n => n.id === id); const s = WORLD.safes[0];
+  const n = { id, name: r.name, x: s.x, y: s.y, hx: s.x, hy: s.y, a: 0, w: r.w, w0: r.w, cost: 0, hp: 100, mode: 'bunker', ph: 0, mv: false, sp: false, kick: 0, sn: false, fireT: 0, look: r.look, rescued: true }; WORLD.npcs.push(n); return n; };
+WILD.dropRescued = () => { if (WORLD.npcs) WORLD.npcs = WORLD.npcs.filter(n => !n.rescued); };
+function rescSpawn() {
+  if (WILD.rescued().length >= SV_NAMES.length || G.scene !== 'world' || inSafe()) return;
+  for (let k = 0; k < 30; k++) { const a = R.range(0, TAU), d = R.range(1100, 1700); const x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d;
+    if (!inYellow(x, y) || inWater(x, y) || nearWater(x, y, 80) || SURV.inBase(x, y, 300) || safeAt(x, y) >= 0 || polyEdgeDist(x, y, GEO.yellow) < 700) continue;
+    if (WORLD.bhash.query(x - 60, y - 60, x + 60, y + 60).some(b => pointInOBB(x, y, b, 30))) continue;
+    const used = WILD.rescued().map(r => r.name); const name = R.pick(SV_NAMES.filter(n => !used.includes(n)));
+    const look = { skin: R.pick(['#c99a74', '#e0b48c', '#8a5a3a', '#b88a64', '#f1cfb0']), shirt: R.pick(['#5a3a2a', '#2a4a6a', '#6a2a2a', '#3a5a3a', '#7a6a3a']), pants: R.pick(['#2e2e34', '#3a3020', '#1e2a3a']), hair: R.pick(['#3a2a1a', '#1a1a1a', '#8a6a3a', '#b0a070']), backpack: R() < 0.5 ? '#5a4a2a' : null };
+    WILD.resc = { name, x, y, a: R.range(0, TAU), w: R.pick(SV_GUNS), look, ph: 0, mv: false, sp: false, kick: 0, sn: false, mat: false, t: 0, n: Math.min(10, 5 + Math.floor(G.day / 2)) };
+    msg(`📻 Funkspruch: „Hilfe! Hier ist ${name}, ich sitze fest, überall Zombies!“ – Signal auf der Karte (SOS).`, 'warn'); AUDIO.S.empty(); return; }
+}
+function rescUpdate(dt) {
+  const r = WILD.resc; if (!r) return; r.t += dt;
+  const d = dist(r.x, r.y, P.x, P.y);
+  if (!r.mat && G.scene === 'world' && d < 1900) { r.mat = true; for (let i = 0; i < r.n; i++) { const a = i / r.n * TAU + R.range(-0.3, 0.3), dd = R.range(70, 170); const x = r.x + Math.cos(a) * dd, y = r.y + Math.sin(a) * dd; if (inWater(x, y)) continue; const rr = R(); const z = mkZombie(x, y, rr < 0.7 ? 'walker' : rr < 0.9 ? 'runner' : 'brute'); z.siege = r; z.state = 'wander'; G.zombies.push(z); } }
+  if (r.mat && d > 3500 && !WILD.siegeLeft()) r.mat = false;
+  // Überlebende(r) dreht sich zu den nächsten Zombies und duckt sich
+  let best = null, bd = 400; for (const z of G.zombies) if (z.alive && z.siege === r) { const dz = dist(z.x, z.y, r.x, r.y); if (dz < bd) { bd = dz; best = z; } }
+  if (best) r.a = Math.atan2(best.y - r.y, best.x - r.x); else if (d < 400) r.a = Math.atan2(P.y - r.y, P.x - r.x);
+  if (r.t > 900 && d > 2500) { msg(`📻 Der Funkkontakt zu ${r.name} ist abgerissen …`, 'warn'); for (const z of G.zombies) if (z.siege === r) z.siege = null; WILD.resc = null; }
+}
+WILD.siegeLeft = () => { const r = WILD.resc; if (!r) return 0; return G.zombies.filter(z => z.alive && z.siege === r && dist2(z.x, z.y, r.x, r.y) < 700 * 700).length; };
+WILD.rescue = () => {
+  const r = WILD.resc; if (!r) return; const L = WILD.rescued(); const rec = { name: r.name, look: r.look, w: r.w }; L.push(rec); WILD.resc = null;
+  for (const z of G.zombies) if (z.siege === r) z.siege = null;
+  const n = WILD.addRescued(rec, L.length - 1); const fol = npcFollowers().length < NPC_MAX_FOLLOW; n.mode = fol ? 'follow' : (myPlot() ? 'base' : 'bunker'); n.x = r.x; n.y = r.y; if (!fol) { const [x, y] = npcHomeSpot(n); n.x = x; n.y = y; }
+  P.caps += 40; G.stats.rescued = (G.stats.rescued || 0) + 1; AUDIO.S.buy();
+  msg(`${r.name}: „Danke! Ich bin dabei.“ ${fol ? 'Kommt mit dir.' : n.mode === 'base' ? 'Bewacht jetzt deine Basis.' : 'Wartet im Bunker.'} (Team-Menü: Basis bewachen, mitkommen, Waffe geben)`, 'good'); save(true);
+};
+function npcHomeSpot(n) { if (n.mode === 'base') { const pl = myPlot(); if (pl) { const a = n.id * 1.3 + 0.2; return [pl.x + Math.cos(a) * pl.r * 0.45, pl.y + Math.sin(a) * pl.r * 0.45]; } } return npcBunkerSpot(n); }
+
+// ---------- Auto als mobile Basis: Kofferraum und im Auto schlafen ----------
+const TRUNK = { polo: 8, golf: 10, kombi: 18, mercedes: 12, transporter: 28, polizei: 12, motorrad: 4, lkw: 36, wolf: 18 };
+WILD.trunkOf = (c) => { const rec = FLEET.recOf(c); if (!rec) return null; const i = fleet().indexOf(rec); const T = (G.trunks = G.trunks || {}); return { list: T[i] || (T[i] = []), max: TRUNK[c.model] || 10, i }; };
+WILD.carMenu = (c) => {
+  G.menuCar = c; const tr = WILD.trunkOf(c); const h = G.time / 60; const night = h >= 19 || h < 6;
+  UI.info('Dein Auto · mobile Basis', `<p class="muted">Dein Auto ist deine Basis unterwegs: Vorräte im Kofferraum bleiben für immer gespeichert, und nachts kannst du darin übernachten (speichert das Spiel).</p>
+    <div class="mbtn"><button class="btn" onclick="WILD.openTrunk()">🧳 Kofferraum (${tr ? tr.list.length : 0}/${tr ? tr.max : 0})</button> <button class="btn" onclick="WILD.carSleep()" ${night ? '' : 'disabled'}>🌙 Im Auto schlafen${night ? '' : ' (ab 19 Uhr)'}</button></div>`);
+};
+WILD.openTrunk = () => { const c = G.menuCar; const tr = c && WILD.trunkOf(c); if (!tr) return; UI.openLoot(tr.list, `Kofferraum (${(CARSHOP[c.model] || { n: c.model }).n})`, true, tr.max); };
+WILD.carSleep = () => {
+  const c = G.menuCar; if (!c) return; const near = G.zombies.filter(z => z.alive && !z.T.animal && dist2(z.x, z.y, c.x, c.y) < 450 * 450).length;
+  if (near) { msg(`Zu gefährlich – ${near} Zombie${near > 1 ? 's' : ''} in der Nähe. Fahr erst weg.`, 'warn'); return; }
+  UI.close(); G.carSlept = true; goSleep(false);
+};
+
+// ---------- Gemeinsames Update, Interaktion, Karte ----------
+let rescT = 120;
+WILD.update = (dt) => {
+  if (!WILD.caravans.length && WORLD.safes && WORLD.safes.length > 1) WILD.initCaravans();
+  for (const cv of WILD.caravans) cvUpdate(cv, dt);
+  if (G.scene === 'world') { rescT -= dt; if (rescT <= 0) { rescT = R.range(180, 360); if (!WILD.resc && R() < 0.7) rescSpawn(); } }
+  rescUpdate(dt);
+};
+WILD.walkers = () => { const out = []; for (const cv of WILD.caravans) out.push(...cv.mem); if (WILD.resc) out.push(WILD.resc); return out; };
+WILD.interact = () => {
+  for (const cv of WILD.caravans) { const t = cv.mem[0]; if (dist2(t.x, t.y, P.x, P.y) < 70 * 70) return { t: 'caravan', cv, label: `[E] Reisender Händler ${t.name}: Handeln (−15 % beim Kauf, +25 % beim Verkauf)` }; }
+  const r = WILD.resc; if (r && dist2(r.x, r.y, P.x, P.y) < 70 * 70) { const n = WILD.siegeLeft(); return n ? { t: 'locked', label: `${r.name}: „Erst die Zombies! Es sind noch ${n}!“` } : { t: 'rescue', label: `[E] ${r.name} retten und ins Team holen` }; }
+  return null;
+};
+WILD.openCaravan = (cv) => { const SK = WILD.SHOP(cv); SK.cv = cv; G.shopKind = SK; UI.shopTab = SK.tabs[0]; UI.open('shop'); };
+WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); return out; };
+
+WILD.reset = () => { G.lore = []; G.labsOpen = []; G.rescued = []; G.trunks = {}; WILD.resc = null; WILD.dropRescued(); rescT = 120; };
+WILD.save = () => { const ser = it => it ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel } : null; const tr = {}; for (const k in G.trunks || {}) if (G.trunks[k].length) tr[k] = G.trunks[k].map(ser).filter(Boolean);
+  return { lore: G.lore || [], labs: G.labsOpen || [], resc: (G.rescued || []).map(r => [r.name, r.w, r.look]), trunks: tr }; };
+WILD.load = (d) => { WILD.reset(); if (!d) return; G.lore = (d.lore || []).filter(n => n >= 0 && n < 8); G.labsOpen = d.labs || [];
+  G.rescued = (d.resc || []).filter(r => Array.isArray(r) && typeof r[0] === 'string').map(([name, w, look]) => ({ name, w: ITEMS[w] && ITEMS[w].w ? w : 'glock', look: look || {} })); G.rescued.forEach((r, i) => WILD.addRescued(r, i));
+  const de = o => o && ITEMS[o.id] ? Object.assign({ id: o.id, q: o.q || 1 }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}) : null;
+  G.trunks = {}; for (const k in d.trunks || {}) G.trunks[k] = d.trunks[k].map(de).filter(Boolean); };
+WILD.spawnRescue = () => rescSpawn();

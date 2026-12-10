@@ -167,3 +167,9 @@ body.touch #netinfo{position:fixed;top:8px;left:50%;transform:translateX(-50%);z
 .li.ammoown { height: auto; min-height: 0; padding: 6px 8px; flex-shrink: 0; }
 .li.ammoown .ambtns { width: 100%; justify-content: flex-end; }
 .lore{line-height:1.5;font-style:italic;margin:4px 0 10px;color:#e8dcc0}
+/* iPad: Schnellleiste unten in der Mitte, Menüknöpfe oben als Leiste */
+body.touch #hotbar{top:auto;bottom:10px}body.touch #hotbar .slot{width:44px;height:44px}
+#tbtns2{position:absolute;left:50%;transform:translateX(-50%);top:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:calc(100vw - 460px);pointer-events:auto}
+#tbtns2 button{height:40px;padding:0 10px;border-radius:8px;background:rgba(20,22,16,.7);border:1px solid rgba(232,194,26,.4);color:var(--ink);font:600 14px Oswald}
+#tbtns2 .onl{display:none}body.online #tbtns2 .onl{display:block}#tbtns2 .adm{display:none}body.admin #tbtns2 .adm{display:block}
+body.touch #netinfo{top:58px}body.touch #mtrack{top:100px}

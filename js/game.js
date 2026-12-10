@@ -227,7 +227,7 @@ function isLocked(o, type) {
 const hasBar = () => invCount('brechstange') > 0;
 function lockedIt(o, n, extra) { return hasBar() ? Object.assign({ label: `[E halten] 🔒 ${n} aufbrechen (Brechstange)`, dur: 2.6, pry: true }, extra) : { t: 'locked', n, label: `🔒 ${n} ist verschlossen – du brauchst eine Brechstange` }; }
 function findInteract() {
-  if (P.car) return { t: 'exitcar', label: '[F] Aussteigen' };
+  if (P.car) return P.car.own && !P.car.heli && Math.abs(P.car.spd || 0) < 15 && FLEET.recOf(P.car) ? { t: 'carmenu', c: P.car, label: '[F] Aussteigen · [E] Kofferraum & im Auto schlafen' } : { t: 'exitcar', label: '[F] Aussteigen' };
   if (G.scene === 'interior') {
     const I = G.I;
     const dx = (I.doorX + 0.5) * T, dy = (I.H - 1) * T; if (dist(P.x, P.y, dx, dy) < 40) return { t: 'exit', label: '[E] Gebäude verlassen' };
@@ -237,16 +237,18 @@ function findInteract() {
     for (const g of I.items) { const d = dist(P.x, P.y, g.x, g.y); if (d < 30 && d < bd + 10) { best = { t: 'pickup', g, label: (ITEMS[g.item.id].cat === 'weapon' && P.weapon ? '[E] Tauschen: ' + ITEMS[P.weapon.id].n + ' → ' : '[E] Aufheben: ') + ITEMS[g.item.id].n + (g.item.q > 1 ? ' ×' + g.item.q : '') }; bd = d; } }
     return best;
   }
+  { const w = WILD.interact(); if (w) return w; }
   let best = null, bd = 55;
   for (const g of WORLD.ihash.query(P.x - 60, P.y - 60, P.x + 60, P.y + 60)) { const d = dist(P.x, P.y, g.x, g.y); if (d < bd) { best = { t: 'pickup', g, label: (ITEMS[g.item.id].cat === 'weapon' && P.weapon ? '[E] Tauschen: ' + ITEMS[P.weapon.id].n + ' → ' : '[E] Aufheben: ') + ITEMS[g.item.id].n + (g.item.q > 1 ? ' ×' + g.item.q : '') }; bd = d; } }
   if (best) return best;
   { const bi = BUILD.interact() || FLEET.interact(); if (bi) return bi; }
   for (const c of WORLD.chash.query(P.x - 60, P.y - 60, P.x + 60, P.y + 60)) { const d = dist(P.x, P.y, c.x, c.y); if (d < 45) return { t: 'corpse', c, label: c.searched ? `[E] Leiche (durchsucht${c.loot.length ? ', ' + c.loot.length + ' übrig' : ''})` : '[E halten] Leiche durchsuchen', dur: c.searched ? 0 : 1.5 }; }
-  for (const n of WORLD.npcs || []) { if (n.hidden || dist2(n.x, n.y, P.x, P.y) > 55 * 55) continue; if (n.mode === 'free') return { t: 'hire', n, label: `[E] ${n.name} anheuern (${n.cost} D-Mark · ${ITEMS[n.w].n})` }; return { t: 'crew', label: `[E] ${n.name}: Team verwalten (${n.mode === 'follow' ? 'kommt mit' : 'wartet im Bunker'})` }; }
+  for (const n of WORLD.npcs || []) { if (n.hidden || dist2(n.x, n.y, P.x, P.y) > 55 * 55) continue; if (n.mode === 'free') return { t: 'hire', n, label: `[E] ${n.name} anheuern (${n.cost} D-Mark · ${ITEMS[n.w].n})` }; return { t: 'crew', label: `[E] ${n.name}: Team verwalten (${n.mode === 'follow' ? 'kommt mit' : n.mode === 'base' ? 'bewacht die Basis' : 'wartet im Bunker'})` }; }
   for (const b of WORLD.bhash.query(P.x - 300, P.y - 300, P.x + 300, P.y + 300)) { if (b.door && dist(P.x, P.y, b.door.x, b.door.y) < 50) { if (b.kind === 'labor' && !(G.labsOpen || []).includes(b.id)) return P.inv.some(i => i && i.id === 'keycard') ? { t: 'labopen', b, label: '[E] Schlüsselkarte einsetzen: ' + b.name } : { t: 'locked', n: b.name, label: `🔒 ${b.name}: Sicherheitstür – Labor-Schlüsselkarte nötig (Feindbunker, versteckte Bunker)` }; const bn = b.name || { house: 'Wohnhaus', apartment: 'Mehrfamilienhaus', industrial: 'Lagerhalle', garage: 'Werkstatt' }[b.kind] || 'Gebäude'; if (b.locked === undefined) b.locked = b.kind !== 'bunker' && ['house', 'apartment', 'industrial', 'garage'].includes(b.kind) && R() < 0.3; if (b.locked) return lockedIt(b, 'Tür: ' + bn, { t: 'enter', b }); return { t: 'enter', b, label: '[E] Betreten: ' + bn }; } }
   { const h = nearHeli(); if (h) return { t: 'heli', label: `[F] Einsteigen: Militär-Heli (${h.fuel.toFixed(0)} L · ${h.rockets} Raketen)` + (G.heliOwned ? '' : ' – am Bunker oder eigenen Landeplatz landen zum Sichern') }; }
   { const si = safeAt(P.x, P.y); if (si > 0) { const s = WORLD.safes[si]; if (dist(P.x, P.y, s.x - 60, s.y - 40) < 110) return { t: 'rest', i: si, label: `[E] Rasten in ${s.n} (Speichern & Aufwachpunkt)` }; } }
   const c = nearestCar(40); if (c && c.own && (safeAt(c.x, c.y) === 0 || c.spotCar)) return { t: 'garage', c, label: `[F] Einsteigen (${c.fuel.toFixed(0)}/${c.maxFuel} L) · [E] Werkstatt: Tunen, Tanken, Reparieren${typeof NET !== 'undefined' && NET.admin ? ' · Admin-Menü' : ''}` };
+  if (c && c.own && !c.wreck && FLEET.recOf(c)) return { t: 'carmenu', c, label: `[F] Einsteigen (${c.fuel.toFixed(0)}/${c.maxFuel} L) · [E] Kofferraum & im Auto schlafen` };
   if (c) { if (c.wreck) return { t: 'carloot', c, label: c.searched ? '[E] Wrack (durchsucht)' : '[E halten] Wrack durchsuchen', dur: c.searched ? 0 : 1.4 }; if (!c.own && c.loot && isLocked(c, 'car')) { const L = lockedIt(c, 'Kofferraum', { t: 'car', c }); L.label = `[F] Einsteigen${c.mil ? ': ' + (c.model === 'lkw' ? 'Militär-LKW' : 'Militär-Geländewagen') : ''} · ` + L.label; return L; } return { t: 'car', c, label: `[F] Einsteigen${c.mil ? ': ' + (c.model === 'lkw' ? 'Militär-LKW' : 'Militär-Geländewagen') + ' (gepanzert)' : ''} (${c.fuel.toFixed(0)} L Benzin)` + (c.searched ? (c.loot.length ? ' · [E] Kofferraum' : '') : ' · [E halten] Auto durchsuchen'), dur: c.searched ? 0 : 1.4 }; }
   return null;
 }
@@ -270,6 +272,9 @@ function interact(it, hold) {
     case 'locked': AUDIO.S.empty(); msg(it.label, 'warn'); break;
     case 'labopen': { const k = P.inv.find(i => i && i.id === 'keycard'); if (k) invRemove(k); (G.labsOpen = G.labsOpen || []).push(it.b.id); msg('Schlüsselkarte akzeptiert – die Sicherheitstür öffnet sich.', 'good'); enterBuilding(it.b); break; }
     case 'lore': WILD.readLore(it.f); break;
+    case 'carmenu': WILD.carMenu(it.c); break;
+    case 'caravan': WILD.openCaravan(it.cv); break;
+    case 'rescue': WILD.rescue(); break;
     case 'sleep': goSleep(it.bed); break;
     default: BUILD.doInteract(it);
   }
@@ -435,6 +440,7 @@ function updateZombies(list, dt, interior) {
     else if (z.T.human) { const r = enemyAI(z, dt, d, px, py); tx = r[0]; ty = r[1]; spd *= r[2]; }
     else if (z.state === 'chase') { tx = px; ty = py; spd *= night ? 1.3 : 0.9; }
     else if (z.state === 'investigate') { tx = z.tx; ty = z.ty; spd *= 0.85; z.inv -= dt; if (dist(z.x, z.y, tx, ty) < 20 || z.inv <= 0) { z.state = 'wander'; if (z.doorOf && dist(z.x, z.y, z.doorOf.door.x, z.doorOf.door.y) < 60 && G.scene === 'interior' && G.I.b === z.doorOf) { z.alive = false; z.gone = true; G.pending.push({ z, t: 1, to: 'interior', b: z.doorOf }); } z.doorOf = null; } }
+    else if (z.siege && z.siege === WILD.resc) { const r = z.siege; const a = Math.atan2(z.y - r.y, z.x - r.x) + 0.25; tx = r.x + Math.cos(a) * 60; ty = r.y + Math.sin(a) * 60; spd *= 0.45; }
     else if (z.migr && SURV.migrSteer(z) !== null) { const a = SURV.migrSteer(z) + Math.sin(z.phase * 0.05 + z.x) * 0.3; tx = z.x + Math.cos(a) * 40; ty = z.y + Math.sin(a) * 40; spd *= 0.6; }
     else { z.wander -= dt; if (z.wander <= 0) { z.wander = R.range(3, 8); z.wa = R.range(0, TAU); z.idle = R() < 0.4; } if (!z.idle) { tx = z.x + Math.cos(z.wa) * 40; ty = z.y + Math.sin(z.wa) * 40; spd *= 0.35; } }
     if (!interior && !z.T.human && !z.T.animal && SURV.lures.length && (z.state !== 'chase' || z.horde || d > 220)) { const lu = SURV.lureFor(z); if (lu) { tx = lu.x + Math.sin(z.phase + z.x) * 40; ty = lu.y + Math.cos(z.phase + z.y) * 40; if (z.state === 'chase' && !z.horde) { z.state = 'investigate'; z.tx = tx; z.ty = ty; z.inv = 6; } spd = z.spd * (z.horde ? 1.1 : 0.9); } }
@@ -661,7 +667,8 @@ function giveNpcWeapon(n, it) {
 }
 function setNpcMode(n, mode) {
   if (mode === 'follow' && n.mode !== 'follow' && npcFollowers().length >= NPC_MAX_FOLLOW) { msg(`Höchstens ${NPC_MAX_FOLLOW} Begleiter gleichzeitig.`, 'warn'); return; }
-  n.mode = mode; if (mode === 'follow') { npcPlaceNear(n, npcFollowers().indexOf(n)); msg(`${n.name} kommt mit dir.`, 'good'); } else { const [x, y] = npcBunkerSpot(n); n.x = x; n.y = y; msg(`${n.name} wartet im sicheren Bunker.`, 'good'); }
+  if (mode === 'base' && !myPlot()) { msg('Du hast noch keine eigene Basis (Grundstück nehmen).', 'warn'); return; }
+  n.mode = mode; if (mode === 'follow') { npcPlaceNear(n, npcFollowers().indexOf(n)); msg(`${n.name} kommt mit dir.`, 'good'); } else { const [x, y] = npcHomeSpot(n); n.x = x; n.y = y; msg(mode === 'base' ? `${n.name} bewacht jetzt deine Basis.` : `${n.name} wartet im sicheren Bunker.`, 'good'); }
   save(true);
 }
 function updateNpcs(dt) {
@@ -681,7 +688,7 @@ function updateNpcs(dt) {
       if (d > 30) { const sp = d > 250 ? 185 : 125; const k = Math.min(d, sp * dt); n.a = Math.atan2(ty - n.y, tx - n.x); moveWorld(n, Math.cos(n.a) * k, Math.sin(n.a) * k, 9); n.mv = true; n.sp = sp > 150; n.ph += dt * (n.sp ? 26 : 16); }
     } else {
       n.hidden = false; if (!world) continue;
-      const [hx, hy] = n.mode === 'bunker' ? npcBunkerSpot(n) : [n.hx, n.hy]; const d = dist(n.x, n.y, hx, hy);
+      const [hx, hy] = n.mode === 'bunker' || n.mode === 'base' ? npcHomeSpot(n) : [n.hx, n.hy]; const d = dist(n.x, n.y, hx, hy);
       if (d > 2000) { n.x = hx; n.y = hy; } else if (d > 20) { const k = Math.min(d, 110 * dt); n.a = Math.atan2(hy - n.y, hx - n.x); moveWorld(n, Math.cos(n.a) * k, Math.sin(n.a) * k, 9); n.mv = true; n.ph += dt * 16; }
       else if (dist2(n.x, n.y, P.x, P.y) < 300 * 300) n.a += angDiff(n.a, Math.atan2(P.y - n.y, P.x - n.x)) * Math.min(1, dt * 4);
     }
@@ -694,7 +701,7 @@ function updateNpcs(dt) {
     if (tg) { n.a = Math.atan2(tg.y - n.y, tg.x - n.x); if (n.fireT <= 0) { n.fireT = 1 / W0.rate * R.range(1.2, 1.8); n.kick = 1; AUDIO.S.shot(n.w); G.tracers.push({ x0: n.x + Math.cos(n.a) * 18, y0: n.y + Math.sin(n.a) * 18, x1: tg.x, y1: tg.y, life: 0.05 });
       if (W0.rocket) { if (dist2(tg.x, tg.y, P.x, P.y) > 300 * 300) launchRocket(n.x + Math.cos(n.a) * 22, n.y + Math.sin(n.a) * 22, n.a, 40, W0.dmg); else n.fireT = 0.4; } else if (R() < 0.72) hitZombie(tg, W0.dmg * (W0.pellets ? W0.pellets * 0.6 : 1) * 0.85, Math.cos(n.a), Math.sin(n.a), 50, G.zombies); } }
     if (n.hp <= 0) { n.hp = 100; if (n.mode === 'free') { const [x, y] = [n.hx, n.hy]; n.x = x; n.y = y; } else { n.mode = 'bunker'; const [x, y] = npcBunkerSpot(n); n.x = x; n.y = y; msg(`${n.name} ist schwer verletzt und schleppt sich zurück in den Bunker.`, 'warn'); } }
-    if (n.hp < 100) n.hp = Math.min(100, n.hp + dt * (n.mode === 'bunker' && safeAt(n.x, n.y) === 0 ? 6 : 0.6));
+    if (n.hp < 100) n.hp = Math.min(100, n.hp + dt * ((n.mode === 'bunker' && safeAt(n.x, n.y) === 0) || n.mode === 'base' ? 6 : 0.6));
   }
 }
 function safeAt(x, y) { for (let i = 0; i < WORLD.safes.length; i++) { const s = WORLD.safes[i]; if (dist2(x, y, s.x, s.y) < s.r * s.r) return i; } return -1; }
@@ -842,7 +849,7 @@ function update(dt) {
     P.moving = ml > 0.1 && !G.search; P.phase += ml * spd * dt * 0.16;
     if (P.moving && !P.sneak) { G.stepT -= dt * (sprint ? 1.6 : 1); if (G.stepT <= 0) { G.stepT = 0.38; AUDIO.S.step(); } }
   }
-  BUILD.updatePlayer(dt); FLEET.update(dt);
+  BUILD.updatePlayer(dt); FLEET.update(dt); WILD.update(dt);
   if (G.build && !G.build.idle) { const pl = plotOf(P.x, P.y); if (G.scene !== 'world' || P.car || !pl || pl.id !== G.build.pid || !isMine(pl.id)) BUILD.exit(); else { const press = !panelOpen && (MOUSE.down || TOUCH.fire || TOUCH.fireTap); if (press && !G.build.held) BUILD.click(); G.build.held = press; } }
   if (P.jz > 0) { P.jv -= 1100 * dt; P.jz += P.jv * dt; if (P.jz <= 0) { P.jz = 0; P.jv = 0; AUDIO.S.step(); G.cam.shake = Math.max(G.cam.shake || 0, 1.5); } }
   // Zielen (rechte Maustaste / Touch-Knopf)
@@ -912,6 +919,7 @@ function overlay() {
   if (G.scene === 'interior' && G.I.safe) { const s = R3.toScreen(7 * T, 1.6 * T, 78); if (s) { ctx.font = '600 13px Oswald, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText('Kalle (Händler)', s[0], s[1]); ctx.fillStyle = '#e8c21a'; ctx.fillText('Kalle (Händler)', s[0], s[1]); } const s2 = R3.toScreen(12 * T, 1.6 * T, 78); if (s2) { const nt = 'Jana (Aufträge)' + ((G.missions || []).length ? '' : ' ❗'); ctx.strokeText(nt, s2[0], s2[1]); ctx.fillStyle = '#e8c21a'; ctx.fillText(nt, s2[0], s2[1]); } }
   if (typeof NET !== 'undefined' && G.scene === 'world') { ctx.textAlign = 'center'; ctx.font = '600 13px Oswald, sans-serif'; ctx.lineWidth = 3; for (const r of NET.players.values()) { if (r.in || r.x === undefined) continue; const dd = dist(r.x, r.y, P.x, P.y); if (dd > 2400) continue; const s = R3.toScreen(r.x, r.y, r.car >= 0 ? 95 : 76); if (!s) continue; const lbl = r.name + (r.car >= 0 ? ' 🚗︎' : ''); ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(lbl, s[0], s[1]); ctx.fillStyle = '#7fd7ff'; ctx.fillText(lbl, s[0], s[1]); if (r.hp < 100) { ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(s[0] - 16, s[1] + 4, 32, 4); ctx.fillStyle = '#4ac04a'; ctx.fillRect(s[0] - 16, s[1] + 4, 32 * r.hp / 100, 4); } } }
   if (G.scene === 'world') for (const n of WORLD.npcs || []) { if (n.hidden || dist2(n.x, n.y, P.x, P.y) > 900 * 900) continue; const s = R3.toScreen(n.x, n.y, 66); if (!s || s[0] < 0 || s[0] > VW || s[1] < 0 || s[1] > VH) continue; ctx.font = '600 13px Oswald, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; const tx = n.mode === 'free' ? n.name + ' (anheuerbar)' : n.name + ' ★ ' + Math.round(n.hp) + '%'; ctx.strokeText(tx, s[0], s[1]); ctx.fillStyle = n.mode === 'free' ? '#e8c21a' : '#7cd67c'; ctx.fillText(tx, s[0], s[1]); }
+  if (G.scene === 'world') for (const n of WILD.walkers()) { if (n.role === 'guard' || dist2(n.x, n.y, P.x, P.y) > 900 * 900) continue; const s = R3.toScreen(n.x, n.y, 66); if (!s || s[0] < 0 || s[0] > VW || s[1] < 0 || s[1] > VH) continue; ctx.font = '600 13px Oswald, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; const tx = n.role === 'trader' ? '$ Reisender Händler ' + n.name : '⚠ ' + n.name + ' (eingekesselt)'; ctx.strokeText(tx, s[0], s[1]); ctx.fillStyle = n.role === 'trader' ? '#ffd54f' : '#4fc3f7'; ctx.fillText(tx, s[0], s[1]); }
   { const c = WORLD.ownCar; if (G.scene === 'world' && c && c !== P.car && dist2(c.x, c.y, P.x, P.y) < 1100 * 1100) { const s = R3.toScreen(c.x, c.y, 80); if (s && s[0] > 0 && s[0] < VW && s[1] > 0 && s[1] < VH) { ctx.font = '600 13px Oswald, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; const tx = 'Dein Auto' + (c.tLvl ? ' ★' + c.tLvl : ''); ctx.strokeText(tx, s[0], s[1]); ctx.fillStyle = '#e8c21a'; ctx.fillText(tx, s[0], s[1]); } } }
   { const tg = G.scene === 'world' && !G.panel ? MIS.target() : null; if (tg) { const s = R3.toScreen(tg.x, tg.y, 60); const dd = Math.round(dist(P.x, P.y, tg.x, tg.y) * 0.032); if (s && s[0] > 0 && s[0] < VW && s[1] > 0 && s[1] < VH) { const bob = Math.sin(t * 3) * 3; ctx.fillStyle = '#e8c21a'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s[0], s[1] + bob); ctx.lineTo(s[0] - 9, s[1] - 14 + bob); ctx.lineTo(s[0] + 9, s[1] - 14 + bob); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.font = '600 13px Oswald, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeText(dd + ' m', s[0], s[1] - 20 + bob); ctx.fillText(dd + ' m', s[0], s[1] - 20 + bob); } } }
   if (G.fp && !P.car && !G.panel) { const d = P.weapon ? ITEMS[P.weapon.id].w : null; const cx = VW / 2, cy = VH / 2; const gap = d && d.type === 'gun' ? 4 + (d.spread * 160 * (P.moving ? 1.5 : 1) + P.kick * 2) * (1 - 0.7 * (P.aimK || 0)) : 5;
@@ -955,7 +963,7 @@ function load() {
   G.horde = null; G.hordePend = null;
   let data; try { data = JSON.parse(localStorage.getItem('fallout-empire-3d')); } catch (e) { return false; } if (!data) return false;
   const de = o => o ? Object.assign({ id: o.id, q: o.q }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}) : null;
-  G.time = data.time; G.day = data.day; G.stats = data.stats || G.stats; G.missions = data.missions || null; G.offers = data.offers || null; G.talkedJana = !!data.tj; G.storage = (data.storage || []).map(de); G.tune = data.tune || null; G.spawnSafe = data.spawnSafe || 0; G.perks = data.perks || {}; G.mats = data.mats || {}; G.god = !!data.god; npcReset(); for (const [id, mode, hp, w] of data.npcs || []) { const n = WORLD.npcs.find(o => o.id === id); if (!n) continue; n.mode = mode; if (w && ITEMS[w] && ITEMS[w].w) n.w = w; n.hp = hp || 100; if (mode === 'bunker') { const [x, y] = npcBunkerSpot(n); n.x = x; n.y = y; } else n.hidden = true; } G.heliOwned = false; if (data.heli && WORLD.heli) { const h = WORLD.heli; [h.x, h.y, h.a, h.fuel, h.hp, h.rockets] = data.heli; h.dead = !!data.heli[6]; G.heliOwned = !!data.heli[7]; G.heliHome = data.heliHome || 'bunker'; h.alt = 0; h.vz = 0; h.spd = 0; h.rot = 0; } [G.ebDay, G.ebKilled] = data.eb || [0, 0]; G.ebUp = false; G.mTrack = data.mTrack || 0;
+  G.time = data.time; G.day = data.day; G.stats = data.stats || G.stats; G.missions = data.missions || null; G.offers = data.offers || null; G.talkedJana = !!data.tj; G.storage = (data.storage || []).map(de); G.tune = data.tune || null; G.spawnSafe = data.spawnSafe || 0; G.perks = data.perks || {}; G.mats = data.mats || {}; G.god = !!data.god; WILD.load(data.wild); npcReset(); for (const [id, mode, hp, w] of data.npcs || []) { const n = WORLD.npcs.find(o => o.id === id); if (!n) continue; n.mode = mode; if (w && ITEMS[w] && ITEMS[w].w) n.w = w; n.hp = hp || 100; if (mode === 'bunker' || mode === 'base') { const [x, y] = npcHomeSpot(n); n.x = x; n.y = y; } else n.hidden = true; } G.heliOwned = false; if (data.heli && WORLD.heli) { const h = WORLD.heli; [h.x, h.y, h.a, h.fuel, h.hp, h.rockets] = data.heli; h.dead = !!data.heli[6]; G.heliOwned = !!data.heli[7]; G.heliHome = data.heliHome || 'bunker'; h.alt = 0; h.vz = 0; h.spd = 0; h.rot = 0; } [G.ebDay, G.ebKilled] = data.eb || [0, 0]; G.ebUp = false; G.mTrack = data.mTrack || 0;
   const p = data.P; Object.assign(P, { x: p.x, y: p.y, hp: p.hp, food: p.food, water: p.water, stam: p.stam, rad: p.rad, bleed: 0, caps: p.caps, battery: p.battery }); P.wounds = (p.wounds || []).filter(w => WOUNDS[w[0]]).map(w => ({ k: w[0], t: w[1], b: !!w[2] })); if (!p.wounds && p.bleed) P.wounds.push({ k: 'kratz', t: 0, b: false }); P.infect = p.infect || 0; G.sleepDay = data.sleepDay || G.day; G.sleeping = null;
   P.inv = p.inv.map(de); P.backpack = de(p.backpack); P.armor = de(p.armor); P.weapon = p.weapon >= 0 ? P.inv[p.weapon] : null;
   if (P.backpack) P.look.backpack = { turnbeutel: '#1565c0', schulrucksack: '#7b1fa2', wanderrucksack: '#2e7d32', militaerrucksack: '#556b2f' }[P.backpack.id]; if (P.armor) { P.look.vest = ITEMS[P.armor.id].col || '#263238'; P.look.helmet = !!ITEMS[P.armor.id].helmet; }
@@ -967,7 +975,7 @@ function load() {
   const bById = new Map(WORLD.buildings.map(b => [b.id, b])); for (const id in data.ints) { const b = bById.get(+id); if (!b) continue; const I = genInterior(b); const s = data.ints[id]; s.f.forEach((f, i) => { if (I.furn[i]) { I.furn[i].searched = !!f[0]; I.furn[i].loot = f[1] ? f[1].map(de) : null; } }); I.items = s.it.map(g => ({ x: g[0], y: g[1], a: 0, item: de(g[2]) })); I.zombies = s.z.map(z => { const zz = mkZombie(z[0], z[1], z[2]); zz.hp = z[3]; return zz; }); }
   if (p.scene === 'interior' && p.bid !== null) { const b = WORLD.buildings.find(o => o.id === p.bid) || WORLD.buildings[p.bid]; G.scene = 'interior'; G.I = genInterior(b); G.worldPos = p.wp; } else G.scene = 'world';
   { const bI = INTERIORS.get(WORLD.bunker.id); if (bI) for (const f of bI.furn) if (f.type === 'stash' && f.loot && f.loot.length) { G.storage.push(...f.loot); f.loot = []; } } // alte Vorratskiste ins Lager übernehmen
-  SURV.load(data.surv); WILD.load(data.wild); G.fleet = data.fleet || null; G.mainCar = data.mainCar || 0; G.spots = data.spots || {}; { const oc = WORLD.ownCar, rec = fleet()[G.mainCar]; if (rec && CARDIMS[rec.m] && oc.model !== rec.m) { oc.model = rec.m; oc.w = CARDIMS[rec.m][0]; oc.h = CARDIMS[rec.m][1]; oc.meshDirty = true; } if (rec) oc.color = rec.col; }
+  SURV.load(data.surv); G.fleet = data.fleet || null; G.mainCar = data.mainCar || 0; G.spots = data.spots || {}; { const oc = WORLD.ownCar, rec = fleet()[G.mainCar]; if (rec && CARDIMS[rec.m] && oc.model !== rec.m) { oc.model = rec.m; oc.w = CARDIMS[rec.m][0]; oc.h = CARDIMS[rec.m][1]; oc.meshDirty = true; } if (rec) oc.color = rec.col; }
   applyTune(); if (G.scene === 'interior' || dist(P.x, P.y, WORLD.ownCar.x, WORLD.ownCar.y) > 300) parkOwnCar();
   if (G.heliOwned && WORLD.heli && G.heliHome !== 'base') parkHeli(true);
   if (BUILD.loaded) setTimeout(() => FLEET.afterPlots(), 0);
