@@ -21,8 +21,9 @@ const NET = (() => {
     if (m.name) r.name = m.name; if (m.look) r.look = m.look; if (m.x !== undefined) { r.tx = m.x; r.ty = m.y; r.ta = m.a; r.w = m.w; r.mv = m.mv; r.sp = m.sp; r.sn = m.sn; r.in = m.in; r.car = m.car; r.ca = m.ca; r.hp = m.hp; r.am = m.am; r.seen = performance.now(); if (r.x === undefined) { r.x = m.x; r.y = m.y; r.a = m.a; } } return r; };
   N.onMsg = m => {
     switch (m.t) {
-      case 'welcome': N.id = m.id; N.count = m.count; N.players.clear(); for (const p of m.players) upd(p); break;
+      case 'welcome': N.id = m.id; N.count = m.count; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
       case 'count': N.count = m.count; break;
+      case 'plot': if (typeof BUILD !== 'undefined') BUILD.setPlot(m.pid, m.owner, m.pieces); break;
       case 'sleepv': { const was = G.sleepVote ? G.sleepVote.n : 0; G.sleepVote = { n: m.n, total: m.total }; if (m.n > was && !G.sleeping && G.mode === 'play') msg(`${m.n} von ${m.total} Spielern schlafen – leg dich ins Bett, damit die Nacht übersprungen wird.`); break; }
       case 'night': G.sleepVote = null; nightSkipped(); break;
       case 'st': case 'hello': { const isNew = !N.players.has(m.id); const r = upd(m); if (isNew && m.t === 'hello' && G.mode === 'play') msg(r.name + ' ist online.'); break; }
@@ -56,7 +57,7 @@ const NET = (() => {
     }
     if (!N.ws || N.ws.readyState !== 1) return;
     N.sendT -= dt; if (N.sendT <= 0) { N.sendT = 0.1;
-      N.send({ t: 'st', x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(3), w: P.weapon ? P.weapon.id : null, mv: P.moving ? 1 : 0, sp: P.sprinting ? 1 : 0, sn: P.sneak ? 1 : 0, in: G.scene !== 'world' ? 1 : 0, car: P.car ? WORLD.cars.indexOf(P.car) : -1, ca: P.car ? +P.car.a.toFixed(3) : 0, hp: Math.round(P.hp), am: P.aiming ? 1 : 0 }); }
+      N.send({ t: 'st', x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(3), w: P.weapon ? P.weapon.id : null, mv: P.moving ? 1 : 0, sp: P.sprinting ? 1 : 0, sn: P.sneak ? 1 : 0, z: Math.round(P.bz || 0), in: G.scene !== 'world' ? 1 : 0, car: P.car ? WORLD.cars.indexOf(P.car) : -1, ca: P.car ? +P.car.a.toFixed(3) : 0, hp: Math.round(P.hp), am: P.aiming ? 1 : 0 }); }
     N.scoreT -= dt; if (N.scoreT <= 0) { N.scoreT = 30; N.submit(false); }
     { const ri = N.rankOf(N.score()).i; if (G.rankI === undefined) G.rankI = ri; else if (ri > G.rankI) { G.rankI = ri; const r = N.rankOf(N.score()); msg('⬆ Neuer Rang: ' + r.n + '!', 'good'); AUDIO.S.pickup(); } }
   };

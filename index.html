@@ -47,7 +47,7 @@
   <button id="btnFire" aria-label="Feuern / Angreifen"><span>FEUER</span><small id="fireAmmo"></small></button>
   <div id="tbtns">
     <button data-k="shift">Sprint</button><button data-k="r">R</button>
-    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="k" class="onl">Rang</button>
+    <button data-k="tab">Inv</button><button data-k="m">Karte</button><button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="b">Bauen</button><button data-k="k" class="onl">Rang</button>
   </div>
 </div>
 
@@ -96,6 +96,12 @@
   <div class="phead"><h2>Upgrades · Fähigkeiten</h2><span class="muted" id="perkcaps"></span><button class="x" data-close>✕</button></div>
   <div class="pbody"><p class="muted">Upgrades kosten D-Mark und bleiben für immer – auch wenn du stirbst. Jede Fähigkeit hat 5 Stufen.</p><div id="perklist"></div></div>
 </div>
+<div id="panel-build" class="panel hidden">
+  <div class="phead"><h2>Baumenü</h2><span class="muted" id="bhead"></span><button class="x" data-close>✕</button></div>
+  <div class="pbody"><p class="muted">Kauf Bauteile mit D-Mark und bau sie auf deinem Grundstück. Andere Spieler sehen deine Basis, können deine Türen aber nicht öffnen. Abgerissene Teile bekommst du zurück.</p><div class="bfoot"><button class="btn" id="bdel">🔨 Abreißen-Modus</button><button class="btn danger" id="babandon">Basis aufgeben</button></div><div class="shoptabs" id="btabs"></div><div id="blist"></div></div>
+</div>
+<div id="confirm" class="hidden"><div class="cbox"><p id="ctext"></p><div class="cbtns"><button class="btn danger" id="cyes">Ja, aufgeben</button><button class="btn" id="cno">Abbrechen</button></div></div></div>
+<div id="buildbar" class="hidden"><div id="bbinfo"></div><div class="bbb"><button class="btn on" data-b="place">Setzen</button><button class="btn" data-b="rot">Drehen (R)</button><button class="btn" data-b="lv">Ebene (Q)</button><button class="btn" data-b="del">Abreißen (X)</button><button class="btn" data-b="menu">Menü (B)</button><button class="btn" data-b="exit">Fertig</button></div></div>
 <div id="panel-crew" class="panel hidden">
   <div class="phead"><h2>Dein Team</h2><span class="muted" id="crewinfo"></span><button class="x" data-close>✕</button></div>
   <div class="pbody"><p class="muted">Überall auf der Karte findest du Überlebende (gelbe Namen, auf der Karte als 👤). Für D-Mark schließen sie sich dir an. Bis zu 3 können mitkommen, die anderen warten im sicheren Bunker und verteidigen ihn.</p><div id="crewlist"></div></div>
@@ -169,6 +175,7 @@
 <script src="js/render3d.js"></script>
 <script src="js/game.js"></script>
 <script src="js/missions.js"></script>
+<script src="js/build.js"></script>
 <script src="js/online.js"></script>
 <script src="js/ui.js"></script>
 </body>

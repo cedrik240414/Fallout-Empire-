@@ -727,7 +727,7 @@ const R3 = (() => {
     const cam = G.cam; const fp = G.fp; const fov = fp ? (P.car ? 62 : Math.round((72 - 30 * (P.aimK || 0)) * 4) / 4) : 42; if (camera.fov !== fov) { camera.fov = fov; camera.near = fp ? 2 : 20; camera.updateProjectionMatrix(); }
     let lcx = cam.x, lcy = cam.y - 300;
     if (fp) {
-      let x = P.x, y = P.y, yaw = P.a, eye = 52 + (P.moving ? Math.abs(Math.sin(P.phase * 0.45)) * 1.4 : 0) - (G.search ? 20 : 0) - (P.sneak ? 15 : 0) + (P.jz || 0);
+      let x = P.x, y = P.y, yaw = P.a, eye = 52 + (P.moving ? Math.abs(Math.sin(P.phase * 0.45)) * 1.4 : 0) - (G.search ? 20 : 0) - (P.sneak ? 15 : 0) + (P.jz || 0) + (P.bz || 0);
       if (P.car) { const c = P.car, ca = Math.cos(c.a), sa = Math.sin(c.a); x = c.x - ca * c.w * 0.08 + sa * c.h * 0.22; y = c.y - sa * c.w * 0.08 - ca * c.h * 0.22; eye = c.model === 'lkw' ? 98 : c.model === 'transporter' ? 58 : c.model === 'wolf' ? 50 : 41; yaw = c.a + P.carLook; }
       const sh = cam.shake * 0.004; const pit = (P.pitch || 0) + (sh ? (Math.random() - 0.5) * sh : 0) + (P.car ? 0 : P.kick * 0.006); yaw += sh ? (Math.random() - 0.5) * sh : 0;
       if (P.car) { // Verfolgerkamera: von schräg oben hinter dem Auto
@@ -774,7 +774,7 @@ const R3 = (() => {
       for (const g of WORLD.ihash.query(cam.x - 1700, cam.y - 1700, cam.x + 1700, cam.y + 1700)) syncItem(g, wdyn, t);
       for (const z of G.zombies) syncZombie(z, wdyn, t);
       for (const n of WORLD.npcs || []) { if (n.hidden || Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, n.inCar ? (n.alt || 0) + 4 : 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); if (n.inCar) { const u = m.userData; u.legL.rotation.z = -1.5; u.legR.rotation.z = -1.5; u.body.position.y = -14; } }
-      if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); }
+      if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, r.z || 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); }
     } else {
       const I = G.I; if (I !== curI || curFp !== G.fp) buildInterior(I);
       if (!I.cv) { I.cv = renderInteriorBase(I); }
@@ -792,7 +792,7 @@ const R3 = (() => {
       for (const z of I.zombies) syncZombie(z, wdyn, t);
     }
     // Spieler
-    if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, P.jz || 0, P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
+    if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, (P.jz || 0) + (P.bz || 0), P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
     else if (PM) PM.visible = false;
     sweep(MAPS.z); sweep(MAPS.c); sweep(MAPS.car); sweep(MAPS.it); sweep(MAPS.rp);
     updateFX(fx, world ? G.decals : (G.I.decals2 || []), t);
@@ -816,5 +816,5 @@ const R3 = (() => {
   function toScreen(x, y, h) { _v.set(x, h, y).project(camera); if (_v.z > 1) return null; return [(_v.x + 1) / 2 * innerWidth, (1 - _v.y) / 2 * innerHeight]; }
   function mouseWorld(mx, my, h = 36) { ray.setFromCamera({ x: mx / innerWidth * 2 - 1, y: -(my / innerHeight * 2 - 1) }, camera); plane.constant = -h; const p = ray.ray.intersectPlane(plane, _w); return p ? { x: p.x, y: p.z } : null; }
   function stats() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, regions: REG.size, chunks: GCH.size, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }
-  return { init, render, toScreen, mouseWorld, stats, renderer };
+  return { init, render, toScreen, mouseWorld, stats, renderer, scene };
 })();

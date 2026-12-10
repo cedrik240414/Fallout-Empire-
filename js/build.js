@@ -1,0 +1,313 @@
+// ===== Eigene Basen: Grundstücke nehmen, Bauteile kaufen und bauen (online für alle sichtbar) =====
+'use strict';
+const BCATS = [['wand', 'Wände'], ['tuer', 'Türen & Tore'], ['boden', 'Böden & Treppen'], ['zaun', 'Zäune & Geländer'], ['licht', 'Licht'], ['moebel', 'Möbel'], ['def', 'Verteidigung']];
+// k = Bauform, w = Länge, d = Tiefe, h = Höhe, p = Preis (D-Mark), solid = blockiert Bewegung
+const PIECES = {
+  holzwand: { n: 'Holzwand', c: 'wand', k: 'wall', w: 100, d: 12, h: 110, col: '#8d6e4a', p: 15 },
+  ziegelwand: { n: 'Ziegelwand', c: 'wand', k: 'brick', w: 100, d: 14, h: 110, col: '#9c4a32', p: 25 },
+  steinwand: { n: 'Steinwand', c: 'wand', k: 'wall', w: 100, d: 16, h: 110, col: '#85847a', p: 30 },
+  betonwand: { n: 'Betonwand', c: 'wand', k: 'wall', w: 100, d: 18, h: 115, col: '#a19f96', p: 40 },
+  metallwand: { n: 'Stahlwand', c: 'wand', k: 'ribbed', w: 100, d: 10, h: 115, col: '#5f6d78', p: 45 },
+  wellblech: { n: 'Wellblechwand', c: 'wand', k: 'ribbed', w: 100, d: 8, h: 105, col: '#8a8f86', p: 18 },
+  fensterwand: { n: 'Wand mit Fenster', c: 'wand', k: 'window', w: 100, d: 12, h: 110, col: '#8d6e4a', p: 30 },
+  glaswand: { n: 'Glaswand', c: 'wand', k: 'glass', w: 100, d: 8, h: 110, col: '#9ad0e8', p: 35 },
+  palisade: { n: 'Palisade', c: 'wand', k: 'palisade', w: 100, d: 16, h: 150, col: '#6d4c2f', p: 22 },
+  halbwand: { n: 'Halbe Wand', c: 'wand', k: 'wall', w: 100, d: 14, h: 55, col: '#a19f96', p: 10 },
+  holztuer: { n: 'Holztür', c: 'tuer', k: 'door', w: 100, d: 12, h: 110, col: '#7a5230', fr: '#8d6e4a', p: 30 },
+  metalltuer: { n: 'Stahltür', c: 'tuer', k: 'door', w: 100, d: 14, h: 115, col: '#546e7a', fr: '#a19f96', p: 60 },
+  gittertuer: { n: 'Gittertor', c: 'tuer', k: 'door', w: 100, d: 8, h: 100, col: '#37474f', fr: '#37474f', grid: true, p: 45 },
+  garagentor: { n: 'Rolltor (breit)', c: 'tuer', k: 'door', w: 200, d: 14, h: 115, col: '#90a4ae', fr: '#a19f96', p: 90 },
+  holzboden: { n: 'Holzboden', c: 'boden', k: 'floor', w: 100, d: 100, h: 2, col: '#9c7a50', p: 8 },
+  betonboden: { n: 'Betonboden', c: 'boden', k: 'floor', w: 100, d: 100, h: 2, col: '#8e8c86', p: 12 },
+  fliesen: { n: 'Fliesenboden', c: 'boden', k: 'tiles', w: 100, d: 100, h: 2, col: '#cfd8dc', p: 14 },
+  teppich: { n: 'Teppich', c: 'boden', k: 'floor', w: 100, d: 100, h: 2, col: '#7b1f2a', p: 10 },
+  plattform: { n: 'Plattform (Obergeschoss)', c: 'boden', k: 'platform', w: 100, d: 100, h: 80, col: '#7a5c3a', p: 35 },
+  treppe: { n: 'Treppe', c: 'boden', k: 'stairs', w: 100, d: 100, h: 80, col: '#7a5c3a', p: 40 },
+  saeule: { n: 'Säule', c: 'boden', k: 'box', w: 20, d: 20, h: 110, col: '#a19f96', p: 12 },
+  holzzaun: { n: 'Holzzaun', c: 'zaun', k: 'fence', w: 100, d: 6, h: 60, col: '#8d6e4a', p: 8 },
+  maschendraht: { n: 'Maschendrahtzaun', c: 'zaun', k: 'chain', w: 100, d: 4, h: 100, col: '#9aa5ab', p: 12 },
+  gelaender: { n: 'Geländer', c: 'zaun', k: 'rail', w: 100, d: 5, h: 45, col: '#6d6d6d', p: 10 },
+  stacheldraht: { n: 'Stacheldraht', c: 'zaun', k: 'wire', w: 100, d: 20, h: 40, col: '#555', p: 15 },
+  sandsack: { n: 'Sandsäcke', c: 'zaun', k: 'sand', w: 100, d: 30, h: 45, col: '#a89060', p: 14 },
+  stehlampe: { n: 'Stehlampe', c: 'licht', k: 'lamp', w: 18, d: 18, h: 70, col: '#3a3a3a', light: '#ffd9a0', p: 20 },
+  laterne: { n: 'Straßenlaterne', c: 'licht', k: 'streetlamp', w: 14, d: 14, h: 160, col: '#4a4f52', light: '#ffe2b0', p: 35 },
+  scheinwerfer: { n: 'Scheinwerfer', c: 'licht', k: 'spot', w: 30, d: 30, h: 120, col: '#2e3236', light: '#f4f6ff', p: 45 },
+  lichterkette: { n: 'Lichterkette', c: 'licht', k: 'string', w: 100, d: 4, h: 95, col: '#333', light: '#ffcf60', p: 25, nos: true },
+  feuerkorb: { n: 'Feuerkorb', c: 'licht', k: 'fire', w: 28, d: 28, h: 40, col: '#3a2a20', light: '#ff8a30', p: 15 },
+  menutisch: { n: 'Menü-Tisch (Terminal)', c: 'moebel', k: 'menutable', w: 70, d: 40, h: 40, col: '#5d4037', p: 120 },
+  werkbank: { n: 'Werkbank (Baumenü)', c: 'moebel', k: 'bench', w: 80, d: 40, h: 40, col: '#6d5030', p: 60 },
+  kiste: { n: 'Lagerkiste (dein Lager)', c: 'moebel', k: 'chest', w: 50, d: 32, h: 30, col: '#556b2f', p: 50 },
+  bett: { n: 'Bett (schlafen)', c: 'moebel', k: 'bed', w: 90, d: 46, h: 24, col: '#5a6a8a', p: 40 },
+  tisch: { n: 'Tisch', c: 'moebel', k: 'table', w: 60, d: 40, h: 36, col: '#8d6e4a', p: 15 },
+  stuhl: { n: 'Stuhl', c: 'moebel', k: 'chair', w: 22, d: 22, h: 40, col: '#7a5c3a', p: 6 },
+  sofa: { n: 'Sofa', c: 'moebel', k: 'sofa', w: 80, d: 34, h: 32, col: '#6a3a3a', p: 25 },
+  regal: { n: 'Regal', c: 'moebel', k: 'shelf', w: 60, d: 20, h: 80, col: '#7a5c3a', p: 15 },
+  kuehlschrank: { n: 'Kühlschrank', c: 'moebel', k: 'box', w: 32, d: 30, h: 78, col: '#e0e0dc', p: 30 },
+  fernseher: { n: 'Fernseher', c: 'moebel', k: 'tv', w: 40, d: 14, h: 50, col: '#222', p: 25 },
+  pflanze: { n: 'Topfpflanze', c: 'moebel', k: 'plant', w: 20, d: 20, h: 40, col: '#4a7a3a', p: 8, nos: true },
+  fass: { n: 'Fass', c: 'moebel', k: 'barrel', w: 24, d: 24, h: 36, col: '#4a6a8a', p: 6 },
+  generator: { n: 'Generator', c: 'moebel', k: 'box', w: 50, d: 30, h: 34, col: '#c0a020', p: 70 },
+  flagge: { n: 'Flagge', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 12, nos: true },
+  wachturm: { n: 'Überwachungsturm', c: 'def', k: 'tower', w: 100, d: 100, h: 170, col: '#6d4c2f', p: 250 },
+  panzersperre: { n: 'Panzersperre', c: 'def', k: 'hedgehog', w: 44, d: 44, h: 44, col: '#444', p: 20 },
+  bunkerwand: { n: 'Bunkerwand (Beton, hoch)', c: 'def', k: 'wall', w: 100, d: 26, h: 150, col: '#7e7d76', p: 70 },
+  wachposten: { n: 'Sandsack-Stellung', c: 'def', k: 'sand', w: 100, d: 40, h: 60, col: '#9a8456', p: 26 },
+};
+const PIECE_MAX = 350, LVH = 80;
+const BUILD = { plots: {}, hash: new SpatialHash(256), surf: new SpatialHash(256), lamps: [], loaded: false };
+
+// ---------- Daten ----------
+function plotOf(x, y) { for (const p of WORLD.plots || []) if (dist2(x, y, p.x, p.y) < p.r * p.r) return p; return null; }
+function plotState(pid) { return BUILD.plots[pid] || null; }
+function myName() { return typeof NET !== 'undefined' && NET.user ? NET.user.toLowerCase() : null; }
+function isMine(pid) { const s = BUILD.plots[pid]; return !!(s && s.owner && myName() && s.owner.toLowerCase() === myName()); }
+function myPlot() { for (const p of WORLD.plots || []) if (isMine(p.id)) return p; return null; }
+function pieceWorld(pl, q) { const a = q.r * Math.PI / 2; return { x: pl.x + q.x, y: pl.y + q.y, a, D: PIECES[q.t] }; }
+BUILD.setPlot = (pid, owner, pieces) => {
+  const pl = WORLD.plots && WORLD.plots[pid]; if (!pl) return;
+  if (G.build && G.build.pid === pid && G.build.pending && owner && isMine(pid)) return; // eigene ungespeicherte Änderungen behalten
+  const list = []; for (const a of pieces || []) { if (!Array.isArray(a) || !PIECES[a[0]]) continue; list.push({ t: a[0], x: a[1] | 0, y: a[2] | 0, r: a[3] & 3, lv: a[4] ? 1 : 0, o: a[5] ? 1 : 0 }); }
+  if (owner) BUILD.plots[pid] = { owner, pieces: list }; else delete BUILD.plots[pid];
+  if (!owner && G.build && G.build.pid === pid) BUILD.exit(true);
+  BUILD.reindex(); BUILD.dirtyMesh(pid);
+};
+BUILD.load = async () => { try { const r = await fetch('/api/plots', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); const seen = new Set(); for (const p of d.plots || []) { seen.add(p.pid); BUILD.setPlot(p.pid, p.owner, p.pieces); } for (const k of Object.keys(BUILD.plots)) if (!seen.has(+k)) BUILD.setPlot(+k, null); BUILD.loaded = true; } catch (e) { } };
+BUILD.reindex = () => {
+  BUILD.hash = new SpatialHash(256); BUILD.surf = new SpatialHash(256); BUILD.lamps = [];
+  for (const pid in BUILD.plots) { const pl = WORLD.plots[pid]; for (const q of BUILD.plots[pid].pieces) BUILD.indexPiece(pl, q, +pid); }
+};
+BUILD.indexPiece = (pl, q, pid) => {
+  const w = pieceWorld(pl, q), D = w.D, z0 = q.lv * LVH; const R = Math.hypot(D.w, D.d) / 2 + 4;
+  const add = (H, o) => H.insert(o, o.x - R, o.y - R, o.x + R, o.y + R);
+  if (D.k === 'platform' || D.k === 'stairs') add(BUILD.surf, { x: w.x, y: w.y, w: D.w, h: D.d, a: w.a, z0, top: z0 + LVH, stairs: D.k === 'stairs', q, pid });
+  if (D.k === 'tower') add(BUILD.surf, { x: w.x, y: w.y, w: D.w - 10, h: D.d - 10, a: w.a, z0: 0, top: D.h, tower: true, q, pid });
+  if (D.light) BUILD.lamps.push({ x: w.x, y: w.y, z: z0 + (D.k === 'string' ? 90 : D.k === 'fire' ? 50 : D.h - 6), col: D.light, q, k: D.k });
+  const solid = !D.nos && !['floor', 'tiles', 'platform', 'stairs'].includes(D.k) && !(D.k === 'door' && q.o);
+  if (solid) add(BUILD.hash, { x: w.x, y: w.y, w: D.w, h: Math.max(D.d, 8), a: w.a, z0, z1: z0 + D.h, q, pid });
+};
+// Kollision für Spieler/Zombies/Autos: Bauteile wirken wie Wände (nur auf ihrer Höhe)
+function collideBuild(o, r, ez, px, py) {
+  for (const s of BUILD.hash.query(o.x - 120, o.y - 120, o.x + 120, o.y + 120)) { if (ez >= s.z1 - 4 || ez + 50 <= s.z0) continue; const p = circleOBB(o.x + px, o.y + py, r, s); if (p) { px += p[0]; py += p[1]; } }
+  return [px, py];
+}
+// Höhe des Untergrunds (Plattform, Treppe, Turm) – nur erreichbar, wenn nicht höher als eine Stufe
+function surfaceAt(x, y, cz) {
+  let best = 0;
+  for (const s of BUILD.surf.query(x - 80, y - 80, x + 80, y + 80)) { if (!pointInOBB(x, y, s)) continue; let h = s.top;
+    if (s.stairs) { const c = Math.cos(-s.a), sn = Math.sin(-s.a); const lx = (x - s.x) * c - (y - s.y) * sn; h = s.z0 + clamp((lx + s.w / 2) / s.w, 0, 1) * LVH; }
+    if (h <= cz + 30 && h > best) best = h; }
+  return best;
+}
+BUILD.updatePlayer = (dt) => {
+  if (G.scene !== 'world' || P.car) { P.bz = 0; P.bvz = 0; P.tower = null; return; }
+  if (P.tower) { const t = P.tower; const c = Math.cos(-t.a), sn = Math.sin(-t.a); let lx = (P.x - t.x) * c - (P.y - t.y) * sn, ly = (P.x - t.x) * sn + (P.y - t.y) * c; const m = 32; lx = clamp(lx, -m, m); ly = clamp(ly, -m, m); P.x = t.x + lx * Math.cos(t.a) - ly * Math.sin(t.a); P.y = t.y + lx * Math.sin(t.a) + ly * Math.cos(t.a); P.bz = t.top; P.bvz = 0; return; }
+  const cz = P.bz || 0; const s = surfaceAt(P.x, P.y, cz);
+  if (s >= cz - 1) { P.bz = s; P.bvz = 0; P.bfall = null; }
+  else { if (P.bfall === null || P.bfall === undefined) P.bfall = cz; P.bvz = (P.bvz || 0) - 1100 * dt; P.bz = cz + P.bvz * dt;
+    if (P.bz <= s) { const drop = P.bfall - s; P.bz = s; P.bvz = 0; P.bfall = null; AUDIO.S.step(); if (drop > 120) { P.hp -= (drop - 100) / 3; G.hurtT = 0.4; AUDIO.S.hurt(); if (drop > 140 && R() < 0.4) addWound('bruch'); } } }
+};
+BUILD.towerAt = (x, y) => { for (const s of BUILD.surf.query(x - 90, y - 90, x + 90, y + 90)) if (s.tower && pointInOBB(x, y, s, 26)) return s; return null; };
+
+// ---------- Server ----------
+async function plotApi(path, body) {
+  if (typeof NET === 'undefined' || !NET.sid) return { error: 'Melde dich an (Online-Modus), um eine Basis zu bauen.' };
+  try { const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ sid: NET.sid }, body)) }); return await r.json(); } catch (e) { return { error: 'Keine Verbindung zum Server.' }; }
+}
+BUILD.claim = async (pl) => {
+  if (myPlot()) { msg('Du hast schon eine Basis: ' + myPlot().n + '. Gib sie erst auf, um ein anderes Grundstück zu nehmen.', 'warn'); return; }
+  const r = await plotApi('/api/plot/claim', { pid: pl.id });
+  if (r.error) { msg(r.error, 'warn'); if (r.owner) BUILD.setPlot(pl.id, r.owner, r.pieces || []); return; }
+  BUILD.setPlot(pl.id, r.owner, []); AUDIO.S.pickup(); msg(`★ ${pl.n} gehört jetzt dir! Drücke B (oder „Bauen“), um Bauteile zu kaufen und zu bauen.`, 'good');
+};
+BUILD.abandon = async () => {
+  const pl = myPlot(); if (!pl) return; const r = await plotApi('/api/plot/abandon', { pid: pl.id });
+  if (r.error) { msg(r.error, 'warn'); return; } BUILD.exit(true); BUILD.setPlot(pl.id, null); UI.close(); msg(`Du hast ${pl.n} aufgegeben. Alles darauf ist verschwunden.`, 'warn');
+};
+BUILD.save = () => { const g = G.build; if (!g) return; g.pending = true; clearTimeout(g.saveT); g.saveT = setTimeout(BUILD.flush, 1200); };
+BUILD.flush = async () => {
+  const pl = myPlot(); if (!pl) return; const st = BUILD.plots[pl.id]; const g = G.build;
+  const r = await plotApi('/api/plot/save', { pid: pl.id, pieces: st.pieces.map(q => [q.t, q.x, q.y, q.r, q.lv, q.o]) });
+  if (g) g.pending = false; if (r.error) msg('Basis nicht gespeichert: ' + r.error, 'warn');
+};
+
+// ---------- Baumaterial ----------
+function mats() { return G.mats || (G.mats = {}); }
+BUILD.buy = (t, n) => { const D = PIECES[t]; const c = D.p * n; if (P.caps < c) { msg('Nicht genug D-Mark.', 'warn'); return; } P.caps -= c; mats()[t] = (mats()[t] || 0) + n; AUDIO.S.pickup(); msg(`${n}× ${D.n} gekauft.`, 'good'); };
+
+// ---------- Baumodus ----------
+BUILD.open = () => {
+  if (G.scene !== 'world' || P.car) { msg('Bauen geht nur draußen auf deinem Grundstück.', 'warn'); return; }
+  const pl = plotOf(P.x, P.y);
+  if (!pl) { const m = myPlot(); msg(m ? `Geh zu deiner Basis (${m.n}), um zu bauen.` : 'Such dir ein freies Grundstück (auf der Karte grün markiert) und nimm es am Schild in der Mitte.', 'warn'); return; }
+  if (!isMine(pl.id)) { msg(BUILD.plots[pl.id] ? `${pl.n} gehört ${BUILD.plots[pl.id].owner}.` : 'Nimm das Grundstück zuerst am Schild in der Mitte.', 'warn'); return; }
+  UI.open('build');
+};
+BUILD.start = (t) => { const pl = myPlot(); if (!pl) return; if ((mats()[t] || 0) <= 0) { msg('Erst kaufen!', 'warn'); return; } UI.close(); G.build = Object.assign(G.build || {}, { pid: pl.id, t, r: (G.build && G.build.r) || 0, lv: 0, del: false }); BUILD.bar(); };
+BUILD.startDel = () => { const pl = myPlot(); if (!pl) return; UI.close(); G.build = Object.assign(G.build || {}, { pid: pl.id, t: null, r: 0, lv: 0, del: true }); BUILD.bar(); };
+BUILD.exit = (silent) => { if (G.build && G.build.pending) BUILD.flush(); G.build = null; BUILD.bar(); if (!silent) msg('Baumodus beendet.'); };
+BUILD.rotate = () => { if (G.build) { G.build.r = (G.build.r + 1) & 3; BUILD.bar(); } };
+BUILD.level = () => { if (G.build) { G.build.lv = G.build.lv ? 0 : 1; BUILD.bar(); } };
+BUILD.bar = () => {
+  const el = document.getElementById('buildbar'); if (!el) return; const g = G.build; el.classList.toggle('hidden', !g || !!g.idle); if (!g || g.idle) return;
+  const t = g.t && PIECES[g.t]; document.getElementById('bbinfo').innerHTML = g.del ? '<b>Abreißen</b> – auf ein Bauteil zielen und „Setzen“ drücken (du bekommst es zurück)' : `<b>${t.n}</b> · Vorrat ${mats()[g.t] || 0} · Ebene ${g.lv ? 'Obergeschoss' : 'Boden'}`;
+};
+// Zielpunkt: vor dem Spieler (Ego-Sicht/Touch) oder Mauszeiger (Draufsicht)
+function buildAim() {
+  let x = P.x + Math.cos(P.a) * 150, y = P.y + Math.sin(P.a) * 150;
+  if (!G.fp && !TOUCH.on && MOUSE.wx !== undefined && dist(MOUSE.wx, MOUSE.wy, P.x, P.y) < 450) { x = MOUSE.wx; y = MOUSE.wy; }
+  return [x, y];
+}
+BUILD.preview = () => {
+  const g = G.build; if (!g) return null; const pl = WORLD.plots[g.pid]; const st = BUILD.plots[g.pid]; if (!st) return null; const [ax, ay] = buildAim();
+  if (g.del) { let best = null, bd = 70; for (const q of st.pieces) { const w = pieceWorld(pl, q); const d = dist(w.x, w.y, ax, ay) + Math.abs(q.lv * LVH - (P.bz || 0)) * 0.5; if (d < bd) { bd = d; best = q; } } return { del: true, q: best, pl }; }
+  const D = PIECES[g.t]; const S = 25; let lx = Math.round((ax - pl.x) / S) * S, ly = Math.round((ay - pl.y) / S) * S;
+  // Wände rasten auf Kanten des 100er-Rasters ein
+  if (D.d <= 30 && D.w >= 100) { const along = g.r & 1 ? 'y' : 'x'; if (along === 'x') { ly = Math.round((ay - pl.y) / 50) * 50; lx = Math.round((ax - pl.x - D.w / 2) / 50) * 50 + D.w / 2; } else { lx = Math.round((ax - pl.x) / 50) * 50; ly = Math.round((ay - pl.y - D.w / 2) / 50) * 50 + D.w / 2; } }
+  if (D.k === 'floor' || D.k === 'tiles' || D.k === 'platform' || D.k === 'stairs' || D.k === 'tower') { lx = Math.round((ax - pl.x - 50) / 50) * 50 + 50; ly = Math.round((ay - pl.y - 50) / 50) * 50 + 50; }
+  const q = { t: g.t, x: lx, y: ly, r: g.r, lv: g.lv, o: 0 }; return { q, pl, ok: BUILD.valid(pl, st, q) };
+};
+const LAYER = k => (k === 'floor' || k === 'tiles') ? 'f' : (k === 'platform' || k === 'stairs') ? 'p' : 's';
+BUILD.valid = (pl, st, q) => {
+  const D = PIECES[q.t]; const w = pieceWorld(pl, q); const R = Math.hypot(D.w, D.d) / 2;
+  if (Math.hypot(q.x, q.y) + R > pl.r) return 'Zu nah am Rand des Grundstücks';
+  if (st.pieces.length >= PIECE_MAX) return 'Maximal ' + PIECE_MAX + ' Bauteile';
+  if (q.lv && (D.k === 'tower')) return 'Türme nur auf dem Boden';
+  if (q.lv && !st.pieces.some(o => o.lv === 0 && PIECES[o.t].k === 'platform' && pointInOBB(w.x, w.y, Object.assign({ w: 100, h: 100 }, pieceWorld(pl, o)), 2))) return 'Obergeschoss braucht eine Plattform darunter';
+  const thin = (E) => E.d <= 30 && E.w >= 100 ? E.d + 6 : 4; const me = { x: w.x, y: w.y, w: D.w - thin(D), h: Math.max(D.d, 6) - 4, a: w.a }; const L = LAYER(D.k);
+  for (const o of st.pieces) { const E = PIECES[o.t]; if (o.lv !== q.lv || LAYER(E.k) !== L) continue; const ow = pieceWorld(pl, o); if (obbOverlap(me, { x: ow.x, y: ow.y, w: E.w - thin(E), h: Math.max(E.d, 6) - 4, a: ow.a })) return 'Da steht schon etwas'; }
+  return '';
+};
+BUILD.click = () => {
+  const pv = BUILD.preview(); if (!pv) return; const st = BUILD.plots[pv.pl.id];
+  if (pv.del) { if (!pv.q) { msg('Kein Bauteil im Ziel.', 'warn'); return; } st.pieces.splice(st.pieces.indexOf(pv.q), 1); mats()[pv.q.t] = (mats()[pv.q.t] || 0) + 1; AUDIO.S.hit(); }
+  else { if (pv.ok) { msg(pv.ok, 'warn'); return; } if ((mats()[pv.q.t] || 0) <= 0) { msg(`Kein ${PIECES[pv.q.t].n} mehr – im Baumenü (B) nachkaufen.`, 'warn'); return; } mats()[pv.q.t]--; st.pieces.push(pv.q); AUDIO.S.step(); noise(P.x, P.y, 300); }
+  BUILD.reindex(); BUILD.dirtyMesh(pv.pl.id); BUILD.save(); BUILD.bar();
+};
+BUILD.toggleDoor = (pid, q) => { q.o = q.o ? 0 : 1; AUDIO.S.empty(); BUILD.reindex(); BUILD.dirtyMesh(pid); G.build = G.build || { pid, t: null, r: 0, lv: 0, del: false, idle: true }; BUILD.save(); if (G.build.idle) setTimeout(() => { if (G.build && G.build.idle && !G.build.pending) G.build = null; }, 3000); };
+
+// ---------- Interaktion ----------
+BUILD.interact = () => {
+  const ez = P.bz || 0;
+  if (P.tower) return { t: 'btower', s: P.tower, label: '[E] Vom Turm herunterklettern' };
+  const tw = BUILD.towerAt(P.x, P.y); if (tw && ez < 20) return { t: 'btower', s: tw, label: '[E] Überwachungsturm hochklettern' };
+  let best = null, bd = 62;
+  for (const s of BUILD.hash.query(P.x - 120, P.y - 120, P.x + 120, P.y + 120).concat(BUILD.openDoors())) { const q = s.q, D = PIECES[q.t]; if (!['door', 'bed', 'menutable', 'chest', 'bench'].includes(D.k)) continue; if (Math.abs(q.lv * LVH - ez) > 40) continue; const d = dist(P.x, P.y, s.x, s.y) - Math.min(D.w, 100) / 3; if (d < bd) { bd = d; best = s; } }
+  if (best) { const q = best.q, D = PIECES[q.t], mine = isMine(best.pid);
+    if (D.k === 'door') return mine ? { t: 'bdoor', s: best, label: `[E] ${D.n} ${q.o ? 'schließen' : 'öffnen'}` } : { t: 'locked', label: `${D.n} ist verschlossen (Basis von ${BUILD.plots[best.pid].owner})` };
+    if (!mine) return null;
+    if (D.k === 'bed') return { t: 'sleep', bed: true, label: '[E] Im eigenen Bett schlafen (speichert)' };
+    if (D.k === 'menutable') return { t: 'terminal', label: '[E] Menü-Tisch: Menü, Rangliste & Aufträge' };
+    if (D.k === 'chest') return { t: 'stash', label: `[E] Lagerkiste öffnen (${(G.storage || []).length}/${STORE_MAX})` };
+    if (D.k === 'bench') return { t: 'bmenu', label: '[E] Werkbank: Baumenü' }; }
+  for (const pl of WORLD.plots || []) { if (dist2(P.x, P.y, pl.x, pl.y) > 70 * 70) continue; const st = BUILD.plots[pl.id];
+    if (!st) return { t: 'bclaim', pl, label: `[E] ${pl.n} nehmen und eigene Basis bauen (kostenlos)` };
+    if (isMine(pl.id)) return { t: 'bmenu', label: `[E] Deine Basis: Baumenü (B)` };
+    return { t: 'locked', label: `${pl.n} gehört ${st.owner} – belegt` }; }
+  return null;
+};
+BUILD.openDoors = () => { const out = []; for (const pid in BUILD.plots) { const pl = WORLD.plots[pid]; if (dist2(pl.x, pl.y, P.x, P.y) > (pl.r + 150) ** 2) continue; for (const q of BUILD.plots[pid].pieces) if (q.o && PIECES[q.t].k === 'door') { const w = pieceWorld(pl, q); out.push({ x: w.x, y: w.y, q, pid: +pid }); } } return out; };
+BUILD.doInteract = (it) => {
+  switch (it.t) {
+    case 'bclaim': BUILD.claim(it.pl); return true;
+    case 'bmenu': BUILD.open(); return true;
+    case 'bdoor': BUILD.toggleDoor(it.s.pid, it.s.q); return true;
+    case 'btower': { if (P.tower) { const t = P.tower; P.tower = null; P.x = t.x + Math.cos(t.a + Math.PI / 2) * 70; P.y = t.y + Math.sin(t.a + Math.PI / 2) * 70; P.bz = 0; msg('Du kletterst herunter.'); } else { P.tower = it.s; P.x = it.s.x; P.y = it.s.y; P.bz = it.s.top; msg('Oben auf dem Turm: Zombies kommen nicht hoch, du hast freie Sicht.', 'good'); } AUDIO.S.step(); return true; }
+  }
+  return false;
+};
+
+// ---------- 3D ----------
+const BMESH = { groups: new Map(), dirty: new Set(), ghost: null, ghostKey: '', lights: [], markers: [] };
+BUILD.dirtyMesh = pid => BMESH.dirty.add(+pid);
+// Bauteil als Liste von Quadern: [x, y(Mitte), z, sx, sy, sz, Farbe, Art] im lokalen System (x = Länge, z = Tiefe)
+function pieceBoxes(q) {
+  const D = PIECES[q.t], c = D.col, W = D.w, Dd = D.d, H = D.h, o = []; const B = (x, y, z, sx, sy, sz, col = c, m = 0) => o.push([x, y, z, sx, sy, sz, col, m]);
+  switch (D.k) {
+    case 'wall': B(0, H / 2, 0, W, H, Dd); B(0, H - 2, 0, W + 1, 4, Dd + 2, shade(c, -18)); break;
+    case 'brick': B(0, H / 2, 0, W, H, Dd); for (let i = 1; i < 7; i++) B(0, i * H / 7, 0, W + 0.6, 1.2, Dd + 0.6, '#c9b9a0'); break;
+    case 'ribbed': B(0, H / 2, 0, W, H, Dd * 0.6); for (let i = -4; i <= 4; i++) B(i * W / 9.5, H / 2, 0, 4, H, Dd, shade(c, i % 2 ? 10 : -10)); break;
+    case 'window': B(0, 20, 0, W, 40, Dd); B(0, H - 15, 0, W, 30, Dd); B(-W / 2 + 15, H / 2, 0, 30, H, Dd); B(W / 2 - 15, H / 2, 0, 30, H, Dd); B(0, 57, 0, W - 60, 34, 2, '#9ad0e8', 1); B(0, 57, 0, 3, 34, Dd + 2, shade(c, -20)); break;
+    case 'glass': B(0, H / 2, 0, W, H, Dd * 0.5, c, 1); B(0, 3, 0, W, 6, Dd, '#455a64'); B(0, H - 3, 0, W, 6, Dd, '#455a64'); B(-W / 2 + 3, H / 2, 0, 6, H, Dd, '#455a64'); B(W / 2 - 3, H / 2, 0, 6, H, Dd, '#455a64'); break;
+    case 'palisade': for (let i = 0; i < 7; i++) { const hh = H - (i % 2) * 12; B(-W / 2 + 7 + i * (W - 14) / 6, hh / 2, 0, 13, hh, 13, shade(c, (i % 3) * 8)); B(-W / 2 + 7 + i * (W - 14) / 6, hh + 4, 0, 7, 8, 7, shade(c, 20)); } B(0, H * 0.6, Dd / 2, W, 8, 4, shade(c, -15)); break;
+    case 'door': { const fw = 16, dw = W - 2 * fw; B(-W / 2 + fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(W / 2 - fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(0, H - 7, 0, W, 14, Dd, D.fr);
+      const dh = H - 16; if (q.o) { B(-W / 2 + fw + 3, dh / 2 + 1, -dw / 2, 5, dh, dw, c); } else if (D.grid) { for (let i = 0; i < 7; i++) B(-dw / 2 + 4 + i * (dw - 8) / 6, dh / 2 + 1, 0, 3, dh, 3, c); B(0, 12, 0, dw, 4, 4, c); B(0, dh - 6, 0, dw, 4, 4, c); } else { B(0, dh / 2 + 1, 0, dw, dh, Dd * 0.6, c); B(dw / 2 - 10, 50, Dd * 0.4, 6, 3, 4, '#d4b040'); } break; }
+    case 'floor': B(0, 1 + q.lv * 0, 0, W, 2, Dd); break;
+    case 'tiles': B(0, 1, 0, W, 2, Dd); for (let i = -2; i <= 2; i++) { B(i * 20, 2.2, 0, 0.8, 0.4, Dd, '#9aa4a8'); B(0, 2.2, i * 20, W, 0.4, 0.8, '#9aa4a8'); } break;
+    case 'platform': B(0, LVH - 4, 0, W, 8, Dd); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(x * (W / 2 - 6), (LVH - 8) / 2, z * (Dd / 2 - 6), 10, LVH - 8, 10, shade(c, -15)); break;
+    case 'stairs': for (let i = 0; i < 8; i++) { const h = (i + 1) * LVH / 8; B(-W / 2 + (i + 0.5) * W / 8, h - 3, 0, W / 8 + 0.5, 6, Dd * 0.7); B(-W / 2 + (i + 0.5) * W / 8, (h - 6) / 2, 0, W / 8, h - 6, 4, shade(c, -20)); } B(W / 2 - 4, (LVH) / 2, Dd * 0.35, 6, LVH, 6, shade(c, -25)); B(0, LVH * 0.55 + 30, Dd * 0.38, W, 4, 4, '#6d6d6d'); break;
+    case 'box': B(0, H / 2, 0, W, H, Dd); B(0, H * 0.7, Dd / 2, W * 0.8, 2, 1, shade(c, -30)); break;
+    case 'fence': for (const x of [-W / 2 + 3, 0, W / 2 - 3]) B(x, H / 2, 0, 6, H, 6, shade(c, -10)); B(0, H * 0.35, 0, W, 8, 3); B(0, H * 0.8, 0, W, 8, 3); break;
+    case 'chain': for (const x of [-W / 2 + 2, W / 2 - 2]) B(x, H / 2, 0, 4, H, 4, '#7a8288'); B(0, H - 2, 0, W, 3, 3, '#7a8288'); B(0, H / 2, 0, W - 4, H - 4, 1, c, 2); break;
+    case 'rail': for (const x of [-W / 2 + 2, 0, W / 2 - 2]) B(x, H / 2, 0, 4, H, 4); B(0, H - 2, 0, W, 4, 5); B(0, H * 0.5, 0, W, 2, 3); break;
+    case 'wire': for (let i = 0; i < 5; i++) { const x = -W / 2 + 10 + i * (W - 20) / 4; B(x, H / 2, 0, 3, H, 3, '#6a5a40'); } for (const y of [10, 22, 34]) for (const z of [-6, 6]) B(0, y, z, W, 1.4, 1.4, '#888'); break;
+    case 'sand': for (let r = 0; r < Math.round(H / 15); r++) for (let i = 0; i < 4; i++) B(-W / 2 + 12.5 + i * 25 + (r % 2 ? 6 : 0) - (r % 2 && i === 3 ? 12 : 0), 7.5 + r * 15, 0, 24, 14, Dd, shade(c, ((i + r) % 3) * 7 - 7)); break;
+    case 'hedgehog': B(0, H / 2, 0, 8, H * 1.2, 8); B(0, H / 2, 0, W, 8, 8); B(0, H / 2, 0, 8, 8, Dd); break;
+    case 'lamp': B(0, 2, 0, 16, 4, 16); B(0, H / 2, 0, 3, H, 3); B(0, H - 6, 0, 16, 12, 16, '#f2e2c0', 3); break;
+    case 'streetlamp': B(0, H / 2, 0, 6, H, 6); B(12, H - 2, 0, 28, 4, 6); B(22, H - 6, 0, 14, 4, 10, '#fff2d0', 3); break;
+    case 'spot': for (const x of [-10, 10]) for (const z of [-10, 10]) B(x, (H - 10) / 2, z, 3, H - 10, 3); B(0, H - 6, 0, 22, 18, 14); B(0, H - 6, 8, 18, 14, 2, '#ffffff', 3); break;
+    case 'string': for (const x of [-W / 2 + 2, W / 2 - 2]) B(x, H / 2, 0, 3, H, 3, '#5a5a5a'); for (let i = 0; i < 9; i++) { const x = -W / 2 + 6 + i * (W - 12) / 8, sag = Math.sin(i / 8 * Math.PI) * 10; B(x, H - 4 - sag, 0, 3, 4, 3, ['#ff6060', '#ffd060', '#60ff80', '#60a0ff'][i % 4], 3); } break;
+    case 'fire': B(0, 14, 0, W, 28, Dd, '#3a2a20'); B(0, 30, 0, W * 0.6, 10, Dd * 0.6, '#ff8a30', 3); break;
+    case 'menutable': B(0, H - 2, 0, W, 4, Dd); for (const x of [-1, 1]) B(x * (W / 2 - 4), (H - 4) / 2, 0, 5, H - 4, Dd - 6, shade(c, -15)); B(0, H + 14, -4, 34, 24, 3, '#1a1a1a'); B(0, H + 14, -2.2, 30, 20, 1, '#3fbf60', 3); B(12, H + 2, 8, 16, 2, 8, '#2a2a2a'); break;
+    case 'bench': B(0, H - 3, 0, W, 6, Dd); for (const x of [-1, 1]) B(x * (W / 2 - 5), (H - 6) / 2, 0, 6, H - 6, Dd - 4, shade(c, -20)); B(-20, H + 4, 0, 14, 8, 10, '#9e9e9e'); B(18, H + 1, 4, 22, 2, 6, '#b0b0b0'); break;
+    case 'chest': B(0, H / 2, 0, W, H, Dd); B(0, H - 2, 0, W + 2, 4, Dd + 2, shade(c, -15)); B(0, H / 2, Dd / 2, 8, 8, 2, '#c0a020'); break;
+    case 'bed': B(0, 8, 0, W, 16, Dd, '#5d4037'); B(0, 19, 0, W - 4, 6, Dd - 4, '#e8e4d8'); B(12, 22, 0, W * 0.6, 4, Dd - 2, c); B(-W / 2 + 10, 25, 0, 14, 6, Dd - 14, '#fafafa'); B(-W / 2 + 2, 20, 0, 4, 40, Dd, '#5d4037'); break;
+    case 'table': B(0, H - 2, 0, W, 4, Dd); for (const x of [-1, 1]) for (const z of [-1, 1]) B(x * (W / 2 - 4), (H - 4) / 2, z * (Dd / 2 - 4), 4, H - 4, 4, shade(c, -15)); break;
+    case 'chair': B(0, 20, 0, W, 3, Dd); for (const x of [-1, 1]) for (const z of [-1, 1]) B(x * (W / 2 - 2), 10, z * (Dd / 2 - 2), 3, 20, 3, shade(c, -15)); B(-W / 2 + 1.5, 32, 0, 3, 24, Dd); break;
+    case 'sofa': B(0, 8, 0, W, 16, Dd); B(-Dd * 0 - 0, 22, -Dd / 2 + 5, W, 20, 10, shade(c, -10)); for (const x of [-1, 1]) B(x * (W / 2 - 5), 16, 0, 10, 16, Dd, shade(c, -10)); break;
+    case 'shelf': for (const x of [-1, 1]) B(x * (W / 2 - 2), H / 2, 0, 4, H, Dd); for (let i = 0; i < 4; i++) B(0, 3 + i * (H - 6) / 3, 0, W, 3, Dd); for (let i = 0; i < 5; i++) B(-W / 2 + 10 + i * 10, 14 + (i % 3) * 26, 0, 6, 12, 10, ['#b71c1c', '#1565c0', '#f9a825', '#2e7d32'][i % 4]); break;
+    case 'tv': B(0, 8, 0, W * 0.8, 16, Dd, '#5d4037'); B(0, 33, 0, W, 26, 4); B(0, 33, 2.2, W - 4, 22, 1, '#3a6a8a', 3); break;
+    case 'plant': B(0, 7, 0, 14, 14, 14, '#8d5a3a'); B(0, 22, 0, 18, 18, 18, c); B(0, 34, 0, 10, 12, 10, shade(c, 15)); break;
+    case 'barrel': B(0, H / 2, 0, W, H, Dd); B(0, H * 0.3, 0, W + 1, 2, Dd + 1, shade(c, -25)); B(0, H * 0.7, 0, W + 1, 2, Dd + 1, shade(c, -25)); break;
+    case 'flag': B(0, H / 2, 0, 3, H, 3, '#777'); B(18, H - 14, 0, 34, 22, 1, '#e8c21a'); B(18, H - 14, 0.6, 34, 7, 1, '#222'); break;
+    case 'tower': for (const x of [-1, 1]) for (const z of [-1, 1]) B(x * 42, H / 2, z * 42, 9, H, 9); for (const y of [45, 105]) { B(0, y, 42, 92, 5, 4); B(0, y, -42, 92, 5, 4); B(42, y, 0, 4, 5, 92); B(-42, y, 0, 4, 5, 92); }
+      B(0, H - 4, 0, 100, 8, 100, shade(c, 10)); for (const [x, z, sx, sz] of [[0, 48, 100, 4], [0, -48, 100, 4], [48, 0, 4, 100], [-48, 0, 4, 100]]) B(x, H + 18, z, sx, 36, sz, shade(c, -10)); B(0, H + 62, 0, 112, 6, 112, '#4a4a3a');
+      for (const x of [-1, 1]) for (const z of [-1, 1]) B(x * 46, H + 40, z * 46, 5, 44, 5); for (let i = 0; i < 9; i++) B(-30 + i * 0, 10 + i * 19, 52, 30, 3, 3, '#8a8a8a'); B(-44, H / 2, 52, 3, H, 3, '#8a8a8a'); B(-16, H / 2, 52, 3, H, 3, '#8a8a8a'); B(30, H + 44, 50, 12, 10, 10, '#f4f6ff', 3); break;
+  }
+  return o;
+}
+function shade(hex, a) { const n = parseInt(hex.slice(1), 16); const f = v => clamp(v + a, 0, 255); return '#' + ((1 << 24) | (f(n >> 16) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).slice(1); }
+const UNITBOX = (() => { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); return { p: g.attributes.position.array, n: g.attributes.normal.array }; })();
+function mergeBoxes(list) { // list: [wx, wy, wz, ang, box]
+  const N = UNITBOX.p.length; const pos = new Float32Array(list.length * N), nor = new Float32Array(list.length * N), col = new Float32Array(list.length * N); const cc = new THREE.Color(); let o = 0;
+  for (const [wx, wz, wy0, a, b] of list) { const ca = Math.cos(a), sa = Math.sin(a); cc.set(b[6]);
+    for (let i = 0; i < N; i += 3) { const lx = UNITBOX.p[i] * b[3] + b[0], ly = UNITBOX.p[i + 1] * b[4] + b[1] + wy0, lz = UNITBOX.p[i + 2] * b[5] + b[2];
+      pos[o] = wx + lx * ca - lz * sa; pos[o + 1] = ly; pos[o + 2] = wz + lx * sa + lz * ca;
+      const nx = UNITBOX.n[i], nz = UNITBOX.n[i + 2]; nor[o] = nx * ca - nz * sa; nor[o + 1] = UNITBOX.n[i + 1]; nor[o + 2] = nx * sa + nz * ca;
+      col[o] = cc.r; col[o + 1] = cc.g; col[o + 2] = cc.b; o += 3; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeBoundingSphere(); return g;
+}
+const BMAT = { solid: new THREE.MeshLambertMaterial({ vertexColors: true }), glass: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.38, depthWrite: false }), chain: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+function buildPlotMesh(pid) {
+  const old = BMESH.groups.get(pid); if (old) { R3.scene.remove(old); old.traverse(o => o.geometry && o.geometry.dispose()); BMESH.groups.delete(pid); }
+  const st = BUILD.plots[pid]; if (!st || !st.pieces.length) return; const pl = WORLD.plots[pid];
+  const L = [[], [], [], []]; for (const q of st.pieces) { const w = pieceWorld(pl, q); for (const b of pieceBoxes(q)) L[b[7]].push([w.x, w.y, q.lv * LVH + (PIECES[q.t].k === 'floor' || PIECES[q.t].k === 'tiles' ? 0.5 : 0), w.a, b]); }
+  const grp = new THREE.Group(); [BMAT.solid, BMAT.glass, BMAT.chain, BMAT.glow].forEach((m, i) => { if (!L[i].length) return; const mesh = new THREE.Mesh(mergeBoxes(L[i]), m); if (i === 0) { mesh.castShadow = true; mesh.receiveShadow = true; } grp.add(mesh); });
+  R3.scene.add(grp); BMESH.groups.set(pid, grp);
+}
+function markerMesh(pl) {
+  const g = new THREE.Group(); const post = new THREE.Mesh(new THREE.BoxGeometry(6, 90, 6), new THREE.MeshLambertMaterial({ color: '#6d4c2f' })); post.position.y = 45; g.add(post);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(60, 34, 3), new THREE.MeshLambertMaterial({ color: '#e8e4d0' })); board.position.y = 86; g.add(board);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(56, 8, 3.4), new THREE.MeshBasicMaterial({ color: '#3fbf60' })); stripe.position.y = 92; g.add(stripe);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(pl.r - 5, pl.r, 96), new THREE.MeshBasicMaterial({ color: '#3fbf60', transparent: true, opacity: 0.45, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 1.6; g.add(ring);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; const p = new THREE.Mesh(new THREE.BoxGeometry(4, 24, 4), stripe.material); p.position.set(Math.cos(a) * pl.r, 12, Math.sin(a) * pl.r); g.add(p); }
+  g.position.set(pl.x, 0, pl.y); g.userData = { stripe, ring }; return g;
+}
+BUILD.frame = () => {
+  if (!R3.scene || !WORLD.plots) return;
+  if (!BMESH.markers.length) for (const pl of WORLD.plots) { const m = markerMesh(pl); R3.scene.add(m); BMESH.markers.push(m); }
+  for (const pid of BMESH.dirty) buildPlotMesh(pid); BMESH.dirty.clear();
+  const world = G.scene === 'world', cx = G.cam.x, cy = G.cam.y;
+  WORLD.plots.forEach((pl, i) => { const m = BMESH.markers[i]; const near = world && Math.abs(pl.x - cx) < 3500 && Math.abs(pl.y - cy) < 3500; m.visible = near; if (!near) return; const st = BUILD.plots[pl.id]; const col = !st ? '#3fbf60' : isMine(pl.id) ? '#3f8fff' : '#d84030'; if (m.userData.col !== col) { m.userData.col = col; m.userData.stripe.material.color.set(col); m.userData.ring.material.color.set(col); } });
+  for (const [pid, g] of BMESH.groups) { const pl = WORLD.plots[pid]; g.visible = world && Math.abs(pl.x - cx) < 3600 && Math.abs(pl.y - cy) < 3600; }
+  // Lampen: die nächsten bekommen echtes Licht (nachts)
+  if (!BMESH.lights.length) for (let i = 0; i < 5; i++) { const l = new THREE.PointLight('#ffd9a0', 0, 520, 1.4); R3.scene.add(l); BMESH.lights.push(l); }
+  const dk = darkness(); const ls = world && dk > 0.25 ? BUILD.lamps.map(l => [dist2(l.x, l.y, cx, cy), l]).filter(a => a[0] < 2400 * 2400).sort((a, b) => a[0] - b[0]) : [];
+  const t = performance.now() / 1000; BMESH.lights.forEach((L, i) => { const e = ls[i]; if (!e) { L.intensity = 0; return; } const l = e[1]; L.position.set(l.x, l.z, l.y); L.color.set(l.col); L.distance = l.k === 'spot' || l.k === 'streetlamp' ? 900 : 520; L.intensity = (l.k === 'fire' ? 1.1 + Math.sin(t * 13 + i) * 0.15 : l.k === 'spot' ? 1.8 : 1.1) * clamp((dk - 0.25) * 2, 0, 1); });
+  // Vorschau im Baumodus
+  const pv = world && G.build && !G.build.idle ? BUILD.preview() : null;
+  if (!pv || (pv.del && !pv.q)) { if (BMESH.ghost) BMESH.ghost.visible = false; return; }
+  const q = pv.q; const key = q.t + ':' + (pv.del ? 'del' : pv.ok ? 'bad' : 'ok');
+  if (BMESH.ghostKey !== key) { if (BMESH.ghost) { R3.scene.remove(BMESH.ghost); BMESH.ghost.geometry.dispose(); } BMESH.ghostKey = key;
+    BMESH.ghost = new THREE.Mesh(mergeBoxes(pieceBoxes(Object.assign({}, q, { r: 0 })).map(b => [0, 0, 0, 0, b])), new THREE.MeshBasicMaterial({ color: pv.del || pv.ok ? '#ff3a2a' : '#4aff6a', transparent: true, opacity: 0.32, depthWrite: false })); R3.scene.add(BMESH.ghost); }
+  const w = pieceWorld(pv.pl, q); BMESH.ghost.visible = true; BMESH.ghost.position.set(w.x, q.lv * LVH + (pv.del ? 1 : 0), w.y); BMESH.ghost.rotation.y = -w.a; if (pv.del) BMESH.ghost.scale.set(1.04, 1.04, 1.04); else BMESH.ghost.scale.set(1, 1, 1);
+};

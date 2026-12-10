@@ -34,6 +34,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
   for (const e of WORLD.ebunkers || []) { const x = e.x / MS, y = e.y / MS; g.fillStyle = 'rgba(220,40,30,0.18)'; g.strokeStyle = '#e04030'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(x, y, e.r / MS, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ff5a40'; g.font = `700 ${10 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('☠', x, y); if (labels) { g.font = `600 ${9 * k}px "Roboto Condensed"`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(e.n, x, y + 12 * k); g.fillText(e.n, x, y + 12 * k); } }
   { const e = WORLD.ebase; if (e) { const x = e.x / MS, y = e.y / MS; g.fillStyle = 'rgba(220,40,30,0.22)'; g.strokeStyle = '#e04030'; g.lineWidth = 1.5 * k; g.beginPath(); g.arc(x, y, e.r / MS, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ff5a40'; g.font = `700 ${11 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('☠', x, y); if (labels) { g.font = `600 ${10 * k}px "Roboto Condensed"`; g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText('Feindliche Militärbasis', x, y + 13 * k); g.fillText('Feindliche Militärbasis', x, y + 13 * k); } } }
   { const h = WORLD.heli; if (h && !h.dead && h !== P.car) { g.fillStyle = G.heliOwned ? '#7ec8e3' : '#ff8a3a'; g.font = `700 ${13 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 2.5 * k; g.strokeStyle = '#000'; g.strokeText('🚁', h.x / MS, h.y / MS); g.fillText('🚁', h.x / MS, h.y / MS); } }
+  for (const p of WORLD.plots || []) { const st = BUILD.plots[p.id]; const mine = st && isMine(p.id); const col = !st ? '#3fbf60' : mine ? '#3f8fff' : '#d84030'; const x = p.x / MS, y = p.y / MS; g.fillStyle = col + '33'; g.strokeStyle = col; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(x, y, Math.max(p.r / MS, 3 * k), 0, TAU); g.fill(); g.stroke(); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${12 * k}px Oswald`; g.fillText('⌂', x, y); if (labels) { g.font = `600 ${10 * k}px Oswald`; g.fillText(mine ? 'Deine Basis' : st ? 'Basis ' + st.owner : 'Grundstück frei', x, y + 12 * k); } }
   for (const n of WORLD.npcs || []) { if (n.mode === 'follow') continue; const x = n.x / MS, y = n.y / MS; g.beginPath(); g.arc(x, y, 4.5 * k, 0, TAU); g.fillStyle = n.mode === 'free' ? '#e8c21a' : '#7cd67c'; g.fill(); g.lineWidth = 1.5 * k; g.strokeStyle = '#000'; g.stroke(); if (labels) { g.font = `600 ${9 * k}px Oswald`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineWidth = 2.5 * k; g.strokeText(n.name, x, y - 6 * k); g.fillText(n.name, x, y - 6 * k); } }
   { const c = WORLD.ownCar; if (c && c !== P.car) { g.fillStyle = '#e8c21a'; g.strokeStyle = '#000'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(c.x / MS, c.y / MS, 3.5 * k, 0, TAU); g.fill(); g.stroke(); } }
   // Autos (nur nahe) & Spieler
@@ -46,7 +47,7 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); if (p === 'crew') UI.renderCrew(); if (p === 'build') UI.renderBuild(); },
   renderTerminal() {
     $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
@@ -69,6 +70,17 @@ const UI = {
         for (const g of guns) { const b = document.createElement('button'); b.className = 'btn small'; const im = new Image(); im.src = ICON.url(g.id); b.appendChild(im); b.appendChild(document.createTextNode(ITEMS[g.id].n)); b.onclick = () => { giveNpcWeapon(n, g); UI.crewPick = null; UI.renderCrew(); }; pk.appendChild(b); }
         box.appendChild(pk); } }
   },
+  btab: 'wand',
+  renderBuild() {
+    const pl = myPlot(); const st = pl && BUILD.plots[pl.id]; $('bhead').textContent = pl ? `${pl.n} · ${P.caps} D-Mark · ${st.pieces.length}/${PIECE_MAX} Bauteile` : '';
+    const tabs = $('btabs'); tabs.innerHTML = ''; for (const [k, n] of BCATS) { const b = document.createElement('button'); b.className = 'btn' + (UI.btab === k ? ' on' : ''); b.textContent = n; b.onclick = () => { UI.btab = k; UI.renderBuild(); }; tabs.appendChild(b); }
+    const box = $('blist'); box.innerHTML = ''; const M = mats();
+    for (const t in PIECES) { const D = PIECES[t]; if (D.c !== UI.btab) continue; const el = document.createElement('div'); el.className = 'brow';
+      el.innerHTML = `<div class="sw"></div><div class="bn"><b></b><small></small></div>`; el.querySelector('.sw').style.background = `linear-gradient(135deg, ${D.col}, ${shade(D.col, -40)})`; el.querySelector('b').textContent = D.n; el.querySelector('small').textContent = `${D.p} D-Mark · Vorrat: ${M[t] || 0}`;
+      const mk = (txt, fn, dis) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = txt; b.disabled = !!dis; b.onclick = () => { fn(); UI.renderBuild(); }; el.appendChild(b); };
+      mk('Kaufen', () => BUILD.buy(t, 1), P.caps < D.p); mk('5×', () => BUILD.buy(t, 5), P.caps < D.p * 5); mk('Bauen ▸', () => BUILD.start(t), !(M[t] > 0)); box.appendChild(el); }
+  },
+  confirm(text, yes) { $('ctext').textContent = text; $('confirm').classList.remove('hidden'); $('cyes').onclick = () => { $('confirm').classList.add('hidden'); yes(); }; $('cno').onclick = () => $('confirm').classList.add('hidden'); },
   renderPerks() {
     $('perkcaps').textContent = P.caps + ' D-Mark'; const box = $('perklist'); box.innerHTML = '';
     for (const k in PERKS) { const D = PERKS[k], lv = perk(k); const el = document.createElement('div'); el.className = 'mis';
@@ -224,6 +236,10 @@ const UI = {
 };
 // Panels schließen
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => UI.close());
+$('bdel').onclick = () => BUILD.startDel();
+$('babandon').onclick = () => { const pl = myPlot(); if (pl) UI.confirm(`Bist du sicher, dass du deine Basis „${pl.n}“ aufgeben willst? Sie gehört dann nicht mehr dir und alles, was darauf gebaut ist, verschwindet.`, () => BUILD.abandon()); };
+document.querySelectorAll('#buildbar [data-b]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); const k = b.dataset.b;
+  if (k === 'place') BUILD.click(); else if (k === 'rot') BUILD.rotate(); else if (k === 'lv') BUILD.level(); else if (k === 'menu') UI.open('build'); else if (k === 'exit') BUILD.exit(); else if (k === 'del') { G.build.del = !G.build.del; if (!G.build.del && !G.build.t) BUILD.exit(); BUILD.bar(); } }));
 document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions' || t === 'perks' || t === 'crew') UI.open(t); else if (t === 'save') save(); else if (t === 'menu') toMenu(); });
 $('takeall').onclick = () => UI.takeAll();
 // Karte: Ziehen & Zoomen
@@ -267,7 +283,7 @@ if (matchMedia('(pointer: coarse)').matches) setupTouch();
 // ---------- Start ----------
 function boot() {
   const t0 = performance.now();
-  buildTextures(); genWorld(SEED); buildMap(); R3.init();
+  buildTextures(); genWorld(SEED); buildMap(); R3.init(); BUILD.load();
   $('loading').textContent = `${WORLD.buildings.length} Gebäude, ${WORLD.cars.length} Autos, ${WORLD.trees.length} Bäume geladen (${((performance.now() - t0) / 1000).toFixed(1)} s).`;
   NETREADY.then(() => { showTitle(); let res = false; try { res = sessionStorage.getItem('fe-resume') === '1'; sessionStorage.removeItem('fe-resume'); } catch (e) { }
     if (res && (NET.user || !NET.ok) && load()) { startPlay(); msg('✔ Update installiert – weiter geht’s!', 'good'); return; } if (!NET.user && !document.body.classList.contains('touch')) setTimeout(() => { if (!$('tc-login').classList.contains('hidden')) $('lname').focus(); }, 50); });

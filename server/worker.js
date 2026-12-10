@@ -38,6 +38,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS accounts (nlc TEXT PRIMARY KEY, name TEXT, salt TEXT, hash TEXT, created INTEGER, fails INTEGER DEFAULT 0, lock INTEGER DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (sid TEXT PRIMARY KEY, nlc TEXT, ts INTEGER)`);
     this.sql.exec(`DELETE FROM scores WHERE tok NOT LIKE 'acc:%'`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS plots (pid INTEGER PRIMARY KEY, nlc TEXT, name TEXT, data TEXT, ts INTEGER)`);
     for (const c of ['missions', 'enemies', 'bases']) { try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch (e) { } }
   }
   async fetch(req) {
@@ -76,6 +77,30 @@ export class Lobby extends DurableObject {
       server.send(JSON.stringify({ t: 'welcome', id, players: others, count: this.live().length }));
       this.broadcast({ t: 'count', count: this.live().length });
       return new Response(null, { status: 101, webSocket: client });
+    }
+    // Eigene Basen: Grundstücke (jeder Spieler höchstens eins)
+    if (url.pathname === '/api/plots') return json({ plots: this.sql.exec(`SELECT pid, name, data FROM plots`).toArray().map(r => ({ pid: r.pid, owner: r.name, pieces: JSON.parse(r.data || '[]') })) });
+    if (url.pathname.startsWith('/api/plot/') && req.method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
+      const who = this.who(b.sid); if (!who) return json({ error: 'Bitte anmelden (Online-Modus), um eine Basis zu bauen.' }, 401);
+      const pid = Number(b.pid); if (!Number.isInteger(pid) || pid < 0 || pid > 63) return json({ error: 'Unbekanntes Grundstück' }, 400);
+      const row = this.sql.exec(`SELECT pid, nlc, name, data FROM plots WHERE pid = ?`, pid).toArray()[0];
+      const act = url.pathname.slice(10);
+      if (act === 'claim') {
+        if (row) return json({ error: row.nlc === who.nlc ? 'Das ist schon deine Basis.' : `Dieses Grundstück gehört schon ${row.name}.`, owner: row.name, pieces: JSON.parse(row.data || '[]') });
+        const mine = this.sql.exec(`SELECT pid FROM plots WHERE nlc = ?`, who.nlc).toArray()[0]; if (mine) return json({ error: 'Du hast schon eine Basis. Gib sie erst auf, um ein anderes Grundstück zu nehmen.' });
+        this.sql.exec(`INSERT INTO plots VALUES (?,?,?,?,?)`, pid, who.nlc, who.name, '[]', Date.now());
+        this.broadcast({ t: 'plot', pid, owner: who.name, pieces: [] }); return json({ ok: true, owner: who.name });
+      }
+      if (!row || row.nlc !== who.nlc) return json({ error: 'Das ist nicht dein Grundstück.' }, 403);
+      if (act === 'abandon') { this.sql.exec(`DELETE FROM plots WHERE pid = ?`, pid); this.broadcast({ t: 'plot', pid, owner: null, pieces: [] }); return json({ ok: true }); }
+      if (act === 'save') {
+        if (!Array.isArray(b.pieces) || b.pieces.length > 400) return json({ error: 'Zu viele Bauteile' }, 400);
+        const pieces = []; for (const q of b.pieces) { if (!Array.isArray(q) || typeof q[0] !== 'string' || !/^[a-z]{2,16}$/.test(q[0])) continue; pieces.push([q[0], Math.round(num(q[1], -400, 400)), Math.round(num(q[2], -400, 400)), Math.round(num(q[3], 0, 3)), q[4] ? 1 : 0, q[5] ? 1 : 0]); }
+        this.sql.exec(`UPDATE plots SET data = ?, ts = ? WHERE pid = ?`, JSON.stringify(pieces), Date.now(), pid);
+        this.broadcast({ t: 'plot', pid, owner: who.name, pieces }); return json({ ok: true });
+      }
+      return json({ error: 'unbekannt' }, 404);
     }
     if (url.pathname === '/api/leaderboard') {
       const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };
@@ -116,7 +141,7 @@ export class Lobby extends DurableObject {
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     const a = ws.deserializeAttachment(); if (!a) return; a.seen = Date.now();
     if (m.t === 'st') {
-      const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0 };
+      const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), z: Math.round(num(m.z, 0, 400)), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0 };
       a.st = st; ws.serializeAttachment(a); this.broadcast({ t: 'st', id: a.id, name: a.name, ...st }, ws);
     } else if (m.t === 'hello') {
       a.look = m.look && typeof m.look === 'object' ? Object.fromEntries(Object.entries(m.look).slice(0, 12).map(([k, v]) => [String(k).slice(0, 12), typeof v === 'string' ? v.slice(0, 20) : !!v])) : null;
