@@ -146,9 +146,19 @@ function hitZombie(z, dmg, ax, ay, knock, list) {
     const corpse = z.T.human ? { x: z.x, y: z.y, a: Math.atan2(ay, ax), kind: 'soldier', look: z.look, loot: rollLoot('corpse_soldier', R, R.int(2, 4)).concat(R() < 0.45 && ITEMS[z.gun] ? [Object.assign(mkItem(z.gun), { ammo: R.int(3, ITEMS[z.gun].w.mag) })] : []), searched: false, fresh: 1, seed: R.int(1, 1e9) } : { x: z.x, y: z.y, a: Math.atan2(ay, ax), kind: 'zombie', zt: z.type, look: z.look, scale: z.T.scale, loot: rollLoot('zombie', R, R.int(0, 2)), searched: false, fresh: 1 };
     if (z.bk !== undefined) { const B = WORLD.ebunkers[z.bk]; const st = ebState(z.bk); st.killed++; if (!G.zombies.some(o => o.bk === z.bk && o.alive && o !== z)) { msg(`★ ${B.n} eingenommen! +150 D-Mark. Drinnen wartet die Beute.`, 'good'); P.caps += 150; G.stats.bases = (G.stats.bases || 0) + 1; } }
     if (z.base) { G.ebKilled = (G.ebKilled || 0) + 1; const left = G.zombies.filter(o => o.base && o.alive).length; if (left === 0) { msg('★ Militärbasis eingenommen! Die Feinde kommen morgen zurück.', 'good'); G.stats.bases = (G.stats.bases || 0) + 1; } }
+    corpse.rot = CORPSE_LIFE;
     if (G.scene === 'interior') { G.I.corpses = G.I.corpses || []; G.I.corpses.push(corpse); } else { WORLD.corpses.push(corpse); WORLD.chash.insert(corpse, corpse.x, corpse.y, corpse.x, corpse.y); }
     addDecal(z.x, z.y, 'pool', z.type === 'glow' ? '#4a6a10' : z.T.human ? '#5a0808' : '#4a0606', 16 * z.T.scale);
   }
+}
+// Leichen getöteter Gegner verschwinden nach einiger Zeit (versinken im Boden)
+const CORPSE_LIFE = 150, CORPSE_SINK = 4; let corpseT = 0;
+function corpseRot(c, dt) { if (c.rot === undefined) return false; c.rot -= c.searched && !c.loot.length ? dt * 3 : dt; return c.rot <= 0; }
+function updateCorpses(dt) {
+  corpseT += dt; if (corpseT < 0.25) return; const st = corpseT; corpseT = 0;
+  if (WORLD.corpses.length) WORLD.corpses = WORLD.corpses.filter(c => { if (!corpseRot(c, st)) return true; WORLD.chash.remove(c, c.x, c.y, c.x, c.y); return false; });
+  if (G.I && G.I.corpses && G.I.corpses.length) G.I.corpses = G.I.corpses.filter(c => !corpseRot(c, st));
+  if (G.search && G.search.target && G.search.target.rot !== undefined && G.search.target.rot <= 0) G.search = null;
 }
 function bloodBurst(x, y, ax, ay, col, n) { for (let i = 0; i < n; i++) { const s = R.range(40, 200), a = Math.atan2(ay, ax) + R.range(-0.7, 0.7); G.parts.push({ t: 'blood', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: R.range(0.25, 0.6), col, r: R.range(1, 2.5) }); } }
 function addDecal(x, y, t, col, r) { const list = G.scene === 'interior' ? (G.I.decals2 = G.I.decals2 || []) : G.decals; list.push({ x, y, t, col, r, s: R.int(1, 1e6), a: R.range(0, TAU) }); if (list.length > 350) list.shift(); }
@@ -769,6 +779,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 function update(dt) {
   G.time += dt * (24 * 60) / (24 * 60) * 1.0; // 1 echte Sekunde = 1 Spielminute
   if (G.time >= 1440) { G.time -= 1440; G.day++; msg('Tag ' + G.day + ' bricht an.'); }
+  updateCorpses(dt);
   radWarnT -= dt; fadeT = Math.max(0, fadeT - dt); G.hurtT = Math.max(0, (G.hurtT || 0) - dt);
   // Wetter
   const w = G.weather; w.t -= dt; if (w.t <= 0) { w.t = R.range(60, 200); w.target = R() < 0.3 ? R.range(0.4, 1) : 0; } w.rain += (w.target - w.rain) * dt * 0.1; AUDIO.setRain(G.scene === 'world' ? w.rain : w.rain * 0.3);
@@ -896,7 +907,7 @@ function save(silent) {
     const ints = {}; for (const [id, I] of INTERIORS) ints[id] = { f: I.furn.map(f => [f.searched ? 1 : 0, f.loot ? f.loot.map(ser) : null]), it: I.items.map(g => [g.x | 0, g.y | 0, ser(g.item)]), z: I.zombies.filter(z => z.alive).map(z => [z.x | 0, z.y | 0, z.type, z.hp | 0]) };
     const data = { v: 1, time: G.time, day: G.day, stats: G.stats, missions: G.missions || [], offers: G.offers || [], tj: !!G.talkedJana, storage: (G.storage || []).map(ser), tune: tune(), spawnSafe: G.spawnSafe || 0, sleepDay: G.sleepDay || G.day, perks: G.perks || {}, mats: G.mats || {}, god: !!G.god, npcs: (WORLD.npcs || []).filter(n => n.mode !== 'free').map(n => [n.id, n.mode, n.hp | 0, n.w]), heli: WORLD.heli ? [WORLD.heli.x | 0, WORLD.heli.y | 0, +WORLD.heli.a.toFixed(3), +WORLD.heli.fuel.toFixed(1), WORLD.heli.hp | 0, WORLD.heli.rockets, WORLD.heli.dead ? 1 : 0, G.heliOwned ? 1 : 0] : null, eb: [G.ebDay || 0, G.ebKilled || 0], mTrack: G.mTrack || 0, P: { x: P.x, y: P.y, hp: P.hp, food: P.food, water: P.water, stam: P.stam, rad: P.rad, bleed: P.bleed, wounds: (P.wounds || []).map(w => [w.k, w.t | 0, w.b ? 1 : 0]), infect: +(P.infect || 0).toFixed(1), caps: P.caps, battery: P.battery, inv: P.inv.map(ser), backpack: ser(P.backpack), armor: ser(P.armor), weapon: P.inv.indexOf(P.weapon), scene: G.scene, bid: G.I ? G.I.b.id : null, wp: G.worldPos },
       cars: WORLD.cars.map(c => [c.x | 0, c.y | 0, +c.a.toFixed(3), +c.fuel.toFixed(2), c.hp | 0, c.searched ? 1 : 0, c.loot.map(ser)]),
-      corpses: WORLD.corpses.map(c => [c.x | 0, c.y | 0, +c.a.toFixed(2), c.kind, c.searched ? 1 : 0, c.loot.map(ser), c.zt || 0, c.seed || 0]),
+      corpses: WORLD.corpses.map(c => [c.x | 0, c.y | 0, +c.a.toFixed(2), c.kind, c.searched ? 1 : 0, c.loot.map(ser), c.zt || 0, c.seed || 0, c.rot === undefined ? -1 : Math.round(c.rot)]),
       items: WORLD.items.map(g => [g.x | 0, g.y | 0, ser(g.item)]), ints };
     localStorage.setItem('fallout-empire-3d', JSON.stringify(data)); if (!silent) msg('Spiel gespeichert.', 'good');
   } catch (e) { if (!silent) msg('Speichern nicht möglich.', 'warn'); }
@@ -910,7 +921,7 @@ function load() {
   P.inv = p.inv.map(de); P.backpack = de(p.backpack); P.armor = de(p.armor); P.weapon = p.weapon >= 0 ? P.inv[p.weapon] : null;
   if (P.backpack) P.look.backpack = { turnbeutel: '#1565c0', schulrucksack: '#7b1fa2', wanderrucksack: '#2e7d32', militaerrucksack: '#556b2f' }[P.backpack.id]; if (P.armor) { P.look.vest = ITEMS[P.armor.id].col || '#263238'; P.look.helmet = !!ITEMS[P.armor.id].helmet; }
   if (data.cars && data.cars.length === WORLD.cars.length) data.cars.forEach((c, i) => { const o = WORLD.cars[i]; [o.x, o.y, o.a, o.fuel, o.hp] = c; o.searched = !!c[5]; o.loot = c[6].map(de); });
-  WORLD.corpses = data.corpses.map(c => ({ x: c[0], y: c[1], a: c[2], kind: c[3], searched: !!c[4], loot: c[5].map(de), zt: c[6] || undefined, seed: c[7], look: c[3] === 'zombie' ? mkZombie(0, 0, c[6] || 'walker', RNG(c[7] || c[0])).look : lookFor(c[3], RNG(c[7] || c[0])) }));
+  WORLD.corpses = data.corpses.map(c => ({ x: c[0], y: c[1], a: c[2], kind: c[3], searched: !!c[4], loot: c[5].map(de), zt: c[6] || undefined, seed: c[7], rot: c[8] > 0 ? c[8] : (c[8] === undefined && c[3] === 'zombie') ? R.range(20, CORPSE_LIFE) : undefined, look: c[3] === 'zombie' ? mkZombie(0, 0, c[6] || 'walker', RNG(c[7] || c[0])).look : lookFor(c[3], RNG(c[7] || c[0])) }));
   WORLD.chash = new SpatialHash(256); for (const c of WORLD.corpses) WORLD.chash.insert(c, c.x, c.y, c.x, c.y);
   WORLD.items = data.items.map(g => ({ x: g[0], y: g[1], a: R.range(0, TAU), item: de(g[2]) })); WORLD.ihash = new SpatialHash(256); for (const g of WORLD.items) WORLD.ihash.insert(g, g.x, g.y, g.x, g.y);
   for (const id in data.ints) { const b = WORLD.buildings[id]; if (!b) continue; const I = genInterior(b); const s = data.ints[id]; s.f.forEach((f, i) => { if (I.furn[i]) { I.furn[i].searched = !!f[0]; I.furn[i].loot = f[1] ? f[1].map(de) : null; } }); I.items = s.it.map(g => ({ x: g[0], y: g[1], a: 0, item: de(g[2]) })); I.zombies = s.z.map(z => { const zz = mkZombie(z[0], z[1], z[2]); zz.hp = z[3]; return zz; }); }

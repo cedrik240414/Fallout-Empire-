@@ -15,7 +15,7 @@ const MIS = (() => {
     else if (r < 0.6) { const [id, n] = DELIVER.filter(d => ITEMS[d[0]] && !used.has('deliver' + d[0]))[Math.floor(R() * DELIVER.length) % DELIVER.length] || DELIVER[0]; m = { type: 'deliver', item: id, need: n, title: 'Lieferung für Jana', desc: `Bring ${n}× ${ITEMS[id].n} zu Jana in den Bunker.` }; reward.caps = Math.round(ITEMS[id].v * n * 1.6 + 25); }
     else if (r < 0.82) { const bs = WORLD.buildings.filter(b => b.poi && SPOTS.includes(b.kind) && !used.has('search' + WORLD.buildings.indexOf(b))); const b = bs[Math.floor(R() * bs.length)]; if (!b) return M.gen(); const bid = WORLD.buildings.indexOf(b);
       m = { type: 'search', bid, title: 'Erkundung: ' + b.name, desc: `Geh in „${b.name}“ und durchsuche dort einen Behälter.`, tx: b.door.x, ty: b.door.y }; reward.caps = 40 + Math.round(dist(b.x, b.y, WORLD.bunker.x, WORLD.bunker.y) * 0.004); reward.item = BONUS[Math.floor(R() * BONUS.length)]; }
-    else { const cs = WORLD.corpses.filter(c => c.kind !== 'zombie' && dist(c.x, c.y, WORLD.bunker.x, WORLD.bunker.y) > 2500); const c = cs[Math.floor(R() * cs.length)]; if (!c) return M.gen();
+    else { const cs = WORLD.corpses.filter(c => c.kind !== 'zombie' && c.rot === undefined && dist(c.x, c.y, WORLD.bunker.x, WORLD.bunker.y) > 2500); const c = cs[Math.floor(R() * cs.length)]; if (!c) return M.gen();
       m = { type: 'cache', title: 'Versorgungsabwurf', desc: 'Ein Hubschrauber hat eine Vorratskiste abgeworfen. Finde sie, bevor es andere tun.', tx: c.x + 40, ty: c.y + 40 }; reward.caps = 25; reward.item = ['medkit', 'kanister', '9mm', 'militaerrucksack', 'bwweste', 'g36'][Math.floor(R() * 6)]; }
     m.reward = reward; m.id = Math.random().toString(36).slice(2, 8); return m;
   };
