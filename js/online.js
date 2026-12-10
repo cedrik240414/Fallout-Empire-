@@ -40,7 +40,7 @@ const NET = (() => {
     const o = document.createElement('div'); o.id = 'updbox'; o.textContent = 'Update wird geladen …'; document.body.appendChild(o);
     setTimeout(() => location.reload(), 600);
   };
-  N.watchUpdates = () => { if (N.watching) return; N.watching = true; setInterval(N.checkVersion, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) N.checkVersion(); }); };
+  N.watchUpdates = () => { if (N.watching) return; N.watching = true; setInterval(N.checkVersion, 30000); const wake = () => { if (document.hidden) return; if (!N.ws || N.ws.readyState > 1) { N.retry = 0; N.connect(); } }; addEventListener('online', wake); addEventListener('pageshow', wake); document.addEventListener('visibilitychange', wake); document.addEventListener('visibilitychange', () => { if (!document.hidden) N.checkVersion(); }); };
   N.update = dt => {
     // Interpolation entfernter Spieler + von ihnen gefahrene Autos
     const k = Math.min(1, dt * 10);
@@ -61,7 +61,8 @@ const NET = (() => {
   N.shot = w => N.send({ t: 'shot', w });
   N.submit = final => { if (!N.ok || !N.sid) return; if (G.mode !== 'play' && G.mode !== 'dead') return Promise.resolve(); const body = JSON.stringify({ sid: N.sid, days: G.day, hours: G.time / 60, kills: G.stats.kills, looted: G.stats.looted, missions: G.stats.missions || 0, enemies: G.stats.enemies || 0, bases: G.stats.bases || 0 });
     return fetch('/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).then(r => r.json()).then(j => { if (j && j.ok) { if (j.best !== undefined) N.best = j.best; if (j.rank) N.rank = j.rank; if (final) msg(`Rangliste: Platz ${j.rank} (${j.best} Punkte)`, 'good'); } }).catch(() => { }); };
-  N.board = (cat = 'score') => fetch('/api/leaderboard?cat=' + cat + (N.sid ? '&sid=' + N.sid : ''), { cache: 'no-store' }).then(r => r.json());
+  N.board = (cat = 'score', tries = 4) => fetch('/api/leaderboard?cat=' + cat + (N.sid ? '&sid=' + N.sid : ''), { cache: 'no-store' }).then(r => r.json()).then(j => { if (!j || !Array.isArray(j.rows)) throw new Error('bad'); return j; })
+    .catch(e => { if (tries <= 1) throw e; return new Promise(r => setTimeout(r, 1500)).then(() => N.board(cat, tries - 1)); });
   N.score = () => G.stats.kills * 10 + (G.stats.enemies || 0) * 25 + G.stats.looted * 2 + (G.stats.missions || 0) * 50 + (G.stats.bases || 0) * 200 + (G.day - 1) * 100 + Math.floor(G.time / 60) * 4;
   // Ränge nach Punkten
   N.RANKS = [[0, 'Zivilist', '#9a9a8a'], [150, 'Überlebender', '#b8b090'], [400, 'Plünderer', '#c9a227'], [900, 'Späher', '#8fc06a'], [1800, 'Jäger', '#5fb04a'], [3200, 'Veteran', '#4aa0d0'], [5500, 'Kommandant', '#7a6ae0'], [9000, 'Warlord', '#d0503a'], [15000, 'Legende von Ratingen', '#ffd700']];

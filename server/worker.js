@@ -19,8 +19,12 @@ export default {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) {
       if (url.pathname === '/api/ping' || url.pathname === '/api/version') return json({ fe: 1, v: VERSION });
-      const stub = env.LOBBY.get(env.LOBBY.idFromName('ratingen'));
-      return stub.fetch(req);
+      const id = env.LOBBY.idFromName('ratingen'); const isWs = req.headers.get('Upgrade') === 'websocket';
+      const body = !isWs && req.method === 'POST' ? await req.text() : null;
+      for (let i = 0; i < 3; i++) {
+        try { return await env.LOBBY.get(id).fetch(body !== null ? new Request(req, { body }) : req); }
+        catch (e) { if (isWs || i === 2) return json({ error: 'Server startet gerade neu – gleich nochmal versuchen' }, 503); await new Promise(r => setTimeout(r, 300 * (i + 1))); }
+      }
     }
     return serve(url.pathname, req);
   }
