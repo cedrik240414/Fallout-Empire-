@@ -44,13 +44,19 @@ function drawMapTo(g, W, H, cx, cy, scale, labels) {
 
 const UI = {
   sel: null, lootList: null, lootDeposit: false, mapZoom: 1, mapC: null,
-  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); },
+  open(p) { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); if (G.panel === p) { UI.close(); return; } UI.close(); G.panel = p; $('panel-' + p).classList.remove('hidden'); MOUSE.down = false; if (p === 'inv') UI.renderInv(); if (p === 'shop') UI.renderShop(); if (p === 'map') { UI.mapC = null; UI.renderMap(); } if (p === 'rank') UI.renderRank(); if (p === 'missions') UI.renderMissions(); if (p === 'terminal') UI.renderTerminal(); if (p === 'talk') UI.renderTalk(); if (p === 'garage') UI.renderGarage(); if (p === 'perks') UI.renderPerks(); },
   renderTerminal() {
     $('termuser').textContent = NET.user ? 'Angemeldet: ' + NET.user : 'Offline'; MIS.ensure(); $('termmis').textContent = G.missions.length + ' aktiv · ' + (G.stats.missions || 0) + ' erledigt';
     $('termme').textContent = 'Dein Lauf: ' + NET.score() + ' P.'; const tb = $('termrank');
     if (!NET.ok) { tb.innerHTML = '<tr><td>Rangliste nur auf der Website (online).</td></tr>'; return; }
     tb.innerHTML = '<tr><td>Lade …</td></tr>'; NET.submit(false);
     NET.board().then(j => { tb.innerHTML = '<tr><th>#</th><th>Name</th><th>Punkte</th><th>Tage</th><th>Zombies</th></tr>' + (j.rows.length ? j.rows.slice(0, 10).map((r, i) => `<tr class="${r.name === NET.user ? 'me' : ''}"><td>${i + 1}</td><td>${escH(r.name)}</td><td>${r.score}</td><td>${r.days}</td><td>${r.kills}</td></tr>`).join('') : '<tr><td colspan="5">Noch keine Einträge.</td></tr>'); }).catch(() => { tb.innerHTML = '<tr><td>Keine Verbindung.</td></tr>'; });
+  },
+  renderPerks() {
+    $('perkcaps').textContent = P.caps + ' D-Mark'; const box = $('perklist'); box.innerHTML = '';
+    for (const k in PERKS) { const D = PERKS[k], lv = perk(k); const el = document.createElement('div'); el.className = 'mis';
+      el.innerHTML = `<div><b></b><p></p><small></small></div><div class="mbtn"></div>`; el.querySelector('b').textContent = D.i + ' ' + D.n + '  ' + '★'.repeat(lv) + '☆'.repeat(PERK_MAX - lv); el.querySelector('p').textContent = D.d; el.querySelector('small').textContent = D.per + ' · ' + (lv >= PERK_MAX ? 'Maximal ausgebaut' : 'Nächste Stufe: ' + PERK_COST[lv] + ' D-Mark');
+      if (lv < PERK_MAX) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Upgraden'; b.disabled = P.caps < PERK_COST[lv]; b.onclick = () => { buyPerk(k); UI.renderPerks(); }; el.querySelector('.mbtn').appendChild(b); } box.appendChild(el); }
   },
   renderGarage() {
     const c = WORLD.ownCar, t = tune(); if (!c) return; $('garcaps').textContent = P.caps + ' D-Mark';
@@ -200,7 +206,7 @@ const UI = {
 };
 // Panels schließen
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => UI.close());
-document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions') UI.open(t); else if (t === 'save') save(); else if (t === 'menu') toMenu(); });
+document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions' || t === 'perks') UI.open(t); else if (t === 'save') save(); else if (t === 'menu') toMenu(); });
 $('takeall').onclick = () => UI.takeAll();
 // Karte: Ziehen & Zoomen
 { const c = $('bigmap'); let drag = null; const pts = new Map();

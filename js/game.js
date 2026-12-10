@@ -76,6 +76,7 @@ function useItem(it) {
 
 // ---------- Lärm ----------
 function noise(x, y, r, scene = G.scene) {
+  if (Math.abs(x - P.x) < 40 && Math.abs(y - P.y) < 40) r *= 1 - perk('leise') * 0.12;
   const list = scene === 'interior' ? G.I.zombies : G.zombies;
   for (const z of list) { if (!z.alive) continue; const d = dist(x, y, z.x, z.y); if (d < r && z.state !== 'chase') { z.state = 'investigate'; z.tx = x + R.range(-60, 60) * d / r; z.ty = y + R.range(-60, 60) * d / r; z.inv = 10; } }
   if (scene === 'interior' && r > 300) { const b = G.I.b; for (const z of G.zombies) if (z.alive && dist(b.door.x, b.door.y, z.x, z.y) < r * 0.7 && z.state !== 'chase') { z.state = 'investigate'; z.tx = b.door.x + b.door.nx * 20; z.ty = b.door.y + b.door.ny * 20; z.inv = 15; z.doorOf = b; } }
@@ -154,12 +155,12 @@ function fire() {
   it.ammo--; P.fireT = 1 / d.rate; P.kick = 4; P.flash = 0.06; G.cam.shake = Math.max(G.cam.shake, 2 + d.recoil * 20);
   AUDIO.S.shot(it.id); noise(P.x, P.y, d.noise); if (typeof NET !== 'undefined') NET.shot(it.id);
   const mx = P.x + Math.cos(P.a) * 22, my = P.y + Math.sin(P.a) * 22;
-  if (d.rocket) { launchRocket(mx, my, P.a + R.range(-d.spread, d.spread) * (P.aiming ? 0.3 : 1), 40, d.dmg); G.cam.shake = Math.max(G.cam.shake, 8); G.parts.push({ t: 'smoke', x: P.x - Math.cos(P.a) * 30, y: P.y - Math.sin(P.a) * 30, vx: -Math.cos(P.a) * 80, vy: -Math.sin(P.a) * 80, life: 1.2, r: 10 }); return; }
-  for (let k = 0; k < (d.pellets || 1); k++) shootRay(mx, my, P.a + R.range(-d.spread, d.spread) * (P.moving ? 1.5 : 1) * (P.aiming ? 0.3 : 1), d);
+  if (d.rocket) { launchRocket(mx, my, P.a + R.range(-d.spread, d.spread) * (1 - perk('schuetze') * 0.1) * (P.aiming ? 0.3 : 1), 40, d.dmg); G.cam.shake = Math.max(G.cam.shake, 8); G.parts.push({ t: 'smoke', x: P.x - Math.cos(P.a) * 30, y: P.y - Math.sin(P.a) * 30, vx: -Math.cos(P.a) * 80, vy: -Math.sin(P.a) * 80, life: 1.2, r: 10 }); return; }
+  for (let k = 0; k < (d.pellets || 1); k++) shootRay(mx, my, P.a + R.range(-d.spread, d.spread) * (1 - perk('schuetze') * 0.1) * (P.moving ? 1.5 : 1) * (P.aiming ? 0.3 : 1), d);
   // Hülse
   G.parts.push({ t: 'shell', x: P.x + Math.cos(P.a + 1.6) * 6, y: P.y + Math.sin(P.a + 1.6) * 6, vx: Math.cos(P.a + 1.6) * R.range(60, 110), vy: Math.sin(P.a + 1.6) * R.range(60, 110), life: 3, rot: R.range(0, 6), col: it.id === 'shotgun' ? '#b71c1c' : '#c9a227' });
   G.parts.push({ t: 'smoke', x: mx, y: my, vx: Math.cos(P.a) * 20, vy: Math.sin(P.a) * 20, life: 0.8, r: 4 });
-  P.a += R.range(-d.recoil, d.recoil);
+  P.a += R.range(-d.recoil, d.recoil) * (1 - perk('schuetze') * 0.1);
 }
 function shootRay(ox, oy, a, d) {
   const dx = Math.cos(a), dy = Math.sin(a); let maxT = d.range; let pierce = d.pierce || 1;
@@ -236,23 +237,23 @@ function interact(it, hold) {
   }
 }
 function startSearch(it) {
-  if (it.pry && it.b) { G.search = { target: it.b, t: 0, dur: 3, title: 'Tür', pry: true, door: true }; AUDIO.S.hit(); msg('Brechstange an der Tür angesetzt …'); return; }
+  if (it.pry && it.b) { G.search = { target: it.b, t: 0, dur: 3 * (1 - perk('einbrecher') * 0.15), title: 'Tür', pry: true, door: true }; AUDIO.S.hit(); msg('Brechstange an der Tür angesetzt …'); return; }
   const target = it.f || it.c; const title = it.t === 'corpse' ? 'Leiche' : it.t === 'carloot' || it.t === 'car' ? 'Auto' : it.f.n;
   if (target.searched) { UI.openLoot(target.loot, title); return; }
-  G.search = { target, t: 0, dur: it.dur, title, pry: !!it.pry }; if (it.pry) { AUDIO.S.hit(); msg('Brechstange angesetzt …'); } else AUDIO.S.search();
+  G.search = { target, t: 0, dur: it.dur * (1 - perk(it.pry ? 'einbrecher' : 'pluenderer') * (it.pry ? 0.15 : 0.12)), title, pry: !!it.pry }; if (it.pry) { AUDIO.S.hit(); msg('Brechstange angesetzt …'); } else AUDIO.S.search();
 }
 // Aufbrechen ist laut: lockt Zombies aus der Umgebung an (nicht in sicheren Zonen)
 function pryLure() {
   if (inSafe()) return; noise(P.x, P.y, 900);
   const ox = G.scene === 'interior' ? G.I.b.door.x : P.x, oy = G.scene === 'interior' ? G.I.b.door.y : P.y; let n = 0;
-  for (let k = 0; k < 12 && n < R.int(2, 4); k++) { const a = R.range(0, TAU), d = R.range(550, 900); const x = ox + Math.cos(a) * d, y = oy + Math.sin(a) * d;
+  for (let k = 0; k < 12 && n < Math.max(0, R.int(2, 4) - Math.floor(perk('einbrecher') / 2)); k++) { const a = R.range(0, TAU), d = R.range(550, 900); const x = ox + Math.cos(a) * d, y = oy + Math.sin(a) * d;
     if (!inYellow(x, y) || inWater(x, y) || safeAt(x, y) >= 0 || WORLD.bhash.query(x - 40, y - 40, x + 40, y + 40).some(b => pointInOBB(x, y, b, 10))) continue;
     const z = mkZombie(x, y, R() < 0.7 ? 'walker' : 'runner'); z.state = 'investigate'; z.inv = 20;
     if (G.scene === 'interior') { const b = G.I.b; z.tx = b.door.x + b.door.nx * 20; z.ty = b.door.y + b.door.ny * 20; z.doorOf = b; } else { z.tx = P.x; z.ty = P.y; }
     G.zombies.push(z); n++; }
   if (n) msg('Der Lärm lockt Zombies an!', 'warn');
 }
-function finishSearch() { const s = G.search; G.search = null; if (s.pry) pryLure(); if (s.door) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 600); G.cam.shake = 4; msg('Tür aufgebrochen!', 'good'); enterBuilding(s.target); return; } if (s.pry) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 420); G.cam.shake = Math.max(G.cam.shake, 3); msg('Aufgebrochen! Verschlossene Behälter haben mehr Beute.', 'good'); } s.target.searched = true; G.stats.looted++; MIS.onSearch(); noise(P.x, P.y, 120); if (G.I && G.I.furn.includes(s.target)) G.I.cv = null; UI.openLoot(s.target.loot, s.title); }
+function finishSearch() { const s = G.search; G.search = null; if (s.pry) pryLure(); if (s.door) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 600); G.cam.shake = 4; msg('Tür aufgebrochen!', 'good'); enterBuilding(s.target); return; } if (s.pry) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 420); G.cam.shake = Math.max(G.cam.shake, 3); msg('Aufgebrochen! Verschlossene Behälter haben mehr Beute.', 'good'); } s.target.searched = true; G.stats.looted++; MIS.onSearch(); noise(P.x, P.y, 120); if (G.I && G.I.furn.includes(s.target)) G.I.cv = null; if (s.target.loot && R() < perk('pluenderer') * 0.08) s.target.loot.push(...rollLoot(s.target.table || 'car', R, 1)); UI.openLoot(s.target.loot, s.title); }
 
 // ---------- Gebäude ----------
 function enterBuilding(b) {
@@ -328,7 +329,7 @@ function updateZombies(list, dt, interior) {
     z.flash = Math.max(0, z.flash - dt * 5); z.atk -= dt;
     const d = dist(z.x, z.y, px, py);
     z.losT = (z.losT || 0) - dt;
-    if (z.losT <= 0) { z.losT = 0.25 + R() * 0.2; const sight = z.T.sight * (night ? (P.lamp ? 1.1 : 0.65) : 1) * (P.car ? 1.5 : 1) * (P.sneak && !P.car ? 0.45 : 1); if (d < 45 || (d < sight && (interior || losClear(z.x, z.y, px, py)))) { if (z.state !== 'chase') { if (d < 1200) AUDIO.S.groan(panOf(z.x, z.y), 0.3); } z.state = 'chase'; z.lost = 0; } else if (z.state === 'chase') { z.lost = (z.lost || 0) + 0.3; if (z.lost > 4) { z.state = 'investigate'; z.tx = px; z.ty = py; z.inv = 8; } } }
+    if (z.losT <= 0) { z.losT = 0.25 + R() * 0.2; const sight = z.T.sight * (1 - perk('leise') * 0.06) * (night ? (P.lamp ? 1.1 : 0.65) : 1) * (P.car ? 1.5 : 1) * (P.sneak && !P.car ? 0.45 : 1); if (d < 45 || (d < sight && (interior || losClear(z.x, z.y, px, py)))) { if (z.state !== 'chase') { if (d < 1200) AUDIO.S.groan(panOf(z.x, z.y), 0.3); } z.state = 'chase'; z.lost = 0; } else if (z.state === 'chase') { z.lost = (z.lost || 0) + 0.3; if (z.lost > 4) { z.state = 'investigate'; z.tx = px; z.ty = py; z.inv = 8; } } }
     let tx = z.x, ty = z.y, spd = z.spd;
     if (z.horde) { z.state = 'chase'; z.see = true; }
     if (z.T.human) { const r = enemyAI(z, dt, d, px, py); tx = r[0]; ty = r[1]; spd *= r[2]; }
@@ -350,7 +351,7 @@ function updateZombies(list, dt, interior) {
     if (moving && realMv < spd * dt * 0.25) { z.stuck += dt; if (z.stuck > 0.6) { z.a += (R() < 0.5 ? 1 : -1) * 1.4; z.stuck = 0; } } else z.stuck = 0;
     // Angriff
     if (z.state === 'chase' && !z.T.human && d < 18 + 6 * z.T.scale && z.atk <= 0 && !(P.car && P.car.heli && P.car.alt > 25)) {
-      z.atk = 1.1; if (P.car) { P.car.hp -= z.T.dmg * 0.15 * (P.car.tArm || 1); } else { const arm = P.armor ? ITEMS[P.armor.id].armor : 0; P.hp -= z.T.dmg * (1 - arm) * R.range(0.8, 1.2); if (R() < 0.25 * (1 - arm)) { P.bleed = 1; msg('Du blutest! Verband benutzen.', 'warn'); } if (z.T.rad) P.rad = Math.min(100, P.rad + z.T.rad); AUDIO.S.hurt(); G.cam.shake = 5; G.hurtT = 0.4; G.hurtFrom = { a: Math.atan2(z.y - P.y, z.x - P.x), t: 1.2 }; bloodBurst(P.x, P.y, Math.cos(z.a), Math.sin(z.a), '#7a0a0a', 6); }
+      z.atk = 1.1; if (P.car) { P.car.hp -= z.T.dmg * 0.15 * (P.car.tArm || 1); } else { const arm = P.armor ? ITEMS[P.armor.id].armor : 0; P.hp -= z.T.dmg * (1 - perk('zaeh') * 0.07) * (1 - arm) * R.range(0.8, 1.2); if (R() < 0.25 * (1 - arm)) { P.bleed = 1; msg('Du blutest! Verband benutzen.', 'warn'); } if (z.T.rad) P.rad = Math.min(100, P.rad + z.T.rad); AUDIO.S.hurt(); G.cam.shake = 5; G.hurtT = 0.4; G.hurtFrom = { a: Math.atan2(z.y - P.y, z.x - P.x), t: 1.2 }; bloodBurst(P.x, P.y, Math.cos(z.a), Math.sin(z.a), '#7a0a0a', 6); }
     }
     if (z.T.human) z.groan = 99;
     z.groan -= dt; if (z.groan <= 0) { z.groan = R.range(4, 14); if (d < 1000) AUDIO.S.groan(panOf(z.x, z.y), 0.18 * (1 - d / 1000)); }
@@ -394,7 +395,7 @@ function enemyShot(z, d, px, py) {
   G.tracers.push({ x0: z.x + Math.cos(z.a) * 20, y0: z.y + Math.sin(z.a) * 20, x1: ex, y1: ey, life: 0.06 });
   if (!hit) { if (d < 500) AUDIO.S.hit && R() < 0.3 && AUDIO.S.hit(); return; }
   if (P.car) { P.car.hp -= 2.5 * (P.car.tArm || 1); if (P.car.hp < 0) P.car.hp = 0; return; }
-  const arm = P.armor ? ITEMS[P.armor.id].armor : 0; P.hp -= z.T.dmg * (1 - arm) * R.range(0.8, 1.2);
+  const arm = P.armor ? ITEMS[P.armor.id].armor : 0; P.hp -= z.T.dmg * (1 - perk('zaeh') * 0.07) * (1 - arm) * R.range(0.8, 1.2);
   if (R() < 0.2 * (1 - arm)) { P.bleed = 1; msg('Getroffen – du blutest!', 'warn'); }
   AUDIO.S.hurt(); G.cam.shake = 4; G.hurtT = 0.4; G.hurtFrom = { a: Math.atan2(z.y - P.y, z.x - P.x), t: 1.2 }; bloodBurst(P.x, P.y, Math.cos(a), Math.sin(a), '#7a0a0a', 5);
 }
@@ -544,6 +545,19 @@ const TUNE = {
   armor: { n: 'Panzerung', d: 'Weniger Schaden durch Unfälle, Zombies und Kugeln', cost: [200, 450, 900] },
   tires: { n: 'Reifen & Fahrwerk', d: 'Bessere Lenkung und Grip', cost: [120, 280, 560] },
 };
+// ---------- Upgrades (Fähigkeiten, mit D-Mark gekauft, bleiben auch nach dem Tod) ----------
+const PERKS = {
+  leise: { n: 'Leise Sohlen', i: '🤫', d: 'Du machst weniger Lärm (Schritte, Schüsse, Aufbrechen) und Zombies sehen dich schlechter.', per: 'je Stufe 12 % leiser' },
+  zaeh: { n: 'Zäh', i: '🛡', d: 'Du nimmst weniger Schaden von Zombies und Soldaten.', per: 'je Stufe 7 % weniger Schaden' },
+  ausdauer: { n: 'Ausdauer', i: '⚡', d: 'Sprinten kostet weniger Ausdauer, sie lädt schneller nach.', per: 'je Stufe 12 % sparsamer' },
+  flink: { n: 'Flink', i: '👟', d: 'Du läufst und sprintest schneller.', per: 'je Stufe 4 % schneller' },
+  schuetze: { n: 'Schütze', i: '🎯', d: 'Weniger Streuung und Rückstoß bei allen Schusswaffen.', per: 'je Stufe 10 % genauer' },
+  einbrecher: { n: 'Einbrecher', i: '🔧', d: 'Mit der Brechstange schneller aufbrechen und weniger Zombies anlocken.', per: 'je Stufe 15 % schneller' },
+  pluenderer: { n: 'Plünderer', i: '🎒', d: 'Schneller durchsuchen und öfter Extra-Beute finden.', per: 'je Stufe 12 % schneller, +8 % Extra-Beute' },
+};
+const PERK_COST = [120, 250, 450, 700, 1000], PERK_MAX = 5;
+function perk(k) { return (G.perks && G.perks[k]) || 0; }
+function buyPerk(k) { const lv = perk(k); if (lv >= PERK_MAX) return; const c = PERK_COST[lv]; if (P.caps < c) { msg('Nicht genug D-Mark.', 'warn'); return; } P.caps -= c; G.perks = G.perks || {}; G.perks[k] = lv + 1; AUDIO.S.buy(); msg(`⬆ ${PERKS[k].n} Stufe ${lv + 1}!`, 'good'); save(true); }
 function tune() { return G.tune || (G.tune = { motor: 0, tank: 0, armor: 0, tires: 0, color: '#7a2a1a' }); }
 function applyTune() { const c = WORLD.ownCar; if (!c) return; const t = tune(); c.tAcc = 1 + 0.28 * t.motor; c.tSpd = 1 + 0.16 * t.motor; c.maxFuel = 45 + 20 * t.tank; c.tArm = 1 - 0.22 * t.armor; c.tGrip = 1 + 0.18 * t.tires; c.tLvl = t.motor + t.tank + t.armor + t.tires; if (t.color && c.color !== t.color) { c.color = t.color; c.meshDirty = true; } c.fuel = Math.min(c.fuel, c.maxFuel); }
 function buyTune(k) { const t = tune(), lv = t[k]; if (lv >= 3) return; const cost = TUNE[k].cost[lv]; if (P.caps < cost) { msg('Nicht genug D-Mark.', 'warn'); return; } P.caps -= cost; t[k]++; applyTune(); WORLD.ownCar.meshDirty = true; AUDIO.S.reload(); msg(`${TUNE[k].n} auf Stufe ${t[k]} verbessert!`, 'good'); save(true); }
@@ -581,6 +595,7 @@ function keyAction(k, down) {
     case 'tab': case 'i': UI.open('inv'); break;
     case 'm': UI.open('map'); break;
     case 'k': UI.open('rank'); break;
+    case 'u': UI.open('perks'); break;
     case 'j': UI.open('missions'); break;
     case 'c': if (!P.car) { P.sneak = !P.sneak; if (P.sneak) TOUCH.sprint = false; document.querySelectorAll('[data-k="c"]').forEach(b => b.classList.toggle('on', P.sneak)); document.querySelectorAll('[data-k="shift"]').forEach(b => b.classList.toggle('on', !!TOUCH.sprint)); msg(P.sneak ? 'Schleichen – Zombies bemerken dich schwerer' : 'Normal gehen'); } break;
     case 'v': G.fp = !G.fp; P.pitch = 0; try { localStorage.setItem('fe-view', G.fp ? 'fp' : 'top'); } catch (e) { } if (!G.fp && document.exitPointerLock) document.exitPointerLock(); msg(G.fp ? 'Ego-Sicht (Maus klicken zum Umsehen)' : 'Draufsicht'); break;
@@ -617,8 +632,8 @@ function update(dt) {
   } else {
     if ((KEY['shift'] || TOUCH.stickSprint) && P.sneak && ml > 0.1) { P.sneak = false; document.querySelectorAll('[data-k="c"]').forEach(b => b.classList.remove('on')); }
     const sprint = (KEY['shift'] || TOUCH.sprint || TOUCH.stickSprint) && !P.aiming && !P.sneak && P.stam > 1 && ml > 0.1; P.sprinting = sprint;
-    const spd = (sprint ? 175 : 105) * (P.hp < 25 ? 0.8 : 1) * (G.search ? 0 : 1) * (P.aiming ? 0.55 : 1) * (P.sneak ? 0.5 : 1) * (P.weapon && ITEMS[P.weapon.id].w && ITEMS[P.weapon.id].w.heavy ? 1 - ITEMS[P.weapon.id].w.heavy * 0.5 : 1);
-    if (sprint) { P.stam -= dt * 18; noise(P.x, P.y, 260); } else P.stam = Math.min(100, P.stam + dt * (ml > 0.1 ? 9 : 16));
+    const spd = (sprint ? 175 : 105) * (P.hp < 25 ? 0.8 : 1) * (G.search ? 0 : 1) * (P.aiming ? 0.55 : 1) * (P.sneak ? 0.5 : 1) * (1 + perk('flink') * 0.04) * (P.weapon && ITEMS[P.weapon.id].w && ITEMS[P.weapon.id].w.heavy ? 1 - ITEMS[P.weapon.id].w.heavy * 0.5 : 1);
+    if (sprint) { P.stam -= dt * 18 * (1 - perk('ausdauer') * 0.12); noise(P.x, P.y, 260); } else P.stam = Math.min(100, P.stam + dt * (1 + perk('ausdauer') * 0.1) * (ml > 0.1 ? 9 : 16));
     if (G.scene === 'world') moveWorld(P, mx * spd * dt, my * spd * dt, 7, true);
     else { P.x += mx * spd * dt; P.y += my * spd * dt; const [qx, qy] = interiorSolid(G.I, P.x, P.y, 7); P.x += qx; P.y += qy; }
     P.moving = ml > 0.1 && !G.search; P.phase += ml * spd * dt * 0.16;
@@ -713,7 +728,7 @@ function save(silent) {
   try {
     const ser = it => it && !it.horde ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel } : null;
     const ints = {}; for (const [id, I] of INTERIORS) ints[id] = { f: I.furn.map(f => [f.searched ? 1 : 0, f.loot ? f.loot.map(ser) : null]), it: I.items.map(g => [g.x | 0, g.y | 0, ser(g.item)]), z: I.zombies.filter(z => z.alive).map(z => [z.x | 0, z.y | 0, z.type, z.hp | 0]) };
-    const data = { v: 1, time: G.time, day: G.day, stats: G.stats, missions: G.missions || [], offers: G.offers || [], tj: !!G.talkedJana, storage: (G.storage || []).map(ser), tune: tune(), spawnSafe: G.spawnSafe || 0, heli: WORLD.heli ? [WORLD.heli.x | 0, WORLD.heli.y | 0, +WORLD.heli.a.toFixed(3), +WORLD.heli.fuel.toFixed(1), WORLD.heli.hp | 0, WORLD.heli.rockets, WORLD.heli.dead ? 1 : 0, G.heliOwned ? 1 : 0] : null, eb: [G.ebDay || 0, G.ebKilled || 0], mTrack: G.mTrack || 0, P: { x: P.x, y: P.y, hp: P.hp, food: P.food, water: P.water, stam: P.stam, rad: P.rad, bleed: P.bleed, caps: P.caps, battery: P.battery, inv: P.inv.map(ser), backpack: ser(P.backpack), armor: ser(P.armor), weapon: P.inv.indexOf(P.weapon), scene: G.scene, bid: G.I ? G.I.b.id : null, wp: G.worldPos },
+    const data = { v: 1, time: G.time, day: G.day, stats: G.stats, missions: G.missions || [], offers: G.offers || [], tj: !!G.talkedJana, storage: (G.storage || []).map(ser), tune: tune(), spawnSafe: G.spawnSafe || 0, perks: G.perks || {}, heli: WORLD.heli ? [WORLD.heli.x | 0, WORLD.heli.y | 0, +WORLD.heli.a.toFixed(3), +WORLD.heli.fuel.toFixed(1), WORLD.heli.hp | 0, WORLD.heli.rockets, WORLD.heli.dead ? 1 : 0, G.heliOwned ? 1 : 0] : null, eb: [G.ebDay || 0, G.ebKilled || 0], mTrack: G.mTrack || 0, P: { x: P.x, y: P.y, hp: P.hp, food: P.food, water: P.water, stam: P.stam, rad: P.rad, bleed: P.bleed, caps: P.caps, battery: P.battery, inv: P.inv.map(ser), backpack: ser(P.backpack), armor: ser(P.armor), weapon: P.inv.indexOf(P.weapon), scene: G.scene, bid: G.I ? G.I.b.id : null, wp: G.worldPos },
       cars: WORLD.cars.map(c => [c.x | 0, c.y | 0, +c.a.toFixed(3), +c.fuel.toFixed(2), c.hp | 0, c.searched ? 1 : 0, c.loot.map(ser)]),
       corpses: WORLD.corpses.map(c => [c.x | 0, c.y | 0, +c.a.toFixed(2), c.kind, c.searched ? 1 : 0, c.loot.map(ser), c.zt || 0, c.seed || 0]),
       items: WORLD.items.map(g => [g.x | 0, g.y | 0, ser(g.item)]), ints };
@@ -724,7 +739,7 @@ function load() {
   G.horde = null; G.hordePend = null;
   let data; try { data = JSON.parse(localStorage.getItem('fallout-empire-3d')); } catch (e) { return false; } if (!data) return false;
   const de = o => o ? Object.assign({ id: o.id, q: o.q }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}) : null;
-  G.time = data.time; G.day = data.day; G.stats = data.stats || G.stats; G.missions = data.missions || null; G.offers = data.offers || null; G.talkedJana = !!data.tj; G.storage = (data.storage || []).map(de); G.tune = data.tune || null; G.spawnSafe = data.spawnSafe || 0; G.heliOwned = false; if (data.heli && WORLD.heli) { const h = WORLD.heli; [h.x, h.y, h.a, h.fuel, h.hp, h.rockets] = data.heli; h.dead = !!data.heli[6]; G.heliOwned = !!data.heli[7]; h.alt = 0; h.vz = 0; h.spd = 0; h.rot = 0; } [G.ebDay, G.ebKilled] = data.eb || [0, 0]; G.ebUp = false; G.mTrack = data.mTrack || 0;
+  G.time = data.time; G.day = data.day; G.stats = data.stats || G.stats; G.missions = data.missions || null; G.offers = data.offers || null; G.talkedJana = !!data.tj; G.storage = (data.storage || []).map(de); G.tune = data.tune || null; G.spawnSafe = data.spawnSafe || 0; G.perks = data.perks || {}; G.heliOwned = false; if (data.heli && WORLD.heli) { const h = WORLD.heli; [h.x, h.y, h.a, h.fuel, h.hp, h.rockets] = data.heli; h.dead = !!data.heli[6]; G.heliOwned = !!data.heli[7]; h.alt = 0; h.vz = 0; h.spd = 0; h.rot = 0; } [G.ebDay, G.ebKilled] = data.eb || [0, 0]; G.ebUp = false; G.mTrack = data.mTrack || 0;
   const p = data.P; Object.assign(P, { x: p.x, y: p.y, hp: p.hp, food: p.food, water: p.water, stam: p.stam, rad: p.rad, bleed: p.bleed, caps: p.caps, battery: p.battery });
   P.inv = p.inv.map(de); P.backpack = de(p.backpack); P.armor = de(p.armor); P.weapon = p.weapon >= 0 ? P.inv[p.weapon] : null;
   if (P.backpack) P.look.backpack = { turnbeutel: '#1565c0', schulrucksack: '#7b1fa2', wanderrucksack: '#2e7d32', militaerrucksack: '#556b2f' }[P.backpack.id]; if (P.armor) P.look.vest = P.armor.id === 'weste' ? '#263238' : '#5b6236';
@@ -748,7 +763,7 @@ function newGame() {
   const b = WORLD.bunker; const I = genInterior(b); G.scene = 'interior'; G.I = I; P.x = 9 * T; P.y = 8 * T;
   P.inv = []; for (let i = 0; i < cap(); i++) P.inv.push(null);
   invAdd(mkItem('brechstange')); const g = mkItem('glock'); g.ammo = 12; invAdd(g); invAdd(mkItem('9mm', 14)); invAdd(mkItem('wasser', 2)); invAdd(mkItem('suppe', 1)); invAdd(mkItem('verband', 2));
-  G.missions = []; G.offers = null; G.talkedJana = false; G.rankI = undefined; G.storage = []; G.tune = null; G.spawnSafe = 0; G.heliOwned = false; if (WORLD.heliBase) WORLD.heli = mkHeli(WORLD.heliBase); G.rockets = []; G.ebKilled = 0; G.ebDay = 0; G.ebUp = false; G.zombies = []; applyTune(); G.mTrack = 0; MIS.ensure();
+  G.missions = []; G.offers = null; G.talkedJana = false; G.rankI = undefined; G.storage = []; G.tune = null; G.perks = {}; G.spawnSafe = 0; G.heliOwned = false; if (WORLD.heliBase) WORLD.heli = mkHeli(WORLD.heliBase); G.rockets = []; G.ebKilled = 0; G.ebDay = 0; G.ebUp = false; G.zombies = []; applyTune(); G.mTrack = 0; MIS.ensure();
   P.weapon = P.inv[0]; msg('Du bist im Bunker Volkardey. Kalle handelt, Jana am Funkgerät hat Aufträge für dich.', 'good');
 }
 let last = 0;
