@@ -242,7 +242,7 @@ function genWorld(seed) {
     const SH = ['#5a3a2a', '#2a4a6a', '#6a2a2a', '#3a5a3a', '#5a5a5a', '#7a6a3a', '#2a2a3a'], PA = ['#2e2e34', '#3a3020', '#1e2a3a', '#4a4a3a'], HA = ['#3a2a1a', '#1a1a1a', '#8a6a3a', '#b0a070', '#6a2a1a'], SK = ['#c99a74', '#e0b48c', '#8a5a3a', '#b88a64'];
     for (let i = 0; i < NAMES.length; i++) { let p = null; for (let k = 0; k < 40 && !p; k++) { const q = placeFree(nearRoad); if (!q) continue; if (WORLD.safes.some(o => dist(q[0], q[1], o.x, o.y) < o.r + 1500)) continue; if (WORLD.ebase && dist(q[0], q[1], WORLD.ebase.x, WORLD.ebase.y) < 2000) continue; if (WORLD.npcs.some(o => dist(q[0], q[1], o.hx, o.hy) < 3000)) continue; p = q; }
       if (!p) continue; const [w, cost] = GUNS[i % GUNS.length];
-      WORLD.npcs.push({ id: i, name: NAMES[i], x: p[0], y: p[1], hx: p[0], hy: p[1], a: rng.range(0, TAU), w, cost, hp: 100, mode: 'free', ph: 0, mv: false, sp: false, kick: 0, sn: false, fireT: 0,
+      WORLD.npcs.push({ id: i, name: NAMES[i], x: p[0], y: p[1], hx: p[0], hy: p[1], a: rng.range(0, TAU), w, w0: w, cost, hp: 100, mode: 'free', ph: 0, mv: false, sp: false, kick: 0, sn: false, fireT: 0,
         look: { skin: rng.pick(SK), shirt: rng.pick(SH), pants: rng.pick(PA), hair: rng.pick(HA), backpack: rng() < 0.6 ? '#5a4a2a' : null, cap: rng() < 0.35, capC: rng.pick(SH), vest: rng() < 0.3 ? '#3a3a2a' : null } }); } }
   // Brandfässer & Barrikaden in der Stadt
   for (let i = 0; i < 340; i++) { const p = placeFree(nearRoad); if (p) WORLD.props.push({ t: rng() < 0.3 ? 'fire' : rng() < 0.5 ? 'barrel' : 'barricade', x: p[0], y: p[1], a: rng.range(0, TAU) }); }

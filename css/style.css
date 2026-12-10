@@ -151,3 +151,4 @@ body.touch #netinfo{position:fixed;top:8px;left:50%;transform:translateX(-50%);z
 .shoptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:0;z-index:2;background:inherit;padding:2px 0}.shoptabs .btn.on{background:var(--acc);color:#111}.wst{opacity:.7;font-size:11px}
 .shoptabs .btn{min-height:34px;padding:5px 10px;font-size:13px}
 #area.horde{color:#ff5a3c;animation:hordeblink 1s infinite}@keyframes hordeblink{50%{opacity:.55}}
+.crewpick{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px;padding:8px;border:1px dashed rgba(232,194,26,.4);border-radius:6px}.crewpick .btn{display:flex;align-items:center;gap:6px;min-height:38px;padding:4px 10px;font-size:13px}.crewpick img{width:34px;height:34px}

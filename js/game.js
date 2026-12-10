@@ -515,7 +515,7 @@ function updateHorde(dt) {
 }
 // ---------- Begleiter (anheuerbare Überlebende) ----------
 const NPC_MAX_FOLLOW = 3;
-function npcReset() { for (const n of WORLD.npcs || []) { n.mode = 'free'; n.hp = 100; n.x = n.hx; n.y = n.hy; n.hidden = false; } }
+function npcReset() { for (const n of WORLD.npcs || []) { n.w = n.w0 || n.w; n.mode = 'free'; n.hp = 100; n.x = n.hx; n.y = n.hy; n.hidden = false; } }
 function npcFollowers() { return (WORLD.npcs || []).filter(n => n.mode === 'follow'); }
 function npcBunkerSpot(n) { const s = WORLD.safes[0]; const a = n.id * 0.9 + 0.4; return [s.x + Math.cos(a) * 170, s.y + Math.sin(a) * 170]; }
 function npcPlaceNear(n, i) { const a = P.a + Math.PI + (i - 1) * 0.7; n.x = P.x + Math.cos(a) * 70; n.y = P.y + Math.sin(a) * 70; }
@@ -523,6 +523,13 @@ function hireNpc(n) {
   if (P.caps < n.cost) { msg(`${n.name} will ${n.cost} D-Mark – du hast nicht genug.`, 'warn'); AUDIO.S.empty(); return; }
   P.caps -= n.cost; n.hp = 100; const fol = npcFollowers().length < NPC_MAX_FOLLOW; n.mode = fol ? 'follow' : 'bunker';
   AUDIO.S.buy(); msg(fol ? `${n.name} schließt sich dir an! (Team-Knopf: mitkommen lassen oder im Bunker warten)` : `${n.name} ist dabei und wartet im Bunker (max. ${NPC_MAX_FOLLOW} Begleiter gleichzeitig).`, 'good'); save(true);
+}
+function giveNpcWeapon(n, it) {
+  if (!it || !ITEMS[it.id].w || ITEMS[it.id].w.type !== 'gun' || it.horde) return;
+  const idx = P.inv.indexOf(it); if (idx < 0) return; const old = mkItem(n.w, 1); old.ammo = 0;
+  P.inv[idx] = old; if (P.weapon === it) P.weapon = null; n.w = it.id; n.kick = 0;
+  if (it.ammo > 0) { const am = mkItem(ITEMS[it.id].w.ammo, it.ammo); invAdd(am); /* geladene Munition kommt ins Inventar */ }
+  AUDIO.S.pickup(); msg(`${n.name} hat jetzt: ${ITEMS[it.id].n}. Du bekommst die ${ITEMS[old.id].n} zurück.`, 'good'); save(true);
 }
 function setNpcMode(n, mode) {
   if (mode === 'follow' && n.mode !== 'follow' && npcFollowers().length >= NPC_MAX_FOLLOW) { msg(`Höchstens ${NPC_MAX_FOLLOW} Begleiter gleichzeitig.`, 'warn'); return; }
@@ -557,7 +564,7 @@ function updateNpcs(dt) {
       if (!n.inCar && dz < 24 * z.T.scale && !z.T.human) { n.hp -= z.T.dmg * dt * 0.7; } }
     if (n.inCar && !tg) n.a = P.car.a + (n.side || 1) * Math.PI / 2;
     if (tg) { n.a = Math.atan2(tg.y - n.y, tg.x - n.x); if (n.fireT <= 0) { n.fireT = 1 / W0.rate * R.range(1.2, 1.8); n.kick = 1; AUDIO.S.shot(n.w); G.tracers.push({ x0: n.x + Math.cos(n.a) * 18, y0: n.y + Math.sin(n.a) * 18, x1: tg.x, y1: tg.y, life: 0.05 });
-      if (R() < 0.72) hitZombie(tg, W0.dmg * (W0.pellets ? W0.pellets * 0.6 : 1) * 0.85, Math.cos(n.a), Math.sin(n.a), 50, G.zombies); } }
+      if (W0.rocket) { if (dist2(tg.x, tg.y, P.x, P.y) > 300 * 300) launchRocket(n.x + Math.cos(n.a) * 22, n.y + Math.sin(n.a) * 22, n.a, 40, W0.dmg); else n.fireT = 0.4; } else if (R() < 0.72) hitZombie(tg, W0.dmg * (W0.pellets ? W0.pellets * 0.6 : 1) * 0.85, Math.cos(n.a), Math.sin(n.a), 50, G.zombies); } }
     if (n.hp <= 0) { n.hp = 100; if (n.mode === 'free') { const [x, y] = [n.hx, n.hy]; n.x = x; n.y = y; } else { n.mode = 'bunker'; const [x, y] = npcBunkerSpot(n); n.x = x; n.y = y; msg(`${n.name} ist schwer verletzt und schleppt sich zurück in den Bunker.`, 'warn'); } }
     if (n.hp < 100) n.hp = Math.min(100, n.hp + dt * (n.mode === 'bunker' && safeAt(n.x, n.y) === 0 ? 6 : 0.6));
   }
@@ -782,7 +789,7 @@ function save(silent) {
   try {
     const ser = it => it && !it.horde ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel } : null;
     const ints = {}; for (const [id, I] of INTERIORS) ints[id] = { f: I.furn.map(f => [f.searched ? 1 : 0, f.loot ? f.loot.map(ser) : null]), it: I.items.map(g => [g.x | 0, g.y | 0, ser(g.item)]), z: I.zombies.filter(z => z.alive).map(z => [z.x | 0, z.y | 0, z.type, z.hp | 0]) };
-    const data = { v: 1, time: G.time, day: G.day, stats: G.stats, missions: G.missions || [], offers: G.offers || [], tj: !!G.talkedJana, storage: (G.storage || []).map(ser), tune: tune(), spawnSafe: G.spawnSafe || 0, perks: G.perks || {}, npcs: (WORLD.npcs || []).filter(n => n.mode !== 'free').map(n => [n.id, n.mode, n.hp | 0]), heli: WORLD.heli ? [WORLD.heli.x | 0, WORLD.heli.y | 0, +WORLD.heli.a.toFixed(3), +WORLD.heli.fuel.toFixed(1), WORLD.heli.hp | 0, WORLD.heli.rockets, WORLD.heli.dead ? 1 : 0, G.heliOwned ? 1 : 0] : null, eb: [G.ebDay || 0, G.ebKilled || 0], mTrack: G.mTrack || 0, P: { x: P.x, y: P.y, hp: P.hp, food: P.food, water: P.water, stam: P.stam, rad: P.rad, bleed: P.bleed, caps: P.caps, battery: P.battery, inv: P.inv.map(ser), backpack: ser(P.backpack), armor: ser(P.armor), weapon: P.inv.indexOf(P.weapon), scene: G.scene, bid: G.I ? G.I.b.id : null, wp: G.worldPos },
+    const data = { v: 1, time: G.time, day: G.day, stats: G.stats, missions: G.missions || [], offers: G.offers || [], tj: !!G.talkedJana, storage: (G.storage || []).map(ser), tune: tune(), spawnSafe: G.spawnSafe || 0, perks: G.perks || {}, npcs: (WORLD.npcs || []).filter(n => n.mode !== 'free').map(n => [n.id, n.mode, n.hp | 0, n.w]), heli: WORLD.heli ? [WORLD.heli.x | 0, WORLD.heli.y | 0, +WORLD.heli.a.toFixed(3), +WORLD.heli.fuel.toFixed(1), WORLD.heli.hp | 0, WORLD.heli.rockets, WORLD.heli.dead ? 1 : 0, G.heliOwned ? 1 : 0] : null, eb: [G.ebDay || 0, G.ebKilled || 0], mTrack: G.mTrack || 0, P: { x: P.x, y: P.y, hp: P.hp, food: P.food, water: P.water, stam: P.stam, rad: P.rad, bleed: P.bleed, caps: P.caps, battery: P.battery, inv: P.inv.map(ser), backpack: ser(P.backpack), armor: ser(P.armor), weapon: P.inv.indexOf(P.weapon), scene: G.scene, bid: G.I ? G.I.b.id : null, wp: G.worldPos },
       cars: WORLD.cars.map(c => [c.x | 0, c.y | 0, +c.a.toFixed(3), +c.fuel.toFixed(2), c.hp | 0, c.searched ? 1 : 0, c.loot.map(ser)]),
       corpses: WORLD.corpses.map(c => [c.x | 0, c.y | 0, +c.a.toFixed(2), c.kind, c.searched ? 1 : 0, c.loot.map(ser), c.zt || 0, c.seed || 0]),
       items: WORLD.items.map(g => [g.x | 0, g.y | 0, ser(g.item)]), ints };
@@ -793,7 +800,7 @@ function load() {
   G.horde = null; G.hordePend = null;
   let data; try { data = JSON.parse(localStorage.getItem('fallout-empire-3d')); } catch (e) { return false; } if (!data) return false;
   const de = o => o ? Object.assign({ id: o.id, q: o.q }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}) : null;
-  G.time = data.time; G.day = data.day; G.stats = data.stats || G.stats; G.missions = data.missions || null; G.offers = data.offers || null; G.talkedJana = !!data.tj; G.storage = (data.storage || []).map(de); G.tune = data.tune || null; G.spawnSafe = data.spawnSafe || 0; G.perks = data.perks || {}; npcReset(); for (const [id, mode, hp] of data.npcs || []) { const n = WORLD.npcs.find(o => o.id === id); if (!n) continue; n.mode = mode; n.hp = hp || 100; if (mode === 'bunker') { const [x, y] = npcBunkerSpot(n); n.x = x; n.y = y; } else n.hidden = true; } G.heliOwned = false; if (data.heli && WORLD.heli) { const h = WORLD.heli; [h.x, h.y, h.a, h.fuel, h.hp, h.rockets] = data.heli; h.dead = !!data.heli[6]; G.heliOwned = !!data.heli[7]; h.alt = 0; h.vz = 0; h.spd = 0; h.rot = 0; } [G.ebDay, G.ebKilled] = data.eb || [0, 0]; G.ebUp = false; G.mTrack = data.mTrack || 0;
+  G.time = data.time; G.day = data.day; G.stats = data.stats || G.stats; G.missions = data.missions || null; G.offers = data.offers || null; G.talkedJana = !!data.tj; G.storage = (data.storage || []).map(de); G.tune = data.tune || null; G.spawnSafe = data.spawnSafe || 0; G.perks = data.perks || {}; npcReset(); for (const [id, mode, hp, w] of data.npcs || []) { const n = WORLD.npcs.find(o => o.id === id); if (!n) continue; n.mode = mode; if (w && ITEMS[w] && ITEMS[w].w) n.w = w; n.hp = hp || 100; if (mode === 'bunker') { const [x, y] = npcBunkerSpot(n); n.x = x; n.y = y; } else n.hidden = true; } G.heliOwned = false; if (data.heli && WORLD.heli) { const h = WORLD.heli; [h.x, h.y, h.a, h.fuel, h.hp, h.rockets] = data.heli; h.dead = !!data.heli[6]; G.heliOwned = !!data.heli[7]; h.alt = 0; h.vz = 0; h.spd = 0; h.rot = 0; } [G.ebDay, G.ebKilled] = data.eb || [0, 0]; G.ebUp = false; G.mTrack = data.mTrack || 0;
   const p = data.P; Object.assign(P, { x: p.x, y: p.y, hp: p.hp, food: p.food, water: p.water, stam: p.stam, rad: p.rad, bleed: p.bleed, caps: p.caps, battery: p.battery });
   P.inv = p.inv.map(de); P.backpack = de(p.backpack); P.armor = de(p.armor); P.weapon = p.weapon >= 0 ? P.inv[p.weapon] : null;
   if (P.backpack) P.look.backpack = { turnbeutel: '#1565c0', schulrucksack: '#7b1fa2', wanderrucksack: '#2e7d32', militaerrucksack: '#556b2f' }[P.backpack.id]; if (P.armor) P.look.vest = P.armor.id === 'weste' ? '#263238' : '#5b6236';

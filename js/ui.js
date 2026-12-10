@@ -58,10 +58,15 @@ const UI = {
     $('crewinfo').textContent = `${hired.length} angeheuert · ${fol}/${NPC_MAX_FOLLOW} dabei`;
     if (!hired.length) box.innerHTML = '<div class="mis"><div><b>Noch niemand angeheuert</b><p>Suche auf der Karte nach Überlebenden (👤) und sprich sie mit E an.</p></div></div>';
     for (const n of hired) { const el = document.createElement('div'); el.className = 'mis'; el.innerHTML = `<div><b></b><p></p><small></small></div><div class="mbtn"></div>`;
-      el.querySelector('b').textContent = n.name + (n.mode === 'follow' ? '  · kommt mit' : '  · wartet im Bunker'); el.querySelector('p').textContent = 'Waffe: ' + ITEMS[n.w].n + ' · Gesundheit ' + Math.round(n.hp) + '%'; el.querySelector('small').textContent = n.mode === 'follow' ? 'Folgt dir überall hin und schießt auf Zombies und Feinde.' : 'Bleibt am sicheren Bunker, verteidigt ihn und erholt sich dort.';
+      el.querySelector('b').textContent = n.name + (n.mode === 'follow' ? '  · kommt mit' : '  · wartet im Bunker'); el.querySelector('p').textContent = 'Waffe: ' + ITEMS[n.w].n + ' (unendlich Munition) · Gesundheit ' + Math.round(n.hp) + '%'; el.querySelector('small').textContent = n.mode === 'follow' ? 'Folgt dir überall hin und schießt auf Zombies und Feinde.' : 'Bleibt am sicheren Bunker, verteidigt ihn und erholt sich dort.';
       const bt = (t, f, dis) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.disabled = !!dis; b.onclick = () => { f(); UI.renderCrew(); }; el.querySelector('.mbtn').appendChild(b); };
+      bt(UI.crewPick === n.id ? 'Abbrechen' : 'Waffe geben', () => { UI.crewPick = UI.crewPick === n.id ? null : n.id; });
       if (n.mode !== 'follow') bt('Mitkommen', () => setNpcMode(n, 'follow'), fol >= NPC_MAX_FOLLOW); else bt('Im Bunker warten', () => setNpcMode(n, 'bunker'));
-      box.appendChild(el); }
+      box.appendChild(el);
+      if (UI.crewPick === n.id) { const pk = document.createElement('div'); pk.className = 'crewpick'; const guns = P.inv.filter(i => i && ITEMS[i.id].w && ITEMS[i.id].w.type === 'gun' && !i.horde);
+        if (!guns.length) pk.innerHTML = '<span class="muted">Du hast keine Schusswaffe im Inventar, die du abgeben kannst.</span>';
+        for (const g of guns) { const b = document.createElement('button'); b.className = 'btn small'; const im = new Image(); im.src = ICON.url(g.id); b.appendChild(im); b.appendChild(document.createTextNode(ITEMS[g.id].n)); b.onclick = () => { giveNpcWeapon(n, g); UI.crewPick = null; UI.renderCrew(); }; pk.appendChild(b); }
+        box.appendChild(pk); } }
   },
   renderPerks() {
     $('perkcaps').textContent = P.caps + ' D-Mark'; const box = $('perklist'); box.innerHTML = '';
