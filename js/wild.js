@@ -146,18 +146,21 @@ WILD.rescue = () => {
 function npcHomeSpot(n) { if (n.mode === 'base') { const pl = myPlot(); if (pl) { const a = n.id * 1.3 + 0.2; return [pl.x + Math.cos(a) * pl.r * 0.45, pl.y + Math.sin(a) * pl.r * 0.45]; } } return npcBunkerSpot(n); }
 
 // ---------- Auto als mobile Basis: Kofferraum und im Auto schlafen ----------
-const TRUNK = { polo: 8, golf: 10, kombi: 18, mercedes: 12, transporter: 28, polizei: 12, motorrad: 4, lkw: 36, wolf: 18 };
+const TRUNK = { wohnmobil: 40, polo: 8, golf: 10, kombi: 18, mercedes: 12, transporter: 28, polizei: 12, motorrad: 4, lkw: 36, wolf: 18 };
 WILD.trunkOf = (c) => { const rec = FLEET.recOf(c); if (!rec) return null; const i = fleet().indexOf(rec); const T = (G.trunks = G.trunks || {}); return { list: T[i] || (T[i] = []), max: TRUNK[c.model] || 10, i }; };
 WILD.carMenu = (c) => {
-  G.menuCar = c; const tr = WILD.trunkOf(c); const h = G.time / 60; const night = h >= 19 || h < 6;
-  UI.info('Dein Auto · mobile Basis', `<p class="muted">Dein Auto ist deine Basis unterwegs: Vorräte im Kofferraum bleiben für immer gespeichert, und nachts kannst du darin übernachten (speichert das Spiel).</p>
-    <div class="mbtn"><button class="btn" onclick="WILD.openTrunk()">🧳 Kofferraum (${tr ? tr.list.length : 0}/${tr ? tr.max : 0})</button> <button class="btn" onclick="WILD.carSleep()" ${night ? '' : 'disabled'}>🌙 Im Auto schlafen${night ? '' : ' (ab 19 Uhr)'}</button></div>`);
+  G.menuCar = c; const tr = WILD.trunkOf(c); const h = G.time / 60; const cam = VEH.camper(c); const night = h >= (cam ? 18 : 19) || h < 6; const T = VEH.tr();
+  const tow = T ? (T.car === c ? '<button class="btn" onclick="VEH.toggleTow()">🔗 Anhänger abkoppeln</button> <button class="btn" onclick="VEH.openTrailer()">📦 Anhänger (' + (G.trailerInv || []).length + '/' + TRAILER_MAX + ')</button>' : VEH.canTow(c) && VEH.nearTrailer(c) ? '<button class="btn" onclick="VEH.toggleTow()">🔗 Anhänger ankoppeln</button>' : '') : '';
+  UI.info((cam ? 'Wohnmobil' : 'Dein Auto') + ' · mobile Basis', `<p class="muted">${cam ? 'Dein Wohnmobil ist eine fahrende Basis: großer Stauraum und ein richtiges Bett – ab 18 Uhr schlafen, dabei heilst du vollständig.' : 'Dein Auto ist deine Basis unterwegs: Vorräte im Kofferraum bleiben für immer gespeichert, und nachts kannst du darin übernachten (speichert das Spiel).'}</p>
+    <p><b>Zustand:</b> ${Math.round(c.hp)} % · ${VEH.state(c)} · ${c.fuel.toFixed(1)}/${c.maxFuel} L</p>
+    <div class="mbtn" style="flex-wrap:wrap"><button class="btn" onclick="WILD.openTrunk()">🧳 Kofferraum (${tr ? tr.list.length : 0}/${tr ? tr.max : 0})</button> <button class="btn" onclick="WILD.carSleep()" ${night ? '' : 'disabled'}>🌙 ${cam ? 'Im Wohnmobil' : 'Im Auto'} schlafen${night ? '' : cam ? ' (ab 18 Uhr)' : ' (ab 19 Uhr)'}</button>
+    <button class="btn" onclick="VEH.fixTire(G.menuCar); WILD.carMenu(G.menuCar)">⭘ Reifen wechseln (Ersatzreifen: ${invCount('reifen')})</button> <button class="btn" onclick="VEH.service(G.menuCar); WILD.carMenu(G.menuCar)">⚙ Motor warten (Werkzeug + Motoröl: ${invCount('motoroel')})</button> ${tow}</div>`);
 };
 WILD.openTrunk = () => { const c = G.menuCar; const tr = c && WILD.trunkOf(c); if (!tr) return; UI.openLoot(tr.list, `Kofferraum (${(CARSHOP[c.model] || { n: c.model }).n})`, true, tr.max); };
 WILD.carSleep = () => {
   const c = G.menuCar; if (!c) return; const near = G.zombies.filter(z => z.alive && !z.T.animal && dist2(z.x, z.y, c.x, c.y) < 450 * 450).length;
-  if (near) { msg(`Zu gefährlich – ${near} Zombie${near > 1 ? 's' : ''} in der Nähe. Fahr erst weg.`, 'warn'); return; }
-  UI.close(); G.carSlept = true; goSleep(false);
+  if (near > (VEH.camper(c) ? 2 : 0)) { msg(`Zu gefährlich – ${near} Zombie${near > 1 ? 's' : ''} in der Nähe. Fahr erst weg.`, 'warn'); return; }
+  UI.close(); G.carSlept = true; if (VEH.camper(c)) { G.camperSlept = true; } goSleep(false); if (G.camperSlept) { P.hp = 100; G.camperSlept = false; }
 };
 
 // ---------- Gemeinsames Update, Interaktion, Karte ----------

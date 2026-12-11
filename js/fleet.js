@@ -10,9 +10,10 @@ const CARSHOP = {
   polizei: { n: 'Streifenwagen', d: 'Getunter Motor und verstärkte Karosserie.', p: 4200, acc: 1.18, spd: 1.18, arm: 0.82, fuel: 15, grip: 1.08 },
   motorrad: { n: 'Motorrad', d: 'Superschnell und wendig, aber kaum Schutz und kleiner Tank.', p: 1500, acc: 1.4, spd: 1.28, arm: 1.6, fuel: -25, grip: 1.2 },
   lkw: { n: 'LKW', d: 'Riesig, schwer gepanzert, gewaltiger Tank – Zombies werden einfach plattgemacht.', p: 5500, acc: 0.7, spd: 0.82, arm: 0.42, fuel: 75, grip: 0.85 },
+  wohnmobil: { n: 'Wohnmobil', d: 'Deine mobile Basis: riesiger Stauraum (40), Bett an Bord – ab 18 Uhr schlafen, heilt dabei vollständig.', p: 4800, acc: 0.78, spd: 0.86, arm: 0.8, fuel: 50, grip: 0.88 },
   wolf: { n: 'Militär-Geländewagen', d: 'Gepanzert – Zombies prallen ab.', p: 7500, acc: 1.05, spd: 1.02, arm: 0.5, fuel: 45, grip: 1.1 },
 };
-const CARDIMS = { motorrad: [84, 26], lkw: [300, 78], golf: [130, 56], polo: [120, 54], kombi: [148, 57], mercedes: [152, 58], transporter: [155, 62], polizei: [142, 57], wolf: [140, 60] };
+const CARDIMS = { motorrad: [84, 26], lkw: [300, 78], golf: [130, 56], polo: [120, 54], kombi: [148, 57], mercedes: [152, 58], transporter: [155, 62], polizei: [142, 57], wolf: [140, 60], wohnmobil: [215, 74], boot: [150, 56] };
 const CARCOLS = ['#7a2a1a', '#1d3f73', '#2e5a2a', '#d8d8d8', '#1a1a1a', '#e8c21a', '#c25a12', '#5a2a6a'];
 const FLEET = { spotCars: [] };
 
@@ -30,8 +31,8 @@ FLEET.apply = (c, rec) => {
 };
 FLEET.recOf = c => c === WORLD.ownCar ? fleet()[G.mainCar] : c && c.spotCar ? fleet()[c.fleetI] : null;
 FLEET.ownCars = () => [WORLD.ownCar].concat(FLEET.spotCars).filter(Boolean);
-FLEET.store = () => { for (const c of FLEET.ownCars()) { const r = FLEET.recOf(c); if (r) { r.fuel = +c.fuel.toFixed(2); r.hp = c.hp | 0; r.col = c.color; } } };
-function setModel(c, rec) { const m = CARDIMS[rec.m] ? rec.m : 'golf'; c.model = m; c.w = CARDIMS[m][0]; c.h = CARDIMS[m][1]; c.color = rec.col; c.fuel = rec.fuel ?? 20; c.hp = rec.hp ?? 100; c.wreck = false; c.meshDirty = true; FLEET.apply(c, rec); }
+FLEET.store = () => { for (const c of FLEET.ownCars()) { const r = FLEET.recOf(c); if (r) { r.fuel = +c.fuel.toFixed(2); r.hp = c.hp | 0; r.col = c.color; VEH.store(c); } } };
+function setModel(c, rec) { const m = CARDIMS[rec.m] ? rec.m : 'golf'; c.model = m; c.w = CARDIMS[m][0]; c.h = CARDIMS[m][1]; c.color = rec.col; c.fuel = rec.fuel ?? 20; c.hp = rec.hp ?? 100; c.wreck = false; c.meshDirty = true; VEH.fromRec(c, rec); FLEET.apply(c, rec); }
 
 // Auto, das vor dem Bunker steht, wechseln
 FLEET.setMain = (i) => {
@@ -114,6 +115,7 @@ FLEET.renderCars = () => {
     el.innerHTML = '<div><b></b><p></p><small></small></div><div class="mbtn"></div>'; el.querySelector('b').textContent = M.n + (n ? `  ·  ${n}× in deinem Besitz` : '');
     el.querySelector('p').textContent = M.d; el.querySelector('small').textContent = `Tempo ${Math.round(M.spd * 100)} % · Beschleunigung ${Math.round(M.acc * 100)} % · Panzerung ${Math.round((2 - M.arm) * 100 - 100)} % · Tank ${45 + M.fuel} L · ${M.p} D-Mark`;
     const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Kaufen (' + M.p + ')'; b.disabled = P.caps < M.p; b.onclick = () => { FLEET.buy(m); FLEET.renderCars(); }; el.querySelector('.mbtn').appendChild(b); box.appendChild(el); }
+  { const el = document.createElement('div'); el.className = 'mis'; const has = !!VEH.tr(); el.innerHTML = `<div><b>Anhänger${has ? '  ·  in deinem Besitz' : ''}</b><p>Zusätzlicher Stauraum (30 Plätze) – an jedes eigene Auto ankoppeln (nicht Motorrad). Etwas langsamer mit Anhänger.</p><small>${TRAILER_P} D-Mark</small></div><div class="mbtn"></div>`; const b = document.createElement('button'); b.className = 'btn'; b.textContent = has ? 'Gekauft' : 'Kaufen (' + TRAILER_P + ')'; b.disabled = has || P.caps < TRAILER_P; b.onclick = () => { VEH.buyTrailer(); FLEET.renderCars(); }; el.querySelector('.mbtn').appendChild(b); box.appendChild(el); }
 };
 function fleetWhere(i) { if (i === G.mainCar) return 'steht am Bunker'; const k = Object.keys(G.spots || {}).find(k => G.spots[k] === i); return k ? 'steht auf einem Stellplatz' : 'in der Garage'; }
 FLEET.renderSpot = () => {

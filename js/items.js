@@ -68,6 +68,8 @@ const ITEMS = {
   akte: { n: 'Geheimakte', cat: 'misc', stack: 1, v: 40, lore: true },
   keycard: { n: 'Labor-Schlüsselkarte', cat: 'misc', stack: 1, v: 60 },
   bretter: { n: 'Bretter', cat: 'misc', stack: 8, v: 3 },
+  reifen: { n: 'Ersatzreifen', cat: 'misc', stack: 2, v: 25 },
+  motoroel: { n: 'Motoröl', cat: 'misc', stack: 4, v: 12 },
   medkoffer: { n: 'Quarantäne-Medizinkoffer', cat: 'misc', stack: 1, v: 0 },
   // Ausrüstung
   turnbeutel: { n: 'Turnbeutel', cat: 'backpack', stack: 1, v: 12, slots: 4 },
@@ -129,7 +131,7 @@ function isPistol(id) { const d = ITEMS[id]; const P3 = ['glock', 'p99', 'revolv
 const LOOT = {
   biome_city: [['schmuck', 3], ['uhr', 3], ['handy', 3], ['medkit', 1.5], ['verband', 3], ['energy', 2], ['9mm', 2, 8, 20], ['glock', 0.6], ['wanderrucksack', 0.4], ['zigaretten', 3]],
   biome_dorf: [['bretter', 2, 1, 2], ['suppe', 5], ['eintopf', 4], ['brot', 4], ['apfel', 4], ['wasser', 4], ['saft', 3], ['werkzeug', 3], ['klebeband', 3], ['axt', 1], ['k98', 0.25], ['8mm', 0.8, 5, 10], ['batterie', 2]],
-  biome_ind: [['bretter', 3, 1, 3], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 4], ['klebeband', 4], ['batterie', 5], ['brechstange', 1.5], ['energy', 2]],
+  biome_ind: [['reifen', 1.5], ['motoroel', 2], ['bretter', 3, 1, 3], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 4], ['klebeband', 4], ['batterie', 5], ['brechstange', 1.5], ['energy', 2]],
   kitchen: [['suppe', 8], ['ravioli', 7], ['eintopf', 4], ['thunfisch', 6], ['knaecke', 5], ['brot', 4], ['wasser', 6], ['saft', 4], ['cola', 4], ['bier', 3], ['messer', 3], ['hundefutter', 2], ['schoko', 3]],
   fridge: [['wasser', 6], ['cola', 5], ['bier', 6], ['saft', 4], ['apfel', 4], ['dreckwasser', 2], ['energy', 2]],
   wardrobe: [['lederjacke', 1.5], ['motorrad', 0.3], ['turnbeutel', 3], ['schulrucksack', 2], ['zigaretten', 4], ['uhr', 2], ['schmuck', 1], ['batterie', 3], ['baseball', 2], ['verband', 2]],
@@ -147,7 +149,7 @@ const LOOT = {
   military: [['exo', 0.12], ['abc', 0.6], ['sek', 0.2], ['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
   ebunker: [['keycard', 0.8], ['rpg', 0.5], ['rakete', 1.2, 1, 3], ['m249', 0.6], ['scar', 0.8], ['hk416', 0.8], ['barrett', 0.3], ['awm', 0.3], ['sek', 0.5], ['exo', 0.2], ['abc', 0.5], ['762n', 2, 30, 90], ['50bmg', 0.6, 5, 15], ['medkit', 2], ['radaway', 1]],
   tools: [['brechstange', 4], ['axt', 1.5], ['werkzeug', 3], ['klebeband', 5], ['kanister', 2], ['leerkanister', 3], ['batterie', 3], ['machete', 1.5]],
-  garage: [['bretter', 3, 1, 3], ['motorrad', 0.6], ['lederjacke', 0.6], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
+  garage: [['reifen', 3], ['motoroel', 3], ['bretter', 3, 1, 3], ['motorrad', 0.6], ['lederjacke', 0.6], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
   fire: [['schiene', 2], ['feuerwehr', 2], ['abc', 0.4], ['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
   fastfood: [['cola', 6], ['chips', 4], ['wasser', 3], ['brot', 3], ['messer', 1]],
   bakery: [['brot', 8], ['knaecke', 4], ['wasser', 2], ['saft', 2]],
@@ -157,7 +159,7 @@ const LOOT = {
   corpse_soldier: [['exo', 0.04], ['g36', 2], ['556', 6, 10, 40], ['medkit', 2], ['eintopf', 3], ['wasser', 2], ['militaerrucksack', 0.6], ['bwweste', 0.5]],
   corpse_hunter: [['k98', 2], ['8mm', 5, 4, 12], ['shotgun', 1], ['12g', 3, 4, 8], ['wasser', 2], ['messer', 2]],
   zombie: [['zigaretten', 3], ['handy', 2], ['uhr', 1], ['schmuck', 0.5], ['9mm', 0.6, 2, 8], ['schoko', 1], ['verband', 1], ['batterie', 1]],
-  car: [['wasser', 3], ['cola', 2], ['chips', 2], ['zigaretten', 3], ['verband', 2], ['kanister', 1.2], ['klebeband', 2], ['schulrucksack', 0.5], ['9mm', 0.6, 4, 12], ['handy', 1]],
+  car: [['reifen', 0.8], ['motoroel', 0.8], ['wasser', 3], ['cola', 2], ['chips', 2], ['zigaretten', 3], ['verband', 2], ['kanister', 1.2], ['klebeband', 2], ['schulrucksack', 0.5], ['9mm', 0.6, 4, 12], ['handy', 1]],
   church: [['wasser', 3], ['brot', 3], ['verband', 2], ['schmuck', 1]],
   school: [['schulrucksack', 4], ['turnbeutel', 3], ['schoko', 4], ['saft', 3], ['verband', 1]],
   camp: [['wasser', 5], ['suppe', 4], ['ravioli', 3], ['bier', 4], ['zigaretten', 3], ['turnbeutel', 1], ['messer', 1.5], ['verband', 2], ['batterie', 2], ['klebeband', 1], ['saat_kartoffel', 1], ['saat_tomate', 1]],
@@ -402,6 +404,8 @@ const ICON = (() => {
       case 'verdorben': c.fillStyle = '#5a6a3a'; c.beginPath(); c.ellipse(32, 36, 18, 12, 0, 0, TAU); c.fill(); c.fillStyle = '#8a9a4a'; for (const [x, y] of [[26, 32], [38, 38], [32, 28]]) { c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); } break;
       case 'fell': c.fillStyle = '#7a5a3a'; c.beginPath(); c.ellipse(32, 34, 22, 15, 0, 0, 7); c.fill(); c.fillStyle = '#5a3e26'; for (let i = 0; i < 5; i++) c.fillRect(16 + i * 7, 26 + (i % 2) * 6, 4, 10); break;
       case 'akte': c.fillStyle = '#c8a86a'; c.fillRect(12, 14, 40, 40); c.fillStyle = '#e8d8b0'; c.fillRect(16, 18, 32, 32); c.fillStyle = '#b71c1c'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('GEHEIM', 32, 32); c.fillStyle = '#555'; c.fillRect(20, 38, 24, 2); c.fillRect(20, 43, 18, 2); break;
+      case 'reifen': c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(32, 32, 24, 0, TAU); c.fill(); c.fillStyle = '#9e9e9e'; c.beginPath(); c.arc(32, 32, 12, 0, TAU); c.fill(); c.fillStyle = '#424242'; c.beginPath(); c.arc(32, 32, 5, 0, TAU); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.moveTo(32 + Math.cos(a) * 18, 32 + Math.sin(a) * 18); c.lineTo(32 + Math.cos(a) * 24, 32 + Math.sin(a) * 24); c.stroke(); } break;
+      case 'motoroel': c.fillStyle = '#f9a825'; c.beginPath(); c.roundRect(16, 18, 30, 38, 4); c.fill(); c.fillStyle = '#212121'; c.fillRect(38, 10, 8, 10); c.fillRect(20, 30, 22, 14); c.fillStyle = '#f9a825'; c.font = 'bold 8px sans-serif'; c.fillText('ÖL', 24, 41); break;
       case 'bretter': c.fillStyle = '#8d6e4a'; for (let i = 0; i < 3; i++) { c.fillRect(8, 16 + i * 12, 48, 9); } c.fillStyle = '#5d4630'; for (let i = 0; i < 3; i++) c.fillRect(8, 23 + i * 12, 48, 2); break;
       case 'medkoffer': c.fillStyle = '#f5f5f5'; c.beginPath(); c.roundRect(8, 18, 48, 34, 4); c.fill(); c.fillStyle = '#ffd600'; c.fillRect(8, 18, 48, 6); c.fillStyle = '#c62828'; c.fillRect(28, 28, 8, 20); c.fillRect(22, 34, 20, 8); c.fillStyle = '#424242'; c.fillRect(24, 12, 16, 6); break;
       case 'keycard': c.fillStyle = '#eceff1'; c.beginPath(); c.roundRect(10, 18, 44, 28, 4); c.fill(); c.fillStyle = '#1565c0'; c.fillRect(10, 22, 44, 6); c.fillStyle = '#c9a227'; c.fillRect(16, 32, 10, 8); c.fillStyle = '#b71c1c'; c.font = 'bold 7px sans-serif'; c.fillText('LABOR', 30, 44); break;

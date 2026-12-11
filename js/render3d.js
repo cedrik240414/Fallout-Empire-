@@ -610,6 +610,16 @@ const R3 = (() => {
       g.box(0, 0, 12, L * 0.5, 8, 9, 0, '#2a2a2a'); g.box(2, 0, 9, 16, 10, 10, 0, '#555'); g.box(6, 0, 21, L * 0.3, 13, 10, 0, col, { topc: mix(col, '#ffffff', 0.2) }); g.box(-L * 0.17, 0, 24, L * 0.32, 11, 5, 0, '#1a1a1a');
       for (const s2 of [-1, 1]) g.box(L * 0.37, s2 * 3.5, 14, 3, 2.4, 22, 0, chrome); g.box(L * 0.33, 0, 36, 4, 32, 2.6, 0, '#222'); g.box(-L * 0.4, 0, 21, 14, 9, 3, 0, col); g.box(-L * 0.2, -6, 9, L * 0.4, 3, 3, 0, chrome);
       gl.box(L * 0.42, 0, 31, 3, 7, 6, 0, '#fff2c0'); gl.box(-L * 0.48, 0, 23, 1.6, 6, 3, 0, '#a01414'); }
+    else if (m === 'boot') { const hw = W / 2;
+      g.box(-L * 0.08, 0, 0, L * 0.72, W, 14, 0, '#f5f5f5', { topc: '#8d6e4a' }); g.box(L * 0.34, 0, 2, L * 0.16, W * 0.7, 12, 0, '#f5f5f5'); g.box(L * 0.45, 0, 4, L * 0.08, W * 0.36, 10, 0, '#f5f5f5');
+      for (const s2 of [-1, 1]) g.box(-L * 0.05, s2 * (hw - 1), 8, L * 0.78, 2, 4, 0, col); g.box(L * 0.05, 0, 14, L * 0.18, W * 0.7, 16, 0, '#eceff1'); g.box(L * 0.12, 0, 22, 4, W * 0.62, 12, 0, glass);
+      g.box(-L * 0.25, 0, 14, L * 0.16, W * 0.72, 6, 0, '#5d4037'); g.box(-L * 0.47, 0, 4, 12, 14, 26, 0, '#212121'); g.box(-L * 0.5, 0, -6, 4, 4, 12, 0, '#424242'); gl.box(L * 0.5, 0, 14, 2, 6, 4, 0, '#fff2c0'); gl.box(-L * 0.42, W * 0.3, 16, 2, 3, 3, 0, '#a01414'); }
+    else if (m === 'wohnmobil') { const hw = W / 2, dark2 = '#2a2a2a';
+      g.box(-L * 0.1, 0, 14, L * 0.78, W, 96, 0, '#f2f2ee', { topc: '#e0e0dc' }); g.box(L * 0.37, 0, 14, L * 0.24, W * 0.96, 50, 0, '#f2f2ee'); g.box(L * 0.42, 0, 34, 2, W * 0.86, 26, 0, glass); g.box(L * 0.28, 0, 70, L * 0.24, W, 40, 0, '#f2f2ee');
+      for (const s2 of [-1, 1]) { g.box(-L * 0.1, s2 * (hw + 0.4), 40, L * 0.78, 0.8, 8, 0, col); g.box(-L * 0.1, s2 * (hw + 0.4), 30, L * 0.78, 0.8, 3, 0, mix(col, '#000000', 0.3)); g.box(-L * 0.25, s2 * (hw + 0.5), 58, 40, 0.8, 22, 0, '#263238'); g.box(L * 0.05, s2 * (hw + 0.5), 58, 30, 0.8, 22, 0, '#263238'); g.box(L * 0.4, s2 * (hw * 0.96 + 0.5), 38, 24, 0.8, 18, 0, glass); }
+      g.box(-L * 0.1, 0, 110, 40, 30, 8, 0, '#cfd8dc'); g.box(-L * 0.36, 0, 110, 26, 26, 6, 0, '#90a4ae'); g.box(-L / 2 - 1, 0, 30, 2, 50, 50, 0, '#263238');
+      for (const [x, s2] of [[L * 0.32, 1], [L * 0.32, -1], [-L * 0.28, 1], [-L * 0.28, -1]]) g.wheel(x, 12, s2 * (hw - 3), 12, 8, 14, dark, '#9e9e9e');
+      gl.box(L / 2 + 0.5, W * 0.34, 22, 2, 10, 6, 0, '#fff2c0'); gl.box(L / 2 + 0.5, -W * 0.34, 22, 2, 10, 6, 0, '#fff2c0'); gl.box(-L / 2 - 1.5, W * 0.4, 20, 2, 8, 10, 0, '#a01414'); gl.box(-L / 2 - 1.5, -W * 0.4, 20, 2, 8, 10, 0, '#a01414'); }
     else if (m === 'lkw') { g.box(L / 2 - 40, 0, 14, 78, W, 74, 0, '#d0d0c8'); g.box(L / 2 - 34, 0, 60, 70, W * 0.97, 26, 0, glass, { topc: '#d0d0c8', sides: ['#d0d0c8', glass, '#d0d0c8', '#d0d0c8'] }); g.box(-42, 0, 18, L - 90, W, 110, 0, col, { topc: mix(col, '#ffffff', 0.15) }); g.box(-42, 0, 12, L - 90, W * 0.9, 6, 0, dark); for (const x of [L / 2 - 50, -L / 2 + 50, -L / 2 + 90]) for (const s of [-1, 1]) g.wheel(x, 14, s * (W / 2 - 7), 14, 10, 12, dark, '#555'); gl.box(L / 2 - 1, W * 0.36, 24, 3, 10, 7, 0, '#fff2c0'); gl.box(L / 2 - 1, -W * 0.36, 24, 3, 10, 7, 0, '#fff2c0'); }
     else {
       const [lt, cl, co, ch, cw, rkF, rkR] = P; const hw = W / 2 - 1.5, chrome = '#9aa0a4', trim = '#1c1c1c'; const own = c.own; const rim = r.pick(['#8a8e92', '#8a8e92', '#2a2a2a', '#c9a227', '#d8d8d8']); const roofC = (m === 'polo' || m === 'golf' || m === 'transporter') && r() < 0.3 ? r.pick(['#f2f2ee', '#151515']) : col;
@@ -651,6 +661,9 @@ const R3 = (() => {
       gl.box(fx - 0.5, W * 0.32, lt - 8, 2.4, 9, 4.5, 0, c.wreck ? '#333' : '#fff2c0'); gl.box(fx - 0.5, -W * 0.32, lt - 8, 2.4, 9, 4.5, 0, c.wreck ? '#333' : '#fff2c0');
       gl.box(rx + 0.4, W * 0.34, lt - 9, 2.4, 9, 5, 0, '#a01414'); gl.box(rx + 0.4, -W * 0.34, lt - 9, 2.4, 9, 5, 0, '#a01414');
     }
+    if (c.own && !c.wreck && m !== 'motorrad' && m !== 'boot' && typeof tune === 'function' && tune().armor > 0) { const av = tune().armor, hw = W / 2, pc = '#4a4d50';
+      g.box(L / 2 + 5, 0, 8, 5, W * 1.04, 18 + av * 4, 0, '#2b2d2f'); for (let k = -2; k <= 2; k++) g.box(L / 2 + 8, k * W * 0.18, 10, 4, 3, 14 + av * 4, 0, '#1e1f20');
+      if (av >= 2) for (const s2 of [-1, 1]) g.box(0, s2 * (hw + 1.2), 12, L * 0.7, 1.6, 16, 0, pc); if (av >= 3) { for (const s2 of [-1, 1]) for (let k = 0; k < 4; k++) g.box(-L * 0.25 + k * L * 0.14, s2 * (hw + 2.2), 14, 6, 1.2, 12, 0, '#9e9e9e'); g.box(-L / 2 - 4, 0, 8, 4, W, 14, 0, '#2b2d2f'); } }
     const grp = new THREE.Group(); const bm = g.mesh(VCM); grp.add(bm); const lm = gl.mesh(LIGHTOFF, false); grp.add(lm); grp.userData = { lm, dispose: () => { bm.geometry.dispose(); lm.geometry.dispose(); } };
     if (c.wreck) { grp.userData.tilt = [r.range(-0.05, 0.05), r.range(-0.04, 0.04)]; }
     return grp;
@@ -696,6 +709,10 @@ const R3 = (() => {
     for (let r = -1; r <= 1; r++) for (let i = 0; i < 5; i++) { const s = new THREE.Group(); const leaf = new THREE.Mesh(BOX, mLeaf); leaf.scale.set(8, 10, 8); leaf.position.y = 5; s.add(leaf); const p = new THREE.Mesh(BOX, mGrow); p.scale.set(6, 6, 6); p.position.y = 11; s.add(p); s.position.set(-38 + i * 19, 0, r * 18); g.add(s); plants.push({ s, p }); }
     g.userData = { plants, mGrow, mRot, mRipe }; return g; }
   function henMesh() { const g = new THREE.Group(); const hens = []; for (let i = 0; i < 4; i++) { const h = new THREE.Group(); const b = new THREE.Mesh(BOX, lam(i % 2 ? '#f4ecd8' : '#a0522d')); b.scale.set(12, 9, 8); b.position.y = 7; h.add(b); const hd = new THREE.Mesh(BOX, lam('#f4ecd8')); hd.scale.set(5, 5, 5); hd.position.set(7, 10, 0); h.add(hd); const cm = new THREE.Mesh(BOX, lam('#d32f2f')); cm.scale.set(2, 3, 1.5); cm.position.set(7, 13.5, 0); h.add(cm); g.add(h); hens.push(h); } g.userData = { hens }; return g; }
+  function trailerMesh() { const g = new THREE.Group(); const bx = (w, h, d, col, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(BOX, lam(col)); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); g.add(m); return m; };
+    bx(110, 6, 60, '#37474f', -6, 16); bx(110, 30, 4, '#607d8b', -6, 22, 28); bx(110, 30, 4, '#607d8b', -6, 22, -28); bx(4, 30, 60, '#607d8b', -60, 22); bx(4, 30, 60, '#607d8b', 48, 22); bx(100, 4, 56, '#455a64', -6, 52); bx(26, 4, 4, '#263238', 62, 14);
+    for (const z of [-32, 32]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 8, 14).rotateX(Math.PI / 2), lam('#1a1a1a')); w.position.set(-6, 12, z); g.add(w); }
+    const l = new THREE.Mesh(BOX, lam('#a01414')); l.scale.set(2, 4, 50); l.position.set(-61, 30, 0); g.add(l); return g; }
   // Missionsobjekte (Funkturm, Generator, Waffenkammer, Schiff, Wrack, Strommast, Zelt, Steg, Scheune)
   function questMesh(k) { const g = new THREE.Group(); const bx = (w, h, d, col, x = 0, y = 0, z = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(BOX, lam(col)); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); m.rotation.y = ry; m.rotation.z = rz; g.add(m); return m; };
     switch (k) {
@@ -875,6 +892,7 @@ const R3 = (() => {
       if (G.scene === 'world') { // Pflanzen auf Beeten und Hühner am Stall
         for (const v of FARM.visuals()) { if (Math.abs(v.x - cam.x) > 2000 || Math.abs(v.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, v.key, () => cropMesh(), wdyn); m.position.set(v.x, 8 + v.lv * 120, v.y); m.rotation.y = -v.a; const u = m.userData;
           const k = 0.15 + v.k * 0.85; u.plants.forEach(o => { o.s.scale.set(k, k * (v.crop === 'tomate' ? 1.6 : v.crop === 'kohl' ? 0.8 : 1.1), k); o.p.material = v.rot ? u.mRot : v.k >= 1 ? u.mRipe[v.crop] : u.mGrow; }); }
+        { const T = VEH.tr(); if (T && Math.abs(T.x - cam.x) < 2600 && Math.abs(T.y - cam.y) < 2600) { const m = touch(MAPS.q, T, trailerMesh, wdyn); m.position.set(T.x, 0, T.y); m.rotation.y = -T.a; } }
         for (const o of QST.objs()) { if (Math.abs(o.x - cam.x) > 2600 || Math.abs(o.y - cam.y) > 2600) continue; const m = touch(MAPS.q, o.key, () => questMesh(o.k), wdyn); m.position.set(o.x, 0, o.y); }
         for (const c of FARM.chickens()) { if (Math.abs(c.x - cam.x) > 2000 || Math.abs(c.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, c.key + 'h', () => henMesh(), wdyn); m.position.set(c.x, 0, c.y); m.rotation.y = -c.a; m.userData.hens.forEach((h, i) => { const ph = t * 0.4 + i * 2.1; h.position.set(-80 + Math.sin(ph) * 14, 0, Math.cos(ph * 1.3) * 26); h.rotation.y = ph * 2; h.children[1].position.y = 10 + Math.abs(Math.sin(t * 6 + i)) * 1.5; }); } }
       for (const n of WILD.walkers()) { if (Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); }

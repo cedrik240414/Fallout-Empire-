@@ -87,7 +87,7 @@ LIFE.daily = (days) => {
       const give = (id, q) => { const it = mkItem(id, q); (FARM.hasPantry() && ITEMS[id].cat === 'food' ? cel : (G.storage = G.storage || [])).push(it); };
       if (p === 'sanitaeter' && lv >= 2) give('verband', 2);
       if (p === 'jaeger') { give('fleisch', 2); if (lv >= 2) give('fell', 1); }
-      if (p === 'mechaniker' && lv >= 2) for (const c of FLEET.ownCars()) { c.hp = 100; } if (p === 'mechaniker' && lv >= 3) { const pw = power(); pw.fuel = Math.min(100, pw.fuel + 10); }
+      if (p === 'mechaniker' && lv >= 2) for (const c of FLEET.ownCars()) { c.hp = 100; c.tire = Math.max(c.tire ?? 100, 80); c.eng = 100; c.flat = false; VEH.store(c); } if (p === 'mechaniker' && lv >= 3) { const pw = power(); pw.fuel = Math.min(100, pw.fuel + 10); }
       if (p === 'ingenieur' && lv >= 2) P.caps += 40;
       if (p === 'scout') { for (const it of rollLoot('ground', R, 2)) (G.storage = G.storage || []).push(it); }
     } else if (n.mode === 'follow') S.mor = Math.min(100, S.mor + 3); else S.mor = Math.min(100, S.mor + 1);
