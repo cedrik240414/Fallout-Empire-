@@ -173,6 +173,8 @@ const LOOT = {
   luggage: [['schmuck', 3], ['uhr', 3], ['handy', 3], ['zigaretten', 3], ['lederjacke', 1], ['schmerz', 2], ['antibio', 1], ['schoko', 3], ['turnbeutel', 1]],
   dutyfree: [['zigaretten', 6], ['schoko', 5], ['bier', 4], ['schmuck', 2], ['uhr', 2]],
   airport: [['bp_turret', 0.3], ['bp_solar', 0.3], ['exo', 0.4], ['abc', 1], ['barrett', 0.5], ['awm', 0.6], ['rpg', 0.25], ['rakete', 0.8, 1, 3], ['50bmg', 1, 5, 15], ['militaerrucksack', 1], ['bwweste', 1], ['medkit', 2], ['radaway', 1]],
+  cult: [['revolver', 0.8], ['357', 2, 4, 10], ['12g', 2, 3, 8], ['8mm', 1, 3, 8], ['radaway', 1.5], ['jod', 1], ['schmerz', 1], ['verband', 1.5], ['zigaretten', 1], ['schmuck', 0.6]],
+  cultboss: [['ak', 1], ['762', 2, 15, 30], ['medkit', 1.2], ['radaway', 1], ['bp_solar', 0.35], ['bp_efence', 0.35], ['bp_turret', 0.2], ['schmuck', 2], ['uhr', 1], ['abc', 0.3]],
   hunt: [['k98', 1], ['8mm', 3, 4, 12], ['shotgun', 0.8], ['12g', 2, 3, 8], ['fleisch', 3], ['fell', 2], ['messer', 1], ['wasser', 2]],
   stash: [['bp_solar', 0.15], ['bp_turret', 0.08], ['g36', 1], ['ak', 1], ['556', 3, 15, 40], ['762', 2, 10, 30], ['medkit', 2], ['eintopf', 3], ['bwweste', 0.8], ['kanister', 1.5], ['radaway', 1], ['keycard', 0.4]],
   lab: [['medkit', 3], ['radaway', 3], ['antibio', 2], ['schmerz', 2], ['jod', 1], ['verband', 3], ['abc', 0.4], ['keycard', 0.3]],

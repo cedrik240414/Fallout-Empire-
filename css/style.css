@@ -179,3 +179,9 @@ body.touch #netinfo{top:58px}body.touch #mtrack{top:100px}
 .slot.trt{border-color:#4fc3f7}
 .slot.leg{border-color:#ffd54f;box-shadow:0 0 6px rgba(255,213,79,.6) inset}
 h4.trt{color:#4fc3f7} h4.leg{color:#ffd54f}
+.fac{margin:8px 0 12px}.fac .fh{display:flex;justify-content:space-between;gap:8px}
+.fbar{height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;margin:4px 0}.fbar i{display:block;height:100%}
+.clog{max-height:190px;overflow:auto;background:rgba(0,0,0,.3);border-radius:6px;padding:6px 8px;font-size:13px;line-height:1.45}.clog .g{color:#8cff8c}
+#soc .li{display:flex;align-items:center;gap:8px;padding:4px 0}#soc .li.mk img{width:40px;height:40px}#soc .mkn{flex:1;display:flex;flex-direction:column;min-width:0}
+#soc .li.leg b{color:#ffd54f}#soc .li.trt b{color:#4fc3f7}#soc .pr{color:var(--acc);white-space:nowrap}
+#soc input[type=text],#soc input[type=number],#soc select{background:#1a1c18;color:#eee;border:1px solid #444;border-radius:4px;padding:4px 6px}

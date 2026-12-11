@@ -162,6 +162,8 @@ const R3 = (() => {
   const SHOPK = new Set(['supermarket', 'drugstore', 'pharmacy', 'bakery', 'kiosk', 'fastfood', 'shop', 'gunshop', 'electronics', 'gas', 'bank', 'hardware']);
   // Paket 3: neue Requisiten (Camping, Hochsitz, Gefängnis, Kraftwerk, Flughafen)
   const W2P = {
+    stone: (p, B) => { B(0, 0, 0, 26, 22, 30, '#7a766e'); B(2, 0, 30, 20, 18, 8, '#6a665e'); },
+    totem: (p, B) => { B(0, 0, 0, 10, 10, 170, '#3e2a1a'); B(0, 0, 130, 50, 6, 6, '#3e2a1a'); B(0, 0, 150, 22, 18, 22, '#e8e0cc'); B(6, 0, 156, 2, 19, 5, '#1a1a1a'); B(0, 0, 100, 30, 12, 4, '#8b1a1a'); for (const v of [-22, 22]) B(0, v, 112, 3, 3, 18, '#8b1a1a'); },
     ctent: (p, B) => { const c = p.c; B(0, 0, 0, 80, 64, 16, c); for (const s of [-1, 1]) B(0, s * 15, 16, 80, 36, 8, s < 0 ? c : mix(c, '#000000', 0.25)); B(0, 0, 24, 82, 8, 8, mix(c, '#000000', 0.35)); B(42, 0, 0, 4, 30, 22, '#222222'); },
     caravan: (p, B) => { B(0, 0, 14, 170, 70, 70, p.c); B(0, 0, 84, 166, 66, 6, '#cfcfcf'); B(0, 36, 40, 120, 2, 22, '#37474f'); B(0, -36, 40, 120, 2, 22, '#37474f'); B(0, 36, 22, 168, 2, 8, p.s); B(0, -36, 22, 168, 2, 8, p.s); B(-40, 37, 14, 30, 2, 60, '#9e9e9e'); for (const s of [-1, 1]) B(30, s * 30, 0, 26, 10, 26, '#1a1a1a'); B(110, 0, 8, 50, 6, 6, '#555555'); B(130, 0, 0, 6, 6, 14, '#444444'); },
     ptable: (p, B) => { B(0, 0, 26, 80, 40, 5, '#8d6e4a'); for (const s of [-1, 1]) { B(0, s * 34, 14, 80, 14, 4, '#7a5a3a'); B(s * 32, 0, 0, 5, 60, 26, '#6a4a2a', 0); } },
@@ -725,6 +727,7 @@ const R3 = (() => {
       case 'tent': { const t = new THREE.Mesh(new THREE.ConeGeometry(70, 80, 4), lam('#556b2f')); t.position.y = 40; t.rotation.y = Math.PI / 4; g.add(t); bx(40, 6, 40, '#2a2a2a', 110, 0, 20); bx(30, 4, 6, '#6a4a2a', 110, 6, 20, 0.6); bx(30, 20, 20, '#7a5a3a', -90, 0, 40); break; }
       case 'bridge': for (let i = 0; i < 9; i++) bx(30, 4, 120, i % 3 === 1 ? '#3a2a1a' : '#8d6e4a', i * 34 - 136, i % 3 === 1 ? -6 : 8, 0, 0, i % 3 === 1 ? 0.3 : 0); for (const z of [-60, 60]) { bx(8, 40, 8, '#6a4a2a', -150, 0, z); bx(8, 40, 8, '#6a4a2a', 150, 0, z); } break;
       case 'barn': bx(180, 90, 120, '#8b2f22'); { const r = new THREE.Mesh(new THREE.ConeGeometry(120, 60, 4), lam('#4a3a2a')); r.position.y = 120; r.rotation.y = Math.PI / 4; r.scale.z = 0.7; g.add(r); } bx(60, 70, 4, '#5a2a1a', 0, 0, 61); for (let i = 0; i < 6; i++) bx(6, 40, 6, '#8d6e4a', 130 + i * 30, 0, 90); bx(150, 4, 4, '#8d6e4a', 205, 30, 90); break;
+      case 'altar': bx(90, 40, 50, '#5a554c'); bx(96, 6, 56, '#4a453c', 0, 40); bx(70, 2, 40, '#6b0f0f', 0, 46); for (const x of [-36, 36]) { bx(6, 24, 6, '#e8e0cc', x, 46); bx(4, 6, 4, '#ffb74d', x, 70); } bx(16, 14, 16, '#e8e0cc', 0, 48); bx(4, 4, 16.4, '#1a1a1a', 4, 54); break;
       case 'grave': bx(44, 6, 70, '#5a4632'); bx(40, 4, 60, '#4a3a28', 0, 6); bx(5, 46, 5, '#6d4c2f', 0, 0, -32); bx(26, 5, 5, '#6d4c2f', 0, 30, -32); bx(24, 4, 10, '#3a3a3a', 0, 10, 4, 0.3); bx(10, 3, 10, '#c9a227', 10, 10, -14); for (let i = 0; i < 5; i++) bx(4, 4, 4, ['#c62828', '#fdd835', '#ffffff'][i % 3], -14 + i * 6, 10, 26); break;
       case 'c_post': bx(26, 16, 20, '#8d6e4a'); bx(3, 34, 3, '#555', 0, 16); for (let i = 0; i < 3; i++) bx(12, 8, 1, ['#4fc3f7', '#ffb74d', '#81c784'][i], (i - 1) * 6, 34 + i * 3, 2, 0, (i - 1) * 0.2); break;
       case 'c_zwerg': bx(16, 4, 16, '#6d6d6d'); bx(12, 12, 10, '#1565c0', 0, 4); bx(10, 9, 9, '#f1cfb0', 0, 16); bx(11, 6, 3, '#eeeeee', 0, 13, 4); { const h = new THREE.Mesh(new THREE.ConeGeometry(6, 14, 6), lam('#d32f2f')); h.position.y = 31; g.add(h); } break;
@@ -901,7 +904,7 @@ const R3 = (() => {
         for (const c of FARM.chickens()) { if (Math.abs(c.x - cam.x) > 2000 || Math.abs(c.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, c.key + 'h', () => henMesh(), wdyn); m.position.set(c.x, 0, c.y); m.rotation.y = -c.a; m.userData.hens.forEach((h, i) => { const ph = t * 0.4 + i * 2.1; h.position.set(-80 + Math.sin(ph) * 14, 0, Math.cos(ph * 1.3) * 26); h.rotation.y = ph * 2; h.children[1].position.y = 10 + Math.abs(Math.sin(t * 6 + i)) * 1.5; }); } }
       for (const n of WILD.walkers()) { if (Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); }
       for (const n of WORLD.npcs || []) { if (n.hidden || Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, n.inCar ? (n.alt || 0) + 4 : 0, n.y); m.rotation.y = -n.a; m.rotation.z = n.sleep ? 1.5 : 0; if (n.sleep) m.position.y = 14; poseRemote(m.userData, n, t); if (n.inCar) { const u = m.userData; u.legL.rotation.z = -1.5; u.legR.rotation.z = -1.5; u.body.position.y = -14; } }
-      if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, r.z || 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); }
+      if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.rd || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, r.z || 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); }
     } else {
       const I = G.I; if (I !== curI || curFp !== G.fp) buildInterior(I);
       if (!I.cv) { I.cv = renderInteriorBase(I); }
@@ -919,7 +922,7 @@ const R3 = (() => {
       for (const z of I.zombies) syncZombie(z, wdyn, t);
     }
     // Spieler
-    if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, (P.jz || 0) + (P.bz || 0), P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
+    if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, (P.jz || 0) + (P.bz || 0) + (P.ride ? 22 : 0), P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
     else if (PM) PM.visible = false;
     sweep(MAPS.z); sweep(MAPS.c); sweep(MAPS.car); sweep(MAPS.it); sweep(MAPS.rp); sweep(MAPS.farm); sweep(MAPS.q);
     updateFX(fx, world ? G.decals : (G.I.decals2 || []), t);

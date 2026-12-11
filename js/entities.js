@@ -67,7 +67,9 @@ const ZTYPES = {
   reh: { n: 'Reh', hp: 40, spd: [150, 175], dmg: 0, scale: 1, sight: 150, animal: true, meat: 2, fur: 1 },
   wildschwein: { n: 'Wildschwein', hp: 110, spd: [95, 115], dmg: 14, scale: 1, sight: 110, animal: true, charge: true, meat: 3, fur: 1 },
   hase: { n: 'Hase', hp: 12, spd: [160, 190], dmg: 0, scale: 0.5, sight: 90, animal: true, meat: 1, fur: 0 },
-  enemy: { n: 'Feindsoldat', hp: 120, spd: [70, 85], dmg: 9, scale: 1, sight: 760, armor: 0.25, human: true, range: 640 },
+  enemy: { n: 'Feindsoldat', hp: 120, spd: [70, 85], dmg: 9, scale: 1, sight: 760, armor: 0.25, human: true, range: 640, guns: ['g36', 'ak', 'mp5'] },
+  kultist: { n: 'Kultist', hp: 85, spd: [78, 95], dmg: 7, scale: 1, sight: 620, armor: 0.05, human: true, range: 470, acc: 0.55, guns: ['k98', 'shotgun', 'revolver', 'glock', 'doppelflinte'], loot: 'cult' },
+  kultfuehrer: { n: 'Hohepriester der Glut', hp: 420, spd: [62, 72], dmg: 12, scale: 1.12, sight: 700, armor: 0.3, human: true, range: 600, acc: 0.8, guns: ['ak'], loot: 'cultboss' },
 };
 function mkZombie(x, y, type, rng = R) {
   const T = ZTYPES[type];
@@ -77,6 +79,7 @@ function mkZombie(x, y, type, rng = R) {
     blood: Array.from({ length: rng.int(1, 4) }, () => [rng.range(-4, 5), rng.range(-8, 8), rng.range(1.5, 4)]) };
   if (type === 'soldier') { look.shirt = '#4b5320'; look.pants = '#4b5320'; look.helmet = true; look.vest = '#3a4020'; }
   if (type === 'enemy') { look.skin = rng.pick(['#e0b896', '#c99a74', '#a8764e', '#f1cfb0']); look.shirt = '#3d3f36'; look.pants = '#2e302a'; look.helmet = true; look.vest = '#1f211c'; look.blood = null; look.hair = '#2a1a0a'; }
+  if (type === 'kultist' || type === 'kultfuehrer') { const L = type === 'kultfuehrer'; look.skin = rng.pick(['#e0c8b0', '#d8b898', '#c9a68a']); look.shirt = L ? '#2a0606' : rng.pick(['#4a0e0e', '#5a1a12', '#3a0a0a']); look.pants = L ? '#2a0606' : '#2a1010'; look.vest = L ? '#c9a227' : '#1a0505'; look.cap = true; look.capC = L ? '#c9a227' : '#2a0606'; look.blood = null; look.hair = '#1a1a1a'; look.glow = false; }
   if (ZTYPES[type].animal) { look.fur = type === 'reh' ? rng.pick(['#8a5a32', '#9a6a3c', '#7a4e2a']) : type === 'hase' ? rng.pick(['#8a7a62', '#9a8a70', '#6e6250']) : rng.pick(['#3a2e24', '#4a3a2c', '#2e2620']); look.blood = null; }
   if (type === 'schreier') { look.skin = '#c8c0b0'; look.shirt = rng.pick(['#6a2a2a', '#3a3a3a', '#5a4a6a']); look.hair = '#1a1a1a'; look.scream = true; }
   if (type === 'spucker') { look.skin = '#b8c040'; look.shirt = '#5a5a2a'; look.blood = [[0, 4, 4], [2, -3, 3]]; look.spit = true; }
@@ -90,7 +93,7 @@ function mkZombie(x, y, type, rng = R) {
   if (type === 'mutant') { look.skin = '#7a4a5a'; look.shirt = '#3a1a1a'; look.pants = '#2a1a1a'; look.hair = 'rgba(0,0,0,0)'; look.glow = false; look.blood = [[0, 0, 4], [3, 5, 3], [-3, -4, 4]]; look.mutant = true; }
   if (type === 'glow') { look.skin = '#a8d080'; look.glow = true; look.eye = '#b6ff3a'; }
   if (type === 'brute') { look.shirt = rng.pick(['#5a4a3a', '#3a3a3a', '#7a2a1a']); }
-  return { x, y, a: rng.range(0, TAU), type, T, hp: T.hp, maxhp: T.hp, spd: rng.range(T.spd[0], T.spd[1]), look, gun: type === 'enemy' ? rng.pick(['g36', 'ak', 'mp5']) : null, state: 'idle', tx: x, ty: y, phase: rng.range(0, 10), atk: 0, flash: 0, groan: rng.range(2, 12), wander: 0, kx: 0, ky: 0, stuck: 0, alive: true };
+  return { x, y, a: rng.range(0, TAU), type, T, hp: T.hp, maxhp: T.hp, spd: rng.range(T.spd[0], T.spd[1]), look, gun: T.guns ? rng.pick(T.guns) : null, state: 'idle', tx: x, ty: y, phase: rng.range(0, 10), atk: 0, flash: 0, groan: rng.range(2, 12), wander: 0, kx: 0, ky: 0, stuck: 0, alive: true };
 }
 
 // ----------------- Autos -----------------

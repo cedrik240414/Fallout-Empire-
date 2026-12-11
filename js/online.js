@@ -18,10 +18,11 @@ const NET = (() => {
     ws.onclose = () => { if (N.ws !== ws) return; setTimeout(N.checkVersion, 1500); N.ws = null; N.players.clear(); N.count = 0; N.retry = Math.min(30, N.retry * 2 + 2); setTimeout(N.connect, N.retry * 1000); };
   };
   const upd = (m) => { let r = N.players.get(m.id); if (!r) { r = { id: m.id, name: m.name, x: m.x, y: m.y, a: m.a, ph: 0, kick: 0, flash: 0 }; N.players.set(m.id, r); }
-    if (m.name) r.name = m.name; if (m.look) r.look = m.look; if (m.x !== undefined) { r.tx = m.x; r.ty = m.y; r.ta = m.a; r.w = m.w; r.mv = m.mv; r.sp = m.sp; r.sn = m.sn; r.in = m.in; r.car = m.car; r.ca = m.ca; r.hp = m.hp; r.am = m.am; r.seen = performance.now(); if (r.x === undefined) { r.x = m.x; r.y = m.y; r.a = m.a; } } return r; };
+    if (m.name) r.name = m.name; if (m.look) r.look = m.look; if (m.gid !== undefined) { r.gid = m.gid; r.gt = m.gt; } if (m.rd !== undefined) r.rd = m.rd; if (m.x !== undefined) { r.tx = m.x; r.ty = m.y; r.ta = m.a; r.w = m.w; r.mv = m.mv; r.sp = m.sp; r.sn = m.sn; r.in = m.in; r.car = m.car; r.ca = m.ca; r.hp = m.hp; r.am = m.am; r.seen = performance.now(); if (r.x === undefined) { r.x = m.x; r.y = m.y; r.a = m.a; } } return r; };
   N.onMsg = m => {
     switch (m.t) {
-      case 'welcome': N.id = m.id; N.count = m.count; N.admin = !!m.admin; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
+      case 'group': case 'gtag': case 'gchat': case 'ginvite': case 'sold': case 'ride': case 'kickride': SOC.onMsg(m); break;
+      case 'welcome': N.id = m.id; N.gid = m.gid || 0; N.gt = m.gt || ''; N.count = m.count; N.admin = !!m.admin; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
       case 'count': N.count = m.count; break;
       case 'gift': { const c = Math.floor(Number(m.caps) || 0); if (c > 0) { P.caps += c; msg(`🎁 ${m.from} (Admin) hat dir ${c} D-Mark geschenkt!`, 'good'); AUDIO.S.pickup && AUDIO.S.pickup(); } break; }
       case 'banned': N.logout(); msg('Dein Konto wurde vom Admin gesperrt.', 'warn'); alert('Dein Konto wurde vom Admin gesperrt.'); break;
@@ -29,9 +30,9 @@ const NET = (() => {
       case 'sleepv': { const was = G.sleepVote ? G.sleepVote.n : 0; G.sleepVote = { n: m.n, total: m.total }; if (m.n > was && !G.sleeping && G.mode === 'play') msg(`${m.n} von ${m.total} Spielern schlafen – leg dich ins Bett, damit die Nacht übersprungen wird.`); break; }
       case 'night': G.sleepVote = null; nightSkipped(); break;
       case 'st': case 'hello': { const isNew = !N.players.has(m.id); const r = upd(m); if (isNew && m.t === 'hello' && G.mode === 'play') msg(r.name + ' ist online.'); break; }
-      case 'leave': { const r = N.players.get(m.id); if (r) { if (r.car >= 0 && WORLD.cars[r.car]) WORLD.cars[r.car].remote = null; N.players.delete(m.id); } break; }
+      case 'leave': { const r = N.players.get(m.id); if (r) { if (P.ride === m.id) SOC.unride('Der Fahrer hat das Spiel verlassen.'); if (r.car >= 0 && WORLD.cars[r.car]) WORLD.cars[r.car].remote = null; N.players.delete(m.id); } break; }
       case 'shot': { const r = N.players.get(m.id); if (!r || r.in || G.scene !== 'world') break; r.kick = 1; r.flash = 0.06; const d = dist(r.x, r.y, P.x, P.y); if (d < 2600) AUDIO.S.shot(m.w); if (d < 4000) noise(r.x, r.y, 900); break; }
-      case 'chat': msg(m.name + ': ' + m.txt); break;
+      case 'chat': msg(m.name + ': ' + m.txt); SOC.addLog(m.name, m.txt, false); break;
     }
   };
   N.init = () => { if (base === null) { N.checked = true; return Promise.resolve(); }
@@ -58,8 +59,9 @@ const NET = (() => {
       if (c && c !== P.car && !c.spotCar && !c.evCar && !c.xCar) { c.remote = r.id; c.x = r.x; c.y = r.y; c.a += angDiff(c.a, r.ca) * k; }
     }
     if (!N.ws || N.ws.readyState !== 1) return;
+    if (!SOC.got && G.mode === 'play') { SOC.got = true; SOC.collect(); SOC.loadG(); }
     N.sendT -= dt; if (N.sendT <= 0) { N.sendT = 0.1;
-      N.send({ t: 'st', x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(3), w: P.weapon ? P.weapon.id : null, mv: P.moving ? 1 : 0, sp: P.sprinting ? 1 : 0, sn: P.sneak ? 1 : 0, z: Math.round(P.bz || 0), in: G.scene !== 'world' ? 1 : 0, car: P.car && !P.car.spotCar && !P.car.evCar && !P.car.xCar && !P.car.heli ? WORLD.cars.indexOf(P.car) : -1, ca: P.car ? +P.car.a.toFixed(3) : 0, hp: Math.round(P.hp), am: P.aiming ? 1 : 0 }); }
+      N.send({ t: 'st', x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(3), w: P.weapon ? P.weapon.id : null, mv: P.moving ? 1 : 0, sp: P.sprinting ? 1 : 0, sn: P.sneak ? 1 : 0, z: Math.round(P.bz || 0), in: G.scene !== 'world' ? 1 : 0, car: P.car && !P.car.spotCar && !P.car.evCar && !P.car.xCar && !P.car.heli ? WORLD.cars.indexOf(P.car) : -1, ca: P.car ? +P.car.a.toFixed(3) : 0, hp: Math.round(P.hp), am: P.aiming ? 1 : 0, rd: P.ride || '' }); }
     N.scoreT -= dt; if (N.scoreT <= 0) { N.scoreT = 30; N.submit(false); }
     { const ri = N.rankOf(N.score()).i; if (G.rankI === undefined) G.rankI = ri; else if (ri > G.rankI) { G.rankI = ri; const r = N.rankOf(N.score()); msg('⬆ Neuer Rang: ' + r.n + '!', 'good'); AUDIO.S.pickup(); } }
   };

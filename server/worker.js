@@ -41,6 +41,11 @@ export class Lobby extends DurableObject {
     this.sql.exec(`DELETE FROM scores WHERE tok NOT LIKE 'acc:%'`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS bans (nlc TEXT PRIMARY KEY, name TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS plots (pid INTEGER PRIMARY KEY, nlc TEXT, name TEXT, data TEXT, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS groups (gid INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT UNIQUE, name TEXT, tag TEXT, owner TEXT, open INTEGER, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS gmembers (nlc TEXT PRIMARY KEY, gid INTEGER, name TEXT, role INTEGER, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS ginvites (nlc TEXT, gid INTEGER, ts INTEGER, PRIMARY KEY (nlc, gid))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS market (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, item TEXT, price INTEGER, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS payouts (nlc TEXT PRIMARY KEY, caps INTEGER, sold INTEGER DEFAULT 0)`);
     for (const c of ['missions', 'enemies', 'bases']) { try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch (e) { } }
   }
   async fetch(req) {
@@ -76,9 +81,9 @@ export class Lobby extends DurableObject {
       const pair = new WebSocketPair(); const [client, server] = Object.values(pair);
       const id = crypto.randomUUID().slice(0, 8);
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ id, name: who.name, look: null, st: null, seen: Date.now() });
-      const others = this.live().filter(w => w !== server).map(w => w.deserializeAttachment()).filter(a => a && a.st).map(a => ({ id: a.id, name: a.name, look: a.look, ...a.st }));
-      server.send(JSON.stringify({ t: 'welcome', id, players: others, count: this.live().length, admin: ADMINS.has(who.nlc) }));
+      const gm = this.gOf(who.nlc); server.serializeAttachment({ id, name: who.name, nlc: who.nlc, gid: gm ? gm.gid : 0, gt: gm ? gm.tag : '', look: null, st: null, seen: Date.now() });
+      const others = this.live().filter(w => w !== server).map(w => w.deserializeAttachment()).filter(a => a && a.st).map(a => ({ id: a.id, name: a.name, gid: a.gid, gt: a.gt, look: a.look, ...a.st }));
+      server.send(JSON.stringify({ t: 'welcome', id, gid: gm ? gm.gid : 0, gt: gm ? gm.tag : '', players: others, count: this.live().length, admin: ADMINS.has(who.nlc) }));
       this.broadcast({ t: 'count', count: this.live().length });
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -106,6 +111,7 @@ export class Lobby extends DurableObject {
       }
       return json({ error: 'unbekannt' }, 404);
     }
+    if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/market')) return this.social(url, req);
     if (url.pathname === '/api/leaderboard') {
       const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };
       const col = CAT[url.searchParams.get('cat')] || 'score';
@@ -153,6 +159,76 @@ export class Lobby extends DurableObject {
       for (const w of ws) { try { w.send(JSON.stringify({ t: 'gift', caps, from: me.name })); } catch (e) { } } return json({ ok: true, caps }); }
     return json({ error: 'unbekannt' }, 404);
   }
+  gOf(nlc) { return this.sql.exec(`SELECT g.gid, g.name, g.tag, g.owner, g.open, m.role FROM gmembers m JOIN groups g ON g.gid = m.gid WHERE m.nlc = ?`, nlc).toArray()[0] || null; }
+  toGroup(gid, msg) { const s = JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b && b.gid === gid) try { w.send(s); } catch (e) { } } }
+  // Gruppe in offenen Verbindungen aktualisieren (Tag über dem Kopf, Gruppenchat)
+  regroup(nlc) { const gm = this.gOf(nlc); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b && b.nlc === nlc) { b.gid = gm ? gm.gid : 0; b.gt = gm ? gm.tag : ''; w.serializeAttachment(b); try { w.send(JSON.stringify({ t: 'group', gid: b.gid, gt: b.gt })); } catch (e) { } this.broadcast({ t: 'gtag', id: b.id, gid: b.gid, gt: b.gt }, w); } } }
+  sendTo(nlc, msg) { const s = JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b && b.nlc === nlc) try { w.send(s); } catch (e) { } } }
+  async social(url, req) {
+    const p = url.pathname; let b = {}; if (req.method === 'POST') { try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); } }
+    const who = this.who(req.method === 'POST' ? b.sid : url.searchParams.get('sid')); if (!who) return json({ error: 'Bitte online anmelden.' }, 401);
+    const now = Date.now(); const onl = new Set(this.live().map(w => w.deserializeAttachment()).filter(a => a && a.nlc).map(a => a.nlc));
+    // ----- Gruppen -----
+    if (p === '/api/groups') { const gm = this.gOf(who.nlc); let mine = null;
+      if (gm) mine = { gid: gm.gid, name: gm.name, tag: gm.tag, open: !!gm.open, owner: gm.owner === who.nlc, members: this.sql.exec(`SELECT nlc, name, role FROM gmembers WHERE gid = ? ORDER BY role DESC, name`, gm.gid).toArray().map(r => ({ name: r.name, boss: r.nlc === gm.owner, online: onl.has(r.nlc) })) };
+      const list = this.sql.exec(`SELECT g.gid, g.name, g.tag, g.open, (SELECT COUNT(*) FROM gmembers m WHERE m.gid = g.gid) AS n FROM groups g ORDER BY n DESC LIMIT 60`).toArray().map(r => ({ gid: r.gid, name: r.name, tag: r.tag, open: !!r.open, n: r.n }));
+      const inv = this.sql.exec(`SELECT g.gid, g.name, g.tag FROM ginvites i JOIN groups g ON g.gid = i.gid WHERE i.nlc = ?`, who.nlc).toArray();
+      return json({ ok: true, mine, list, inv }); }
+    if (p === '/api/market/list') { const rows = this.sql.exec(`SELECT id, nlc, name, item, price, ts FROM market ORDER BY ts DESC LIMIT 300`).toArray().map(r => ({ id: r.id, name: r.name, item: JSON.parse(r.item), price: r.price, ts: r.ts, mine: r.nlc === who.nlc, online: onl.has(r.nlc) }));
+      const po = this.sql.exec(`SELECT caps, sold FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; return json({ ok: true, rows, payout: po ? po.caps : 0, sold: po ? po.sold : 0 }); }
+    if (req.method !== 'POST') return json({ error: 'POST erwartet' }, 405);
+    if (p === '/api/group/create') {
+      if (this.gOf(who.nlc)) return json({ error: 'Du bist schon in einer Gruppe.' });
+      const name = cleanName(b.name).slice(0, 20), tag = String(b.tag || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '').slice(0, 4);
+      if (name.length < 3 || tag.length < 2) return json({ error: 'Name: mind. 3 Zeichen · Kürzel: 2–4 Buchstaben/Zahlen' });
+      if (this.sql.exec(`SELECT gid FROM groups WHERE nlc = ? OR tag = ?`, name.toLowerCase(), tag).toArray()[0]) return json({ error: 'Name oder Kürzel ist schon vergeben.' });
+      this.sql.exec(`INSERT INTO groups (nlc, name, tag, owner, open, ts) VALUES (?,?,?,?,?,?)`, name.toLowerCase(), name, tag, who.nlc, b.open ? 1 : 0, now);
+      const gid = this.sql.exec(`SELECT gid FROM groups WHERE nlc = ?`, name.toLowerCase()).toArray()[0].gid;
+      this.sql.exec(`INSERT OR REPLACE INTO gmembers VALUES (?,?,?,?,?)`, who.nlc, gid, who.name, 2, now); this.regroup(who.nlc); return json({ ok: true, gid });
+    }
+    if (p === '/api/group/join') {
+      if (this.gOf(who.nlc)) return json({ error: 'Verlass erst deine jetzige Gruppe.' });
+      const g = this.sql.exec(`SELECT * FROM groups WHERE gid = ?`, Math.floor(num(b.gid, 0, 1e9))).toArray()[0]; if (!g) return json({ error: 'Gruppe gibt es nicht mehr.' });
+      const invited = this.sql.exec(`SELECT nlc FROM ginvites WHERE nlc = ? AND gid = ?`, who.nlc, g.gid).toArray()[0];
+      if (!g.open && !invited) return json({ error: 'Diese Gruppe ist geschlossen – du brauchst eine Einladung.' });
+      if (this.sql.exec(`SELECT COUNT(*) AS n FROM gmembers WHERE gid = ?`, g.gid).toArray()[0].n >= 20) return json({ error: 'Die Gruppe ist voll (20).' });
+      this.sql.exec(`DELETE FROM ginvites WHERE nlc = ?`, who.nlc); this.sql.exec(`INSERT OR REPLACE INTO gmembers VALUES (?,?,?,?,?)`, who.nlc, g.gid, who.name, 0, now);
+      this.regroup(who.nlc); this.toGroup(g.gid, { t: 'gchat', name: 'Gruppe', txt: who.name + ' ist beigetreten.' }); return json({ ok: true });
+    }
+    const gm = this.gOf(who.nlc);
+    if (p === '/api/group/leave') { if (!gm) return json({ ok: true });
+      this.sql.exec(`DELETE FROM gmembers WHERE nlc = ?`, who.nlc); this.regroup(who.nlc);
+      if (gm.owner === who.nlc) { const nx = this.sql.exec(`SELECT nlc FROM gmembers WHERE gid = ? ORDER BY ts LIMIT 1`, gm.gid).toArray()[0];
+        if (nx) { this.sql.exec(`UPDATE groups SET owner = ? WHERE gid = ?`, nx.nlc, gm.gid); this.sql.exec(`UPDATE gmembers SET role = 2 WHERE nlc = ?`, nx.nlc); }
+        else { this.sql.exec(`DELETE FROM groups WHERE gid = ?`, gm.gid); this.sql.exec(`DELETE FROM ginvites WHERE gid = ?`, gm.gid); } }
+      this.toGroup(gm.gid, { t: 'gchat', name: 'Gruppe', txt: who.name + ' hat die Gruppe verlassen.' }); return json({ ok: true }); }
+    if (p === '/api/group/invite' || p === '/api/group/kick' || p === '/api/group/open') {
+      if (!gm) return json({ error: 'Du bist in keiner Gruppe.' }); if (gm.owner !== who.nlc) return json({ error: 'Nur der Gruppenchef darf das.' });
+      if (p === '/api/group/open') { this.sql.exec(`UPDATE groups SET open = ? WHERE gid = ?`, b.open ? 1 : 0, gm.gid); return json({ ok: true }); }
+      const nlc = String(b.name || '').trim().toLowerCase(); const acc = this.sql.exec(`SELECT nlc, name FROM accounts WHERE nlc = ?`, nlc).toArray()[0]; if (!acc) return json({ error: 'Kein Spieler mit diesem Namen.' });
+      if (p === '/api/group/invite') { this.sql.exec(`INSERT OR REPLACE INTO ginvites VALUES (?,?,?)`, nlc, gm.gid, now); this.sendTo(nlc, { t: 'ginvite', name: gm.name, tag: gm.tag, from: who.name }); return json({ ok: true }); }
+      if (nlc === who.nlc) return json({ error: 'Du kannst dich nicht selbst rauswerfen.' });
+      this.sql.exec(`DELETE FROM gmembers WHERE nlc = ? AND gid = ?`, nlc, gm.gid); this.regroup(nlc); this.sendTo(nlc, { t: 'gchat', name: 'Gruppe', txt: 'Du wurdest aus ' + gm.name + ' entfernt.' }); return json({ ok: true });
+    }
+    // ----- Marktplatz -----
+    if (p === '/api/market/sell') { const it = b.item; const price = Math.floor(num(b.price, 1, 1000000));
+      if (!it || typeof it.id !== 'string' || !/^[a-z0-9_]{2,24}$/.test(it.id)) return json({ error: 'Ungültiger Gegenstand' }, 400);
+      const item = { id: it.id, q: Math.floor(num(it.q, 1, 9999)) }; if (it.ammo !== undefined) item.ammo = Math.floor(num(it.ammo, 0, 999)); if (it.fuel !== undefined) item.fuel = num(it.fuel, 0, 200);
+      if (Array.isArray(it.tr)) item.tr = it.tr.filter(t => typeof t === 'string' && /^[a-z]{2,16}$/.test(t)).slice(0, 2); if (typeof it.lg === 'string' && /^[a-z]{2,16}$/.test(it.lg)) item.lg = it.lg;
+      if (this.sql.exec(`SELECT COUNT(*) AS n FROM market WHERE nlc = ?`, who.nlc).toArray()[0].n >= 8) return json({ error: 'Du kannst höchstens 8 Angebote gleichzeitig haben.' });
+      if (this.sql.exec(`SELECT COUNT(*) AS n FROM market`).toArray()[0].n >= 400) return json({ error: 'Der Markt ist gerade voll.' });
+      this.sql.exec(`INSERT INTO market (nlc, name, item, price, ts) VALUES (?,?,?,?,?)`, who.nlc, who.name, JSON.stringify(item), price, now); return json({ ok: true }); }
+    if (p === '/api/market/buy' || p === '/api/market/cancel') { const id = Math.floor(num(b.id, 0, 1e12)); const r = this.sql.exec(`SELECT * FROM market WHERE id = ?`, id).toArray()[0];
+      if (!r) return json({ error: 'Dieses Angebot gibt es nicht mehr.' });
+      if (p === '/api/market/cancel') { if (r.nlc !== who.nlc) return json({ error: 'Nicht dein Angebot.' }, 403); this.sql.exec(`DELETE FROM market WHERE id = ?`, id); return json({ ok: true, item: JSON.parse(r.item) }); }
+      if (r.nlc === who.nlc) return json({ error: 'Das ist dein eigenes Angebot.' });
+      if (num(b.caps, 0, 1e9) < r.price) return json({ error: 'Nicht genug D-Mark.' });
+      this.sql.exec(`DELETE FROM market WHERE id = ?`, id); const get = Math.floor(r.price * 0.95);
+      this.sql.exec(`INSERT INTO payouts (nlc, caps, sold) VALUES (?,?,1) ON CONFLICT(nlc) DO UPDATE SET caps = caps + excluded.caps, sold = sold + 1`, r.nlc, get);
+      const item = JSON.parse(r.item); this.sendTo(r.nlc, { t: 'sold', id: item.id, q: item.q, caps: get, buyer: who.name }); return json({ ok: true, item, price: r.price }); }
+    if (p === '/api/market/collect') { const po = this.sql.exec(`SELECT caps FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; const caps = po ? po.caps : 0; if (caps) this.sql.exec(`UPDATE payouts SET caps = 0 WHERE nlc = ?`, who.nlc); return json({ ok: true, caps }); }
+    return json({ error: 'unbekannt' }, 404);
+  }
   // Nur Verbindungen zählen, die sich in den letzten 20 s gemeldet haben; tote Verbindungen schließen
   live() { const now = Date.now(); return this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); const age = now - ((a && a.seen) || 0); if (age > 60000) { try { w.close(1000, 'timeout'); } catch (e) { } return false; } return age < 20000; }); }
   // Nacht überspringen, sobald die Mehrheit der Spieler schläft
@@ -164,8 +240,8 @@ export class Lobby extends DurableObject {
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     const a = ws.deserializeAttachment(); if (!a) return; a.seen = Date.now();
     if (m.t === 'st') {
-      const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), z: Math.round(num(m.z, 0, 1500)), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0 };
-      a.st = st; ws.serializeAttachment(a); this.broadcast({ t: 'st', id: a.id, name: a.name, ...st }, ws);
+      const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), z: Math.round(num(m.z, 0, 1500)), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0, rd: typeof m.rd === 'string' ? m.rd.slice(0, 8) : '' };
+      a.st = st; ws.serializeAttachment(a); this.broadcast({ t: 'st', id: a.id, name: a.name, gid: a.gid, gt: a.gt, ...st }, ws);
     } else if (m.t === 'hello') {
       a.look = m.look && typeof m.look === 'object' ? Object.fromEntries(Object.entries(m.look).slice(0, 12).map(([k, v]) => [String(k).slice(0, 12), typeof v === 'string' ? v.slice(0, 20) : !!v])) : null;
       ws.serializeAttachment(a); this.broadcast({ t: 'hello', id: a.id, name: a.name, look: a.look }, ws);
@@ -177,6 +253,12 @@ export class Lobby extends DurableObject {
       this.broadcast({ t: 'shot', id: a.id, w: typeof m.w === 'string' ? m.w.slice(0, 16) : '' }, ws);
     } else if (m.t === 'chat') {
       const txt = String(m.txt || '').slice(0, 120).trim(); if (txt) this.broadcast({ t: 'chat', id: a.id, name: a.name, txt });
+    } else if (m.t === 'gchat') {
+      const txt = String(m.txt || '').slice(0, 160).trim(); if (txt && a.gid) this.toGroup(a.gid, { t: 'gchat', name: a.name, txt });
+    } else if (m.t === 'ride') { // Mitfahren: Fahrer bekommt Bescheid
+      const to = this.ctx.getWebSockets().find(w => { const b = w.deserializeAttachment(); return b && b.id === m.to; }); if (to) try { to.send(JSON.stringify({ t: 'ride', id: a.id, name: a.name, on: !!m.on })); } catch (e) { }
+    } else if (m.t === 'kick') { // Fahrer wirft Mitfahrer raus
+      const to = this.ctx.getWebSockets().find(w => { const b = w.deserializeAttachment(); return b && b.id === m.to; }); if (to) try { to.send(JSON.stringify({ t: 'kickride', name: a.name })); } catch (e) { }
     }
   }
   async webSocketClose(ws) { const a = ws.deserializeAttachment(); if (a) this.broadcast({ t: 'leave', id: a.id }, ws); this.broadcast({ t: 'count', count: this.live().filter(w => w !== ws).length }, ws); this.sleepCheck(ws); }
