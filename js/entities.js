@@ -62,6 +62,7 @@ const ZTYPES = {
   feuerwehr: { n: 'Feuerwehr-Zombie', hp: 110, spd: [34, 46], dmg: 13, scale: 1.05, sight: 230, armor: 0.2 },
   bauarbeiter: { n: 'Bauarbeiter-Zombie', hp: 120, spd: [34, 46], dmg: 15, scale: 1.1, sight: 220, armor: 0.25 },
   patient: { n: 'Patient', hp: 45, spd: [85, 105], dmg: 9, scale: 0.95, sight: 280 },
+  haeftling: { n: 'Häftling', hp: 140, spd: [92, 118], dmg: 15, scale: 1.05, sight: 360 },
   mutant: { n: 'Mutant', hp: 900, spd: [55, 66], dmg: 38, scale: 1.8, sight: 340, armor: 0.3, boss: true },
   reh: { n: 'Reh', hp: 40, spd: [150, 175], dmg: 0, scale: 1, sight: 150, animal: true, meat: 2, fur: 1 },
   wildschwein: { n: 'Wildschwein', hp: 110, spd: [95, 115], dmg: 14, scale: 1, sight: 110, animal: true, charge: true, meat: 3, fur: 1 },
@@ -84,6 +85,7 @@ function mkZombie(x, y, type, rng = R) {
   if (type === 'polizist') { look.shirt = '#1f3e5a'; look.pants = '#1a2a3a'; look.vest = '#1a1a1a'; look.cap = true; look.capC = '#1f3e5a'; }
   if (type === 'feuerwehr') { look.shirt = '#2a2a2a'; look.pants = '#2a2a2a'; look.vest = '#c9a227'; look.cap = true; look.capC = '#b71c1c'; }
   if (type === 'bauarbeiter') { look.shirt = '#5a6a7a'; look.pants = '#3a4a6a'; look.vest = '#e86a10'; look.cap = true; look.capC = '#f2c200'; }
+  if (type === 'haeftling') { look.shirt = '#ef6c00'; look.pants = '#e65100'; look.hair = rng.pick(['#1a1a1a', '#3a2a1a', 'rgba(0,0,0,0)']); }
   if (type === 'patient') { look.shirt = '#a8c8d8'; look.pants = '#a8c8d8'; look.hair = rng.pick(['rgba(0,0,0,0)', '#7a7a7a']); }
   if (type === 'mutant') { look.skin = '#7a4a5a'; look.shirt = '#3a1a1a'; look.pants = '#2a1a1a'; look.hair = 'rgba(0,0,0,0)'; look.glow = false; look.blood = [[0, 0, 4], [3, 5, 3], [-3, -4, 4]]; look.mutant = true; }
   if (type === 'glow') { look.skin = '#a8d080'; look.glow = true; look.eye = '#b6ff3a'; }

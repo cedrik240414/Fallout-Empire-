@@ -13,7 +13,9 @@ WILD.LORE = [
   ['Forschungsbericht · Gegenmittel', '„Das Gegenmittel ECLIPSE-Ω wäre möglich – aber nur mit Gewebe von Patient 0. Die Proben liegen im Hauptrechnerraum des Untergrundlabors. Wer das liest: Bring es zu Ende.“'],
   ['Letzter Code', 'Der fünfte Teil des Zugangscodes. Zusammen mit den anderen Standorten öffnet er die Schleuse zum ECLIPSE-Untergrundlabor. Irgendwo in Ratingen führt eine Luke in die Tiefe.'],
   ['Patient 0', 'Das Ding am Ende des Gangs war einmal Dr. Brandt. Jetzt ist es Patient 0 – der Ursprung von allem. Ihr Gewebe ist der Schlüssel zum Gegenmittel.'],
-  ['ECLIPSE-Hauptrechner', '„SYSTEMPROTOKOLL: Gegenmittel ECLIPSE-Ω synthetisiert. Verteilung über Funknetz an alle Siedlungen gestartet.“ – Die Apokalypse ist nicht vorbei. Aber zum ersten Mal gibt es Hoffnung. Die Welt dreht sich weiter.'],
+  ['ECLIPSE-Hauptrechner', '„SYSTEMPROTOKOLL: Gegenmittel ECLIPSE-Ω synthetisiert. Verteilung über Funknetz an alle Siedlungen gestartet.“ – Die Apokalypse ist nicht vorbei. Aber zum ersten Mal gibt es Hoffnung. Die Welt dreht sich weiter.'],,
+  ['Sondertrakt · JVA Ratingen', '„Häftlinge 1–40 wurden im März an Kessler-Biochem „ausgeliehen“. Offiziell: Resozialisierungsprogramm. Inoffiziell: Testreihe ECLIPSE-B. Wer nach der Spritze noch reden konnte, wurde in den Sondertrakt verlegt. Die Wärter wussten es. Der Direktor hat unterschrieben.“'],
+  ['Flugbuch · Hangar', 'Letzter Eintrag: „Sonderflug ECLIPSE-Ω, Ziel unbekannt. Fracht: 12 Kühlboxen, versiegelt. Startfreigabe verweigert – Luftraum gesperrt. Die Piloten sind über die Landebahn geflohen. Die Kühlboxen stehen noch im Hangar. Eine davon ist offen.“']
 ];
 WILD.read = () => (G.lore = G.lore || []);
 WILD.sites = () => (G.sites = G.sites || []);
@@ -29,7 +31,7 @@ WILD.gen = (seed, setDoor, overlapsB) => {
     return true; };
   const pick = (n, pred, r, make) => { const out = []; for (let i = 0; i < n * 400 && out.length < n; i++) { const x = rng.range(0, GEO.W), y = rng.range(0, GEO.H); if (!pred(x, y) || !free(x, y, r)) continue; if (out.some(o => dist(o.x, o.y, x, y) < 2200)) continue; const b = make(x, y); if (add(b)) out.push(b); } return out; };
   const forestOrLand = (x, y) => inForest(x, y) || (!WORLD.bhash.query(x - 900, y - 900, x + 900, y + 900).length);
-  WORLD.huts = pick(10, (x, y) => inForest(x, y), 60, (x, y) => ({ x, y, w: 78, h: 62, a: rng.range(0, TAU), kind: 'huette', roof: 'gable', seed: rng.int(1, 1e9), name: 'Waldhütte' }));
+  WORLD.huts = pick(16, (x, y) => inForest(x, y), 60, (x, y) => ({ x, y, w: 78, h: 62, a: rng.range(0, TAU), kind: 'huette', roof: 'gable', seed: rng.int(1, 1e9), name: 'Waldhütte' }));
   WORLD.stashes = pick(5, forestOrLand, 40, (x, y) => ({ x, y, w: 54, h: 44, a: rng.range(0, TAU), kind: 'versteck', roof: 'bunker', seed: rng.int(1, 1e9), name: 'Alter Bunkereingang' }));
   const LN = ['ECLIPSE 1 · Kessler-Biochem', 'ECLIPSE 2 · Labor Hösel', 'ECLIPSE 3 · Angertal', 'ECLIPSE 4 · Lintorf', 'ECLIPSE 5 · Eggerscheidt'];
   WORLD.labs = pick(5, (x, y) => !inForest(x, y), 160, (x, y) => ({ x, y, w: 240, h: 170, a: rng.range(-0.5, 0.5), kind: 'labor', roof: 'flat', poi: true, color: '#1b5e20', brand: '#ffffff', seed: rng.int(1, 1e9) }));
@@ -68,7 +70,7 @@ WILD.readLore = (f) => {
   if (f.final && G.scene === 'interior' && G.I.zombies.some(z => z.alive && z.type === 'mutant')) { msg('Patient 0 und die Mutanten bewachen den Hauptrechner – erst alle Mutanten erledigen!', 'warn'); return; }
   if (isNew) { L.push(ch); P.caps += 60; G.stats.lore = L.length; }
   const n = L.filter(c => c < WILD.N).length;
-  UI.info(`${ch < WILD.N ? 'Geheimakte ' + (ch + 1) + '/' + WILD.N : 'ECLIPSE-Untergrundlabor'} · ${t}`, `<p class="lore">${txt}</p><p class="muted">${isNew ? '+60 D-Mark für den Fund. ' : ''}Akten: ${n}/${WILD.N} · Forschungsstandorte entdeckt: ${WILD.sites().length}/5. ${WILD.sites().length < 5 ? 'Die Labore sind auf der Karte markiert – du brauchst Labor-Schlüsselkarten.' : ''}</p>`);
+  UI.info(`${ch < WILD.N ? 'Geheimakte ' + (ch + 1) + '/' + WILD.N : ch < 12 ? 'ECLIPSE-Untergrundlabor' : 'Fundstück'} · ${t}`, `<p class="lore">${txt}</p><p class="muted">${isNew ? '+60 D-Mark für den Fund. ' : ''}Akten: ${n}/${WILD.N} · Forschungsstandorte entdeckt: ${WILD.sites().length}/5. ${WILD.sites().length < 5 ? 'Die Labore sind auf der Karte markiert – du brauchst Labor-Schlüsselkarten.' : ''}</p>`);
   if (isNew && f.final && !G.eclipseDone) { G.eclipseDone = true; P.caps += 5000; G.stats.eclipse = 1; msg('★★★ ECLIPSE abgeschlossen! Das Gegenmittel wird verteilt. +5000 D-Mark. Die Welt geht weiter – überlebe weiter!', 'good'); }
   else if (isNew && ch < WILD.N && n === WILD.N) { P.caps += 1000; msg('★ Alle Geheimakten gefunden! +1000 D-Mark.', 'good'); }
   else if (isNew) msg(`Geheimakte gefunden (${n}/${WILD.N}) – im Menü unter „Akten“ nachlesbar.`, 'good');
@@ -173,7 +175,7 @@ WILD.interact = () => {
   return null;
 };
 WILD.openCaravan = (cv) => { const SK = WILD.SHOP(cv); SK.cv = cv; if (EV.is('caravan') && EV.cur.cv === cv) { SK.disc = 0.7; SK.n += ' · Sonderangebot −30 %'; } G.shopKind = SK; UI.shopTab = SK.tabs[0]; UI.open('shop'); };
-WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); for (const b of WORLD.labs || []) out.push({ x: b.x, y: b.y, t: '⚗', l: (WILD.sites().includes(b.id) ? '✔ ' : '') + b.name, c: '#81c784' }); if (WORLD.eclipse && WILD.sites().length >= 5) out.push({ x: WORLD.eclipse.x, y: WORLD.eclipse.y, t: '◉', l: 'ECLIPSE', c: '#b388ff' }); return out.concat(EV.mapMarks(), QST.mapMarks()); };
+WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); for (const b of WORLD.labs || []) out.push({ x: b.x, y: b.y, t: '⚗', l: (WILD.sites().includes(b.id) ? '✔ ' : '') + b.name, c: '#81c784' }); if (WORLD.eclipse && WILD.sites().length >= 5) out.push({ x: WORLD.eclipse.x, y: WORLD.eclipse.y, t: '◉', l: 'ECLIPSE', c: '#b388ff' }); return out.concat(EV.mapMarks(), QST.mapMarks(), W2.mapMarks()); };
 
 WILD.reset = () => { G.lore = []; G.labsOpen = []; G.sites = []; G.eclipseDone = false; G.rescued = []; G.trunks = {}; WILD.resc = null; WILD.dropRescued(); rescT = 120; };
 WILD.save = () => { const ser = it => it ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel } : null; const tr = {}; for (const k in G.trunks || {}) if (G.trunks[k].length) tr[k] = G.trunks[k].map(ser).filter(Boolean);

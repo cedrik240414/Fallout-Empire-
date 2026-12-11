@@ -60,7 +60,7 @@ function updateLures(dt) {
 // ---------- Strom: Generatoren & Batterien ----------
 // G.power = { fuel (L), bat (Minuten), on } – gilt für die eigene Basis
 function power() { return G.power || (G.power = { fuel: 0, bat: 0, on: false }); }
-SURV.plotPowered = (pid) => { const st = BUILD.plots[pid]; return !EV.noPower(pid) && !!(st && st.pieces.some(q => PIECES[q.t] && PIECES[q.t].k === 'generator' && q.o)); };
+SURV.plotPowered = (pid) => { const st = BUILD.plots[pid]; return !EV.noPower(pid) && (W2.powered(WORLD.plots[pid]) || !!(st && st.pieces.some(q => PIECES[q.t] && PIECES[q.t].k === 'generator' && q.o))); };
 function myGen() { const pl = myPlot(); const st = pl && BUILD.plots[pl.id]; if (!st) return null; const g = st.pieces.find(q => PIECES[q.t] && PIECES[q.t].k === 'generator'); return g ? { pl, st, q: g, w: pieceWorld(pl, g) } : null; }
 function batCap(st) { return st.pieces.filter(q => PIECES[q.t] && PIECES[q.t].k === 'akku').length * 240; }
 SURV.genLabel = () => { const p = power(); return `Generator ${p.on && p.fuel > 0 ? 'läuft' : 'aus'} · Tank ${p.fuel.toFixed(1)} L` + (p.bat > 0 ? ` · Akku ${Math.round(p.bat / 60)} h` : ''); };

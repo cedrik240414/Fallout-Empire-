@@ -295,9 +295,9 @@ function genWorld(seed) {
       while (r < 700 && freeAt(x, y, r + 20, pl)) r += 20; pl.r = r;
       for (const t of WORLD.thash.query(x - r - 30, y - r - 30, x + r + 30, y + r + 30)) if (dist(t.x, t.y, x, y) < r + 30) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; }
       WORLD.props = WORLD.props.filter(o => dist2(o.x, o.y, x, y) > (r + 30) ** 2); WORLD.items = WORLD.items.filter(o => dist2(o.x, o.y, x, y) > r * r); WORLD.corpses = WORLD.corpses.filter(o => dist2(o.x, o.y, x, y) > r * r); } }
-  WILD.gen(seed, setDoor, overlapsB);
+  W2.forest(seed); WILD.gen(seed, setDoor, overlapsB); W2.gen(seed, setDoor, overlapsB);
   WORLD.trees = WORLD.trees.filter(t => !t.gone);
-  WORLD.propHash = new SpatialHash(512); for (const p of WORLD.props) WORLD.propHash.insert(p, p.x - 40, p.y - 40, p.x + 40, p.y + 40);
+  WORLD.propHash = new SpatialHash(512); for (const p of WORLD.props) { const e = Math.max(40, p.cr || 0); WORLD.propHash.insert(p, p.x - e, p.y - e, p.x + e, p.y + e); }
   WORLD.ihash = new SpatialHash(256); for (const i of WORLD.items) WORLD.ihash.insert(i, i.x, i.y, i.x, i.y);
   WORLD.chash = new SpatialHash(256); for (const c of WORLD.corpses) WORLD.chash.insert(c, c.x, c.y, c.x, c.y);
 }
@@ -377,6 +377,7 @@ function renderChunk(g, cx, cy) {
   const bs = WORLD.bhash.query(X0 - 50, Y0 - 50, X1 + 50, Y1 + 50);
   for (const b of bs) drawBuildingFoot(g, b);
   for (const b of bs) drawParking(g, b);
+  W2.ground(g, vis);
   // Sperrzone (zwischen gelb und rot) und Außenbereich
   g.save(); polyPath(g, GEO.yellow); g.rect(X1 + 10, Y0 - 10, -(CH + 20), CH + 20); g.clip('evenodd');
   g.fillStyle = 'rgba(95,120,25,0.30)'; g.fillRect(X0, Y0, CH, CH);

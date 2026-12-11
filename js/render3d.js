@@ -160,6 +160,24 @@ const R3 = (() => {
   // ---------- Gebäude ----------
   const WALLC = ['#efe8da', '#e3d6bd', '#d8d2c6', '#eadcc4', '#cfc4b0', '#e6d2b4', '#d9dcd6', '#c9b79c', '#e8dfc8', '#e0cfc0'];
   const SHOPK = new Set(['supermarket', 'drugstore', 'pharmacy', 'bakery', 'kiosk', 'fastfood', 'shop', 'gunshop', 'electronics', 'gas', 'bank', 'hardware']);
+  // Paket 3: neue Requisiten (Camping, Hochsitz, Gefängnis, Kraftwerk, Flughafen)
+  const W2P = {
+    ctent: (p, B) => { const c = p.c; B(0, 0, 0, 80, 64, 16, c); for (const s of [-1, 1]) B(0, s * 15, 16, 80, 36, 8, s < 0 ? c : mix(c, '#000000', 0.25)); B(0, 0, 24, 82, 8, 8, mix(c, '#000000', 0.35)); B(42, 0, 0, 4, 30, 22, '#222222'); },
+    caravan: (p, B) => { B(0, 0, 14, 170, 70, 70, p.c); B(0, 0, 84, 166, 66, 6, '#cfcfcf'); B(0, 36, 40, 120, 2, 22, '#37474f'); B(0, -36, 40, 120, 2, 22, '#37474f'); B(0, 36, 22, 168, 2, 8, p.s); B(0, -36, 22, 168, 2, 8, p.s); B(-40, 37, 14, 30, 2, 60, '#9e9e9e'); for (const s of [-1, 1]) B(30, s * 30, 0, 26, 10, 26, '#1a1a1a'); B(110, 0, 8, 50, 6, 6, '#555555'); B(130, 0, 0, 6, 6, 14, '#444444'); },
+    ptable: (p, B) => { B(0, 0, 26, 80, 40, 5, '#8d6e4a'); for (const s of [-1, 1]) { B(0, s * 34, 14, 80, 14, 4, '#7a5a3a'); B(s * 32, 0, 0, 5, 60, 26, '#6a4a2a', 0); } },
+    hochsitz: (p, B) => { for (const [u, v] of [[-22, -22], [22, -22], [22, 22], [-22, 22]]) B(u, v, 0, 6, 6, 190, '#5d4630'); B(0, 0, 180, 66, 66, 6, '#6d5238'); for (const [u, v, w, d] of [[0, -32, 66, 4], [0, 32, 66, 4], [-32, 0, 4, 66], [32, 0, 4, 66]]) B(u, v, 186, w, d, 36, '#7a5c40'); B(0, 0, 250, 76, 76, 6, '#4e3b28'); for (let k = 0; k < 7; k++) B(44, -10 + 0, k * 26, 8, 30, 3, '#5d4630'); B(50, 0, 0, 4, 4, 180, '#5d4630'); },
+    pwall: (p, B) => { B(0, 0, 0, 54, 22, 250, '#9e9a92'); B(0, 0, 250, 56, 26, 8, '#7a766e'); B(0, 0, 262, 56, 4, 4, '#555555'); B(0, 0, 272, 56, 4, 4, '#555555'); },
+    fence: (p, B) => { B(0, 0, 0, 72, 3, 130, '#8a9396'); B(-36, 0, 0, 5, 5, 140, '#5f6b6e'); },
+    ctower: (p, B, r, Gs) => { for (let k = 0; k < 12; k++) { const rr = 150 - Math.sin(k / 11 * Math.PI) * 45 + k * 2; Gs.vc.cyl(p.x, p.y, k * 40, rr, 40, 20, k % 4 === 3 ? '#c8c4bc' : '#d6d2ca', { top: false }); } },
+    chimney: (p, B, r, Gs) => { Gs.vc.cyl(p.x, p.y, 0, 30, 520, 14, '#b0aca4', { top: false }); for (const z of [440, 480]) Gs.vc.cyl(p.x, p.y, z, 31, 18, 14, z === 440 ? '#c62828' : '#eeeeee', { top: false }); },
+    pylon: (p, B) => { for (const [u, v] of [[-18, -18], [18, -18], [18, 18], [-18, 18]]) B(u * (1 - 0), v, 0, 5, 5, 360, '#7a7f82'); B(0, 0, 300, 10, 140, 6, '#7a7f82'); B(0, 0, 340, 10, 100, 6, '#7a7f82'); for (const v of [-66, 66, -46, 46]) B(0, v, 280, 4, 4, 22, '#cfd8dc'); },
+    atower: (p, B, r, Gs) => { Gs.vc.cyl(p.x, p.y, 0, 34, 300, 12, '#e0e0e0', { top: false }); Gs.vc.cyl(p.x, p.y, 300, 62, 46, 12, '#263238'); Gs.vc.cyl(p.x, p.y, 346, 66, 8, 12, '#eceff1'); B(0, 0, 354, 6, 6, 40, '#9e9e9e'); },
+    plane: (p, B) => { const k = p.big ? 1.6 : 1; const c = p.c, s = p.s; const z0 = p.wreck ? 0 : 30 * k; const tilt = p.wreck ? 0.12 : 0;
+      B(0, 0, z0, 300 * k, 46 * k, 46 * k, c); B(160 * k, 0, z0 + 6 * k, 30 * k, 36 * k, 34 * k, c); B(165 * k, 0, z0 + 28 * k, 18 * k, 34 * k, 10 * k, '#263238'); B(0, 0, z0 + 18 * k, 300 * k, 47 * k, 6 * k, s);
+      if (!p.wreck) B(10 * k, 0, z0 + 14 * k, 70 * k, 340 * k, 8 * k, c); else { B(20 * k, -100 * k, 0, 70 * k, 150 * k, 8 * k, c, tilt); B(-20 * k, 160 * k, 0, 70 * k, 90 * k, 8 * k, '#555555', 0.6); }
+      B(-140 * k, 0, z0 + 40 * k, 40 * k, 6 * k, 70 * k, s); B(-140 * k, 0, z0 + 30 * k, 40 * k, 120 * k, 6 * k, c);
+      if (!p.wreck) { for (const v of [-80, 80]) { B(20 * k, v * k, z0 - 10 * k, 50 * k, 22 * k, 22 * k, '#9e9e9e'); B(20 * k, v * k, 0, 8 * k, 8 * k, z0, '#424242'); } B(120 * k, 0, 0, 8 * k, 8 * k, z0, '#424242'); } },
+  };
   function bInfo(b) {
     if (b._3) return b._3; const r = RNG((b.seed || b.id + 1) + 5); let H = 190, tex = 'plaster', tint = r.pick(WALLC), roof = b.roof || 'flat';
     switch (b.kind) {
@@ -182,6 +200,13 @@ const R3 = (() => {
       case 'versteck': H = 55; tex = 'concrete'; tint = '#6e735e'; break;
       case 'labor': H = 210; tex = 'concrete'; tint = '#dfe3e0'; break;
       case 'eclipse': H = 70; tex = 'concrete'; tint = '#5a5e66'; break;
+      case 'prison': H = 95 * 3 + 10; tex = 'concrete'; tint = '#a8a49a'; break;
+      case 'mall': H = 260; tex = 'shop'; tint = '#eef2f6'; break;
+      case 'power': H = 340; tex = 'ind'; tint = '#c9c3b5'; break;
+      case 'airport': H = 230; tex = 'shop'; tint = '#e8eef2'; break;
+      case 'hangar': H = 300; tex = 'ind'; tint = '#b0bec5'; break;
+      case 'ubahn': H = 60; tex = 'concrete'; tint = '#9fb3c8'; break;
+      case 'camp': H = 150; tex = 'brick'; tint = '#a88560'; roof = 'gable'; break;
     }
     if (b.damaged) tint = mix(tint, '#5a5048', 0.35);
     return b._3 = { H, tex, tint, roof };
@@ -301,6 +326,7 @@ const R3 = (() => {
         const ca = Math.cos(p.a), sa = Math.sin(p.a); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) Gs.vc.box(p.x + (u * ca - v * sa) * 34, p.y + (u * sa + v * ca) * 34, 0, 6, 6, 170, p.a, '#5a4a32');
         Gs.vc.box(p.x, p.y, 160, 92, 92, 8, p.a, '#6a5638'); for (const [u, v, w, d] of [[0, -1, 92, 5], [0, 1, 92, 5], [-1, 0, 5, 92], [1, 0, 5, 92]]) Gs.vc.box(p.x + (u * ca - v * sa) * 44, p.y + (u * sa + v * ca) * 44, 168, w, d, 26, p.a, '#7a6440');
         for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) Gs.vc.box(p.x + (u * ca - v * sa) * 42, p.y + (u * sa + v * ca) * 42, 194, 4, 4, 40, p.a, '#4a3a26'); Gs.vc.box(p.x, p.y, 232, 104, 104, 6, p.a, '#3e4424'); }
+      else if (W2P[p.t]) { const ca = Math.cos(p.a), sa = Math.sin(p.a); const B = (u, v, z, w, d, h, col, da = 0) => Gs.vc.box(p.x + ca * u - sa * v, p.y + sa * u + ca * v, z, w, d, h, p.a + da, col); W2P[p.t](p, B, r, Gs); }
       else if (p.t === 'tent') { // Zelt
         const ca = Math.cos(p.a), sa = Math.sin(p.a); Gs.vc.box(p.x, p.y, 0, 120, 86, 34, p.a, '#4b5320'); for (const s of [-1, 1]) Gs.vc.box(p.x - sa * s * 20, p.y + ca * s * 20, 30, 120, 48, 10, p.a, s < 0 ? '#556030' : '#434a1c'); Gs.vc.box(p.x, p.y, 40, 124, 10, 8, p.a, '#3a4018'); Gs.vc.box(p.x + ca * 61, p.y + sa * 61, 0, 2, 34, 28, p.a, '#1e2010'); }
       else if (p.t === 'helipad') { const ca = Math.cos(p.a), sa = Math.sin(p.a); Gs.vc.box(p.x, p.y, 0, 230, 230, 1.5, p.a, '#5e5e58'); for (const s of [-1, 1]) Gs.vc.box(p.x - sa * s * 34, p.y + ca * s * 34, 1.5, 120, 18, 0.8, p.a, '#e8c21a'); Gs.vc.box(p.x, p.y, 1.5, 18, 70, 0.8, p.a, '#e8c21a'); for (let k = 0; k < 4; k++) { const an = p.a + k * Math.PI / 2 + Math.PI / 4; Gs.vc.box(p.x + Math.cos(an) * 150, p.y + Math.sin(an) * 150, 0, 10, 10, 8, 0, '#e8c21a'); } }
@@ -693,8 +719,8 @@ const R3 = (() => {
 
   // ---------- Innenraum ----------
   let curI = null, curFp = null, IG = null, IT = null; const IFX = { hl: [] };
-  const FH = { radio: 28, terminal: 26, bed: 18, nightstand: 22, wardrobe: 64, sofa: 24, table: 24, tv: 30, kitchen: 30, stove: 30, sink: 30, fridge: 60, toilet: 14, bathcab: 40, tub: 18, desk: 24, shelf: 56, cooler: 58, register: 30, locker: 60, gunsafe: 60, crate: 26, pew: 16, altar: 30, plant: 34, hbed: 20, medcab: 52, armory: 24, workbench: 30, carlift: 5, counter: 34, oven: 40, trader: 34, cot: 12, stash: 26, pallet: 12 };
-  const FC = { radio: '#3e4424', terminal: '#4a3a26', bed: '#5a4a3a', wardrobe: '#6b4a2c', sofa: '#4a3a3a', table: '#6a4a2a', tv: '#1a1a1a', kitchen: '#8a6a4a', stove: '#cfcfcf', sink: '#d8d8d8', fridge: '#e0e0e0', toilet: '#e8e8e8', tub: '#e8e8e8', desk: '#6a5038', shelf: '#7a7a7a', cooler: '#c8d0d8', register: '#555555', locker: '#5a6a7a', gunsafe: '#3a3a3a', crate: '#7a6040', pew: '#5a3a20', altar: '#8a7a6a', plant: '#3a5a2a', hbed: '#c8ccd0', medcab: '#d8d8d8', armory: '#4b5320', workbench: '#6a5a4a', counter: '#8a8a8a', oven: '#6a6a6a', trader: '#5a4a32', cot: '#4b5320', stash: '#6a5a3a', pallet: '#9a7a50' };
+  const FH = { radio: 28, terminal: 26, bed: 18, nightstand: 22, wardrobe: 64, sofa: 24, table: 24, tv: 30, kitchen: 30, stove: 30, sink: 30, fridge: 60, toilet: 14, bathcab: 40, tub: 18, desk: 24, shelf: 56, cooler: 58, register: 30, locker: 60, gunsafe: 60, crate: 26, pew: 16, altar: 30, plant: 34, hbed: 20, medcab: 52, armory: 24, workbench: 30, carlift: 5, counter: 34, oven: 40, trader: 34, cot: 12, stash: 26, pallet: 12, train: 70, turbine: 64, switch: 40, koffer: 18, planef: 50 };
+  const FC = { radio: '#3e4424', terminal: '#4a3a26', bed: '#5a4a3a', wardrobe: '#6b4a2c', sofa: '#4a3a3a', table: '#6a4a2a', tv: '#1a1a1a', kitchen: '#8a6a4a', stove: '#cfcfcf', sink: '#d8d8d8', fridge: '#e0e0e0', toilet: '#e8e8e8', tub: '#e8e8e8', desk: '#6a5038', shelf: '#7a7a7a', cooler: '#c8d0d8', register: '#555555', locker: '#5a6a7a', gunsafe: '#3a3a3a', crate: '#7a6040', pew: '#5a3a20', altar: '#8a7a6a', plant: '#3a5a2a', hbed: '#c8ccd0', medcab: '#d8d8d8', armory: '#4b5320', workbench: '#6a5a4a', counter: '#8a8a8a', oven: '#6a6a6a', trader: '#5a4a32', cot: '#4b5320', stash: '#6a5a3a', pallet: '#9a7a50', train: '#b0bec5', turbine: '#5d6d7e', switch: '#37474f', koffer: '#6a1b9a', planef: '#eceff1' };
   const HLM = new THREE.LineBasicMaterial({ color: '#e8c21a', transparent: true, opacity: 0.6 });
   function buildInterior(I) {
     if (IG) { iscene.remove(IG); disposeGroup(IG); IT && IT.dispose(); }
