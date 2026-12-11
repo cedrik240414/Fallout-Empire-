@@ -166,14 +166,14 @@ WILD.update = (dt) => {
   if (G.scene === 'world') { rescT -= dt; if (rescT <= 0) { rescT = R.range(180, 360); if (!WILD.resc && R() < 0.7) rescSpawn(); } }
   rescUpdate(dt);
 };
-WILD.walkers = () => { const out = []; for (const cv of WILD.caravans) out.push(...cv.mem); if (WILD.resc) out.push(WILD.resc); return out; };
+WILD.walkers = () => { const out = []; for (const cv of WILD.caravans) out.push(...cv.mem); if (WILD.resc) out.push(WILD.resc); return out.concat(QST.walkers()); };
 WILD.interact = () => {
   for (const cv of WILD.caravans) { const t = cv.mem[0]; if (dist2(t.x, t.y, P.x, P.y) < 70 * 70) return { t: 'caravan', cv, label: `[E] Reisender Händler ${t.name}: Handeln (−15 % beim Kauf, +25 % beim Verkauf)` }; }
   const r = WILD.resc; if (r && dist2(r.x, r.y, P.x, P.y) < 70 * 70) { const n = WILD.siegeLeft(); return n ? { t: 'locked', label: `${r.name}: „Erst die Zombies! Es sind noch ${n}!“` } : { t: 'rescue', label: `[E] ${r.name} retten und ins Team holen` }; }
   return null;
 };
 WILD.openCaravan = (cv) => { const SK = WILD.SHOP(cv); SK.cv = cv; if (EV.is('caravan') && EV.cur.cv === cv) { SK.disc = 0.7; SK.n += ' · Sonderangebot −30 %'; } G.shopKind = SK; UI.shopTab = SK.tabs[0]; UI.open('shop'); };
-WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); for (const b of WORLD.labs || []) out.push({ x: b.x, y: b.y, t: '⚗', l: (WILD.sites().includes(b.id) ? '✔ ' : '') + b.name, c: '#81c784' }); if (WORLD.eclipse && WILD.sites().length >= 5) out.push({ x: WORLD.eclipse.x, y: WORLD.eclipse.y, t: '◉', l: 'ECLIPSE', c: '#b388ff' }); return out.concat(EV.mapMarks()); };
+WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); for (const b of WORLD.labs || []) out.push({ x: b.x, y: b.y, t: '⚗', l: (WILD.sites().includes(b.id) ? '✔ ' : '') + b.name, c: '#81c784' }); if (WORLD.eclipse && WILD.sites().length >= 5) out.push({ x: WORLD.eclipse.x, y: WORLD.eclipse.y, t: '◉', l: 'ECLIPSE', c: '#b388ff' }); return out.concat(EV.mapMarks(), QST.mapMarks()); };
 
 WILD.reset = () => { G.lore = []; G.labsOpen = []; G.sites = []; G.eclipseDone = false; G.rescued = []; G.trunks = {}; WILD.resc = null; WILD.dropRescued(); rescT = 120; };
 WILD.save = () => { const ser = it => it ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel } : null; const tr = {}; for (const k in G.trunks || {}) if (G.trunks[k].length) tr[k] = G.trunks[k].map(ser).filter(Boolean);

@@ -665,7 +665,25 @@ const R3 = (() => {
   }
 
   // ---------- Dynamische Objekte ----------
-  const MAPS = { z: new Map(), c: new Map(), car: new Map(), it: new Map(), rp: new Map() };
+  const MAPS = { z: new Map(), c: new Map(), car: new Map(), it: new Map(), rp: new Map(), farm: new Map(), q: new Map() };
+  function cropMesh() { const g = new THREE.Group(); const plants = []; const mGrow = lam('#5a8a3a'); const mRot = lam('#5a4a2a'); const mRipe = { kartoffel: lam('#7a9a3a'), karotte: lam('#e8701a'), kohl: lam('#9ac070'), tomate: lam('#d32f2f') }; const mLeaf = lam('#4a7a2a');
+    for (let r = -1; r <= 1; r++) for (let i = 0; i < 5; i++) { const s = new THREE.Group(); const leaf = new THREE.Mesh(BOX, mLeaf); leaf.scale.set(8, 10, 8); leaf.position.y = 5; s.add(leaf); const p = new THREE.Mesh(BOX, mGrow); p.scale.set(6, 6, 6); p.position.y = 11; s.add(p); s.position.set(-38 + i * 19, 0, r * 18); g.add(s); plants.push({ s, p }); }
+    g.userData = { plants, mGrow, mRot, mRipe }; return g; }
+  function henMesh() { const g = new THREE.Group(); const hens = []; for (let i = 0; i < 4; i++) { const h = new THREE.Group(); const b = new THREE.Mesh(BOX, lam(i % 2 ? '#f4ecd8' : '#a0522d')); b.scale.set(12, 9, 8); b.position.y = 7; h.add(b); const hd = new THREE.Mesh(BOX, lam('#f4ecd8')); hd.scale.set(5, 5, 5); hd.position.set(7, 10, 0); h.add(hd); const cm = new THREE.Mesh(BOX, lam('#d32f2f')); cm.scale.set(2, 3, 1.5); cm.position.set(7, 13.5, 0); h.add(cm); g.add(h); hens.push(h); } g.userData = { hens }; return g; }
+  // Missionsobjekte (Funkturm, Generator, Waffenkammer, Schiff, Wrack, Strommast, Zelt, Steg, Scheune)
+  function questMesh(k) { const g = new THREE.Group(); const bx = (w, h, d, col, x = 0, y = 0, z = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(BOX, lam(col)); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); m.rotation.y = ry; m.rotation.z = rz; g.add(m); return m; };
+    switch (k) {
+      case 'tower': for (const [x, z] of [[-30, -30], [30, -30], [-30, 30], [30, 30]]) bx(5, 420, 5, '#8a8a8a', x * 0.6, 0, z * 0.6); for (let h = 40; h < 420; h += 70) { bx(40, 3, 3, '#9a9a9a', 0, h, -18); bx(40, 3, 3, '#9a9a9a', 0, h, 18); bx(3, 3, 40, '#9a9a9a', -18, h, 0); bx(3, 3, 40, '#9a9a9a', 18, h, 0); } bx(10, 30, 10, '#c62828', 0, 420); bx(26, 40, 8, '#dcdcdc', 0, 330, 14); bx(60, 50, 40, '#5a5a52', 60, 0, 40); break;
+      case 'gen': bx(70, 50, 40, '#c9a227'); bx(74, 6, 44, '#3a3a3a', 0, 50); bx(20, 20, 3, '#2a2a2a', 20, 18, 21); bx(6, 30, 6, '#3a3a3a', -25, 56); for (const z of [-24, 24]) bx(80, 4, 6, '#3a3a3a', 0, 0, z); break;
+      case 'armory': bx(140, 80, 90, '#4b5320'); bx(146, 8, 96, '#3a3f22', 0, 80); bx(40, 60, 4, '#5a5a5a', 0, 0, 46); bx(10, 10, 6, '#c9a227', 14, 30, 48); bx(26, 12, 2, '#eeeeee', 0, 66, 47); break;
+      case 'ship': bx(220, 40, 70, '#eeeeee', 0, 0, 0, 0, 0.05); bx(200, 8, 64, '#8d6e4a', 0, 40); bx(60, 40, 50, '#dddddd', -40, 48); bx(50, 8, 30, '#1e3a5a', -40, 70, 0); bx(4, 90, 4, '#9a9a9a', 40, 48); bx(30, 10, 72, '#b71c1c', 100, 0); break;
+      case 'wreck': bx(160, 50, 60, '#3d4a2e', 0, 0, 0, 0.3, 0.12); bx(90, 18, 18, '#3d4a2e', -110, 18, -30, 0.5); bx(14, 40, 4, '#2a2a2a', -150, 18, -50, 0.5); bx(260, 4, 10, '#222222', 0, 54, 0, 1.1); bx(220, 4, 10, '#222222', 20, 2, 60, 2.2); bx(50, 30, 50, '#1a1a1a', 30, 0, 50); break;
+      case 'mast': bx(10, 300, 10, '#7a6a5a', 0, 0, 0, 0, 1.2); bx(80, 6, 6, '#5a5a5a', -140, 70, 0, 0, 1.2); bx(10, 60, 10, '#7a6a5a'); for (const z of [-40, 0, 40]) bx(4, 4, 4, '#dddddd', -250, 30, z); break;
+      case 'tent': { const t = new THREE.Mesh(new THREE.ConeGeometry(70, 80, 4), lam('#556b2f')); t.position.y = 40; t.rotation.y = Math.PI / 4; g.add(t); bx(40, 6, 40, '#2a2a2a', 110, 0, 20); bx(30, 4, 6, '#6a4a2a', 110, 6, 20, 0.6); bx(30, 20, 20, '#7a5a3a', -90, 0, 40); break; }
+      case 'bridge': for (let i = 0; i < 9; i++) bx(30, 4, 120, i % 3 === 1 ? '#3a2a1a' : '#8d6e4a', i * 34 - 136, i % 3 === 1 ? -6 : 8, 0, 0, i % 3 === 1 ? 0.3 : 0); for (const z of [-60, 60]) { bx(8, 40, 8, '#6a4a2a', -150, 0, z); bx(8, 40, 8, '#6a4a2a', 150, 0, z); } break;
+      case 'barn': bx(180, 90, 120, '#8b2f22'); { const r = new THREE.Mesh(new THREE.ConeGeometry(120, 60, 4), lam('#4a3a2a')); r.position.y = 120; r.rotation.y = Math.PI / 4; r.scale.z = 0.7; g.add(r); } bx(60, 70, 4, '#5a2a1a', 0, 0, 61); for (let i = 0; i < 6; i++) bx(6, 40, 6, '#8d6e4a', 130 + i * 30, 0, 90); bx(150, 4, 4, '#8d6e4a', 205, 30, 90); break;
+    }
+    return g; }
   function touch(map, obj, make, parent) { let m = map.get(obj); if (!m) { m = make(obj); if (!m) return null; map.set(obj, m); } if (m.parent !== parent) parent.add(m); m.userData.f = frameId; return m; }
   function sweep(map) { for (const [o, m] of map) if (m.userData.f !== frameId) { if (m.parent) m.parent.remove(m); if (m.userData.dispose) m.userData.dispose(); map.delete(o); } }
   const ITEMPL = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -828,8 +846,13 @@ const R3 = (() => {
       for (const c of WORLD.chash.query(cam.x - 1900, cam.y - 1900, cam.x + 1900, cam.y + 1900)) syncCorpse(c, wdyn, dt, t);
       for (const g of WORLD.ihash.query(cam.x - 1700, cam.y - 1700, cam.x + 1700, cam.y + 1700)) syncItem(g, wdyn, t);
       for (const z of G.zombies) syncZombie(z, wdyn, t);
+      if (G.scene === 'world') { // Pflanzen auf Beeten und Hühner am Stall
+        for (const v of FARM.visuals()) { if (Math.abs(v.x - cam.x) > 2000 || Math.abs(v.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, v.key, () => cropMesh(), wdyn); m.position.set(v.x, 8 + v.lv * 120, v.y); m.rotation.y = -v.a; const u = m.userData;
+          const k = 0.15 + v.k * 0.85; u.plants.forEach(o => { o.s.scale.set(k, k * (v.crop === 'tomate' ? 1.6 : v.crop === 'kohl' ? 0.8 : 1.1), k); o.p.material = v.rot ? u.mRot : v.k >= 1 ? u.mRipe[v.crop] : u.mGrow; }); }
+        for (const o of QST.objs()) { if (Math.abs(o.x - cam.x) > 2600 || Math.abs(o.y - cam.y) > 2600) continue; const m = touch(MAPS.q, o.key, () => questMesh(o.k), wdyn); m.position.set(o.x, 0, o.y); }
+        for (const c of FARM.chickens()) { if (Math.abs(c.x - cam.x) > 2000 || Math.abs(c.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, c.key + 'h', () => henMesh(), wdyn); m.position.set(c.x, 0, c.y); m.rotation.y = -c.a; m.userData.hens.forEach((h, i) => { const ph = t * 0.4 + i * 2.1; h.position.set(-80 + Math.sin(ph) * 14, 0, Math.cos(ph * 1.3) * 26); h.rotation.y = ph * 2; h.children[1].position.y = 10 + Math.abs(Math.sin(t * 6 + i)) * 1.5; }); } }
       for (const n of WILD.walkers()) { if (Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); }
-      for (const n of WORLD.npcs || []) { if (n.hidden || Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, n.inCar ? (n.alt || 0) + 4 : 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); if (n.inCar) { const u = m.userData; u.legL.rotation.z = -1.5; u.legR.rotation.z = -1.5; u.body.position.y = -14; } }
+      for (const n of WORLD.npcs || []) { if (n.hidden || Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, n.inCar ? (n.alt || 0) + 4 : 0, n.y); m.rotation.y = -n.a; m.rotation.z = n.sleep ? 1.5 : 0; if (n.sleep) m.position.y = 14; poseRemote(m.userData, n, t); if (n.inCar) { const u = m.userData; u.legL.rotation.z = -1.5; u.legR.rotation.z = -1.5; u.body.position.y = -14; } }
       if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, r.z || 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); }
     } else {
       const I = G.I; if (I !== curI || curFp !== G.fp) buildInterior(I);
@@ -850,7 +873,7 @@ const R3 = (() => {
     // Spieler
     if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, (P.jz || 0) + (P.bz || 0), P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
     else if (PM) PM.visible = false;
-    sweep(MAPS.z); sweep(MAPS.c); sweep(MAPS.car); sweep(MAPS.it); sweep(MAPS.rp);
+    sweep(MAPS.z); sweep(MAPS.c); sweep(MAPS.car); sweep(MAPS.it); sweep(MAPS.rp); sweep(MAPS.farm); sweep(MAPS.q);
     updateFX(fx, world ? G.decals : (G.I.decals2 || []), t);
     // Zeichnen + Röntgen-Umriss verdeckter Figuren
     camera.layers.set(0); renderer.autoClear = true; renderer.render(sc, camera);

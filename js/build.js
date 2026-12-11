@@ -1,6 +1,6 @@
 // ===== Eigene Basen: Grundstücke nehmen, Bauteile kaufen und bauen (online für alle sichtbar) =====
 'use strict';
-const BCATS = [['wand', 'Wände'], ['tuer', 'Türen & Tore'], ['boden', 'Böden & Treppen'], ['zaun', 'Zäune & Geländer'], ['licht', 'Licht'], ['moebel', 'Möbel'], ['def', 'Verteidigung'], ['strom', 'Strom & Köder'], ['haendler', 'Händler & Fahrzeuge']];
+const BCATS = [['wand', 'Wände'], ['tuer', 'Türen & Tore'], ['boden', 'Böden & Treppen'], ['zaun', 'Zäune & Geländer'], ['licht', 'Licht'], ['moebel', 'Möbel'], ['def', 'Verteidigung'], ['strom', 'Strom & Köder'], ['haendler', 'Händler & Fahrzeuge'], ['farm', 'Landwirtschaft']];
 // k = Bauform, w = Länge, d = Tiefe, h = Höhe, p = Preis (D-Mark), solid = blockiert Bewegung
 const PIECES = {
   holzwand: { n: 'Holzwand', c: 'wand', k: 'wall', w: 100, d: 12, h: 110, col: '#8d6e4a', p: 15 },
@@ -47,6 +47,10 @@ const PIECES = {
   fernseher: { n: 'Fernseher', c: 'moebel', k: 'tv', w: 40, d: 14, h: 50, col: '#222', p: 25 },
   pflanze: { n: 'Topfpflanze', c: 'moebel', k: 'plant', w: 20, d: 20, h: 40, col: '#4a7a3a', p: 8, nos: true },
   fass: { n: 'Fass', c: 'moebel', k: 'barrel', w: 24, d: 24, h: 36, col: '#4a6a8a', p: 6 },
+  beet: { n: 'Gemüsebeet (Saatgut pflanzen, gießen, ernten)', c: 'farm', k: 'beet', w: 100, d: 60, h: 10, col: '#5a3a22', p: 40, nos: true },
+  tonne: { n: 'Regentonne (Wasser zum Gießen)', c: 'farm', k: 'tonne', w: 30, d: 30, h: 44, col: '#2e5a8a', p: 35 },
+  huehner: { n: 'Hühnerstall (Eier, braucht Futter)', c: 'farm', k: 'coop', w: 100, d: 70, h: 60, col: '#8d6e4a', p: 160 },
+  vorrat: { n: 'Vorratskeller (Essen verdirbt nicht)', c: 'farm', k: 'pantry', w: 70, d: 50, h: 26, col: '#6a5a4a', p: 120 },
   generator: { n: 'Generator (Strom, braucht Benzin, laut)', c: 'strom', k: 'generator', w: 50, d: 30, h: 34, col: '#c0a020', p: 180 },
   akku: { n: 'Batteriebank (+4 h Strom)', c: 'strom', k: 'akku', w: 40, d: 24, h: 50, col: '#37474f', p: 140 },
   sirene: { n: 'Sirenenmast (Köder, lenkt Horden ab)', c: 'strom', k: 'sirene', w: 30, d: 30, h: 170, col: '#6d6d6d', p: 220 },
@@ -224,11 +228,12 @@ BUILD.interact = () => {
   if (P.tower) return { t: 'btower', s: P.tower, label: '[E] Vom Turm herunterklettern' };
   const tw = BUILD.towerAt(P.x, P.y); if (tw && ez < 20) return { t: 'btower', s: tw, label: '[E] Überwachungsturm hochklettern' };
   let best = null, bd = 62;
-  for (const s of BUILD.hash.query(P.x - 120, P.y - 120, P.x + 120, P.y + 120).concat(BUILD.openDoors())) { const q = s.q, D = PIECES[q.t]; if (!['door', 'bed', 'menutable', 'chest', 'bench', 'trader', 'generator', 'sirene', 'autogate'].includes(D.k)) continue; if (D.k === 'autogate' && (!isMine(s.pid) || SURV.plotPowered(s.pid))) continue; if (Math.abs(q.lv * LVH - ez) > 40) continue; const d = dist(P.x, P.y, s.x, s.y) - Math.min(D.w, 100) / 3; if (d < bd) { bd = d; best = s; } }
+  for (const s of BUILD.hash.query(P.x - 120, P.y - 120, P.x + 120, P.y + 120).concat(BUILD.openDoors())) { const q = s.q, D = PIECES[q.t]; if (!['door', 'bed', 'menutable', 'chest', 'bench', 'trader', 'generator', 'sirene', 'autogate', 'beet', 'tonne', 'coop', 'pantry'].includes(D.k)) continue; if (D.k === 'autogate' && (!isMine(s.pid) || SURV.plotPowered(s.pid))) continue; if (Math.abs(q.lv * LVH - ez) > 40) continue; const d = dist(P.x, P.y, s.x, s.y) - Math.min(D.w, 100) / 3; if (d < bd) { bd = d; best = s; } }
   if (best) { const q = best.q, D = PIECES[q.t], mine = isMine(best.pid);
     if (D.k === 'door') return mine ? { t: 'bdoor', s: best, label: `[E] ${D.n} ${q.o ? 'schließen' : 'öffnen'}` } : { t: 'locked', label: `${D.n} ist verschlossen (Basis von ${BUILD.plots[best.pid].owner})` };
     if (D.k === 'trader') return { t: 'htrader', pt: q.t, label: `[E] ${D.n.replace(' anheuern', '')}: Handeln` + (mine ? '' : ` (Basis von ${BUILD.plots[best.pid].owner})`) };
     if (!mine) return null;
+    if (['beet', 'tonne', 'coop', 'pantry'].includes(D.k)) return { t: 'farm', s: best, label: FARM.label(best) };
     if (D.k === 'bed') return { t: 'sleep', bed: true, label: '[E] Im eigenen Bett schlafen (speichert)' };
     if (D.k === 'menutable') return SURV.plotPowered(best.pid) ? { t: 'terminal', label: '[E] Menü-Tisch: Menü, Rangliste & Aufträge' } : { t: 'locked', label: 'Menü-Tisch: kein Strom – bau einen Generator und tank ihn auf' };
     if (D.k === 'generator') return { t: 'bgen', label: `[E] ${SURV.genLabel()} · ${power().fuel < 30 && invCount('kanister') ? 'Tanken (Benzinkanister)' : power().fuel <= 0 ? 'braucht Benzin' : power().on ? 'Ausschalten' : 'Einschalten'}` };
@@ -275,6 +280,10 @@ function pieceBoxes(q) {
     case 'door': { const fw = 16, dw = W - 2 * fw; B(-W / 2 + fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(W / 2 - fw / 2, H / 2, 0, fw, H, Dd, D.fr); B(0, H - 7, 0, W, 14, Dd, D.fr);
       const dh = H - 16; if (q.o) { B(-W / 2 + fw + 3, dh / 2 + 1, -dw / 2, 5, dh, dw, c); } else if (D.grid) { for (let i = 0; i < 7; i++) B(-dw / 2 + 4 + i * (dw - 8) / 6, dh / 2 + 1, 0, 3, dh, 3, c); B(0, 12, 0, dw, 4, 4, c); B(0, dh - 6, 0, dw, 4, 4, c); } else { B(0, dh / 2 + 1, 0, dw, dh, Dd * 0.6, c); B(dw / 2 - 10, 50, Dd * 0.4, 6, 3, 4, '#d4b040'); } break; }
     case 'floor': B(0, 1 + q.lv * 0, 0, W, 2, Dd); break;
+    case 'beet': B(0, 4, 0, W, 8, Dd, '#4a2e1a'); B(0, 8.5, 0, W + 4, 3, 4, '#6d4c2f'); for (const s of [-1, 1]) { B(0, 6, s * (Dd / 2 + 1), W + 4, 12, 3, '#6d4c2f'); B(s * (W / 2 + 1), 6, 0, 3, 12, Dd + 4, '#6d4c2f'); } for (let i = -1; i <= 1; i++) B(0, 8.6, i * Dd / 3.2, W - 8, 1, 4, '#3a2414'); break;
+    case 'tonne': B(0, H / 2, 0, W, H, Dd); B(0, H, 0, W + 2, 3, Dd + 2, shade(c, -20)); B(0, H * 0.3, 0, W + 1, 3, Dd + 1, shade(c, -30)); B(0, H * 0.7, 0, W + 1, 3, Dd + 1, shade(c, -30)); break;
+    case 'coop': B(0, 25, 0, W, 50, Dd); B(0, 54, 0, W + 10, 8, Dd + 10, '#7a3a2a'); B(W / 2 - 14, 14, Dd / 2 + 0.5, 16, 22, 1, '#2a1e14'); B(-W / 2 - 30, 12, 0, 1.5, 24, Dd + 40, '#a89878'); B(-W / 2 - 15, 12, Dd / 2 + 20, 30, 24, 1.5, '#a89878'); B(-W / 2 - 15, 12, -Dd / 2 - 20, 30, 24, 1.5, '#a89878'); break;
+    case 'pantry': B(0, H / 2, 0, W, H, Dd, '#7a7a72'); B(0, H + 1, 0, W - 10, 2, Dd - 10, '#5a4a3a'); B(-W / 4, H + 2.5, 0, W / 2 - 14, 1.5, Dd - 16, '#8d6e4a'); B(W / 4, H + 2.5, 0, W / 2 - 14, 1.5, Dd - 16, '#8d6e4a'); B(0, H + 3.5, 0, 4, 2, 6, '#333'); break;
     case 'generator': B(0, H / 2, 0, W, H - 6, Dd); B(0, 3, 0, W + 4, 6, Dd + 4, '#333'); B(0, H - 2, 0, W * 0.7, 4, Dd * 0.6, shade(c, -30)); B(W / 2 - 8, H + 8, -Dd / 4, 4, 16, 4, '#444'); B(-W / 4, H / 2, Dd / 2, 12, 8, 1, '#222'); B(W / 4, H / 2, Dd / 2 + 0.5, 5, 5, 1, q.o ? '#4aff6a' : '#552222', q.o ? 3 : 0); break;
     case 'akku': for (let i = 0; i < 3; i++) { B(0, 6 + i * 16, 0, W, 13, Dd, c); B(-W / 2 + 6, 6 + i * 16, Dd / 2 + 0.5, 6, 6, 1, '#4aff6a', 3); } B(0, H - 1, 0, W + 2, 2, Dd + 2, '#222'); break;
     case 'sirene': B(0, H / 2, 0, 6, H, 6); for (const a of [0, 1, 2, 3]) { const ca = Math.cos(a * Math.PI / 2), sa = Math.sin(a * Math.PI / 2); B(ca * 10, H - 12, sa * 10, a % 2 ? 6 : 16, 14, a % 2 ? 16 : 6, '#9e9e9e'); } B(0, H + 4, 0, 10, 8, 10, '#d32f2f', 3); B(0, 3, 0, 24, 6, 24, '#444'); break;

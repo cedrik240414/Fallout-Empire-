@@ -74,7 +74,7 @@ SURV.genUse = () => {
 let powT = 0, genNoiseT = 0;
 SURV.powerTick = (dt, force) => {
   const g = myGen(); if (!g) return; const p = power(); const cap = batCap(g.st);
-  const gen = p.on && p.fuel > 0; if (gen) { p.fuel = Math.max(0, p.fuel - dt / 60); p.bat = Math.min(cap, p.bat + dt * 2); if (p.fuel <= 0) { p.on = false; msg('Der Generator hat kein Benzin mehr!', 'warn'); } }
+  const gen = p.on && p.fuel > 0; if (gen) { p.fuel = Math.max(0, p.fuel - dt / 60 * LIFE.genK()); p.bat = Math.min(cap, p.bat + dt * 2); if (p.fuel <= 0) { p.on = false; msg('Der Generator hat kein Benzin mehr!', 'warn'); } }
   else if (p.bat > 0 && isNight()) p.bat = Math.max(0, p.bat - dt);
   p.bat = Math.min(p.bat, cap);
   const powered = gen || p.bat > 0 ? 1 : 0;
