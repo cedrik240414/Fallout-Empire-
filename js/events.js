@@ -5,7 +5,7 @@ const EVDEF = {
   migration: { n: 'Horden-Migration', w: 6 }, blood: { n: 'Blutmond', w: 4, night: true }, drop: { n: 'Militärabwurf', w: 7 }, heli: { n: 'Helikopterabsturz', w: 5 },
   blackout: { n: 'Blackout', w: 3 }, seuche: { n: 'Seuchenausbruch', w: 4 }, caravan: { n: 'Händlerkarawane', w: 4 }, sturm: { n: 'Sturm', w: 4 }, brand: { n: 'Waldbrand', w: 3 },
   flut: { n: 'Überschwemmung', w: 3 }, signal: { n: 'Bunkersignal', w: 4 }, siedlung: { n: 'Siedlungsangriff', w: 4 }, vermisst: { n: 'Vermisste Gruppe', w: 4 }, konvoi: { n: 'Militärkonvoi', w: 4 },
-  tiere: { n: 'Infizierte Tiere', w: 3 }, strom: { n: 'Stromausfall', w: 3 }, nebel: { n: 'Nebelwelle', w: 4 }, lieferung: { n: 'Geheime Lieferung', w: 4 }, alarm: { n: 'Forschungsalarm', w: 3 }, mega: { n: 'Mega-Horde', w: 2 },
+  tiere: { n: 'Infizierte Tiere', w: 3 }, strom: { n: 'Stromausfall', w: 3 }, nebel: { n: 'Nebelwelle', w: 4 }, lieferung: { n: 'Geheime Lieferung', w: 4 }, alarm: { n: 'Forschungsalarm', w: 3 }, mega: { n: 'Mega-Horde', w: 2 }, beben: { n: 'Erdbeben', w: 2 },
 };
 EV.is = (k) => !!(EV.cur && EV.cur.k === k);
 EV.name = () => EV.cur ? EVDEF[EV.cur.k].n : '';
@@ -51,6 +51,13 @@ EV.start = (k) => {
     case 'strom': e.t = 150; msg('⚡ Stromausfall in der ganzen Stadt! Alle elektrischen Anlagen fallen kurz aus.', 'warn'); break;
     case 'lieferung': { const p = evSpot(900, 2000, (x, y) => roadDist(x, y, 200)[0] < 60); if (!p) { ok = false; break; } [e.x, e.y] = p; e.t = 600; const c = evCar(e.x, e.y, R.range(0, TAU), 'transporter', { color: '#2a2a2a', fuel: 10 }); Object.assign(c, { loot: rollLoot('ebunker', R, 3).concat([mkItem('keycard')]), locked: true }); c.locked = true; addZ(e.x, e.y, ['walker', 'runner', 'schreier'], 5, 260); msg('🔒 Geheime Lieferung: Ein verschlossener Transporter wurde entdeckt – Brechstange mitnehmen (Karte).', 'good'); break; }
     case 'alarm': { const b = R.pick(WORLD.labs); if (!b) { ok = false; break; } e.x = b.x; e.y = b.y; e.r = 0; e.t = 420; e.lab = b.id; addZ(b.x, b.y, ['glow', 'glow', 'patient', 'spucker'], 10, 450); msg(`🚨 Forschungsalarm! In ${b.name} ist die Sicherheitstür offen – jetzt kommt man ohne Schlüsselkarte hinein (Karte).`, 'warn'); break; }
+    case 'beben': { const p = evSpot(700, 1800); if (!p) { ok = false; break; } [e.x, e.y] = p; e.r = 320; e.t = 420; e.shake = 16; const a = R.range(0, TAU);
+      for (let i = -10; i <= 10; i++) { const x = e.x + Math.cos(a) * i * 22 + R.range(-8, 8), y = e.y + Math.sin(a) * i * 22 + R.range(-8, 8); G.decals.push({ x, y, t: 'pool', col: '#14100c', r: 16 - Math.abs(i) * 0.9, s: R.int(1, 1e6), a: R.range(0, TAU) }); }
+      dropItems(e.x, e.y, 'stash', 3, 120); if (R() < 0.6) { const it = mkItem(R.pick(['bp_solar', 'bp_turret', 'bp_efence'])); const g = { x: e.x + R.range(-40, 40), y: e.y + R.range(-40, 40), a: 0, item: it }; WORLD.items.push(g); WORLD.ihash.insert(g, g.x, g.y, g.x, g.y); }
+      addZ(e.x, e.y, ['walker', 'walker', 'runner', 'brute'], R.int(6, 9), 260); attract(e.x, e.y, 1600);
+      for (const c of WORLD.cars) if (!c.wreck && !c.xCar && dist2(c.x, c.y, P.x, P.y) < 1500 * 1500) c.hp = Math.max(5, c.hp - R.range(4, 16));
+      if (G.scene === 'interior') { P.hp = Math.max(1, P.hp - 8); AUDIO.S.hurt(); }
+      msg('〰 ERDBEBEN! Der Boden bebt – eine Erdspalte hat einen alten Keller freigelegt (Karte). Vorsicht: Infizierte kriechen heraus!', 'warn'); break; }
     case 'mega': { const pl = WORLD.plots.find(o => BUILD.plots[o.id] && isMine(o.id)); const tg = pl || WORLD.safes[R.int(1, WORLD.safes.length - 1)] || WORLD.safes[0]; const a = R.range(0, TAU); e.x = tg.x; e.y = tg.y; e.r = 0; e.t = 600;
       e.g = migrGroup(tg.x + Math.cos(a) * 4500, tg.y + Math.sin(a) * 4500, tg.x, tg.y, R.int(80, 100), { mega: true }); msg(`☠ MEGA-HORDE! Eine riesige Horde rückt auf ${pl ? 'deine Basis' : tg.n} vor. Bereite dich vor!`, 'warn'); break; }
   }
@@ -69,6 +76,8 @@ EV.update = (dt) => {
     if (e.k === 'brand' && near) { for (let i = 0; i < 3; i++) if (R() < dt * 20) { const a = R.range(0, TAU), d = Math.sqrt(R()) * e.r; G.parts.push({ t: R() < 0.5 ? 'spark' : 'smoke', x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, vx: R.range(-20, 20), vy: R.range(-20, 20), life: R.range(0.6, 1.6), r: R.range(8, 16) }); }
       if (EV.inArea(P.x, P.y) && !P.car) { P.hp -= dt * 6; if (R() < dt * 2) { AUDIO.S.hurt(); hintOnce('fire' + G.day, '🔥 Du stehst im Feuer! Raus hier!'); } }
       for (const z of G.zombies) if (z.alive && EV.inArea(z.x, z.y) && R() < dt) hitZombie(z, 15, 1, 0, 0, G.zombies); }
+    if (e.k === 'beben' && e.shake > 0) { e.shake -= dt; G.cam.shake = Math.max(G.cam.shake, 7 * Math.min(1, e.shake / 4)); P.stam = Math.max(0, P.stam - dt * 6); if (G.scene === 'world' && R() < dt * 25) G.parts.push({ t: 'smoke', x: P.x + R.range(-300, 300), y: P.y + R.range(-300, 300), vx: R.range(-10, 10), vy: R.range(-10, 10), life: R.range(0.8, 1.6), r: R.range(8, 14), col: '#8a7a64' }); if (e.shake <= 0) msg('Das Beben hat aufgehört. Die Erdspalte ist auf der Karte markiert (〰).'); }
+    if (e.k === 'beben' && near && R() < dt * 6) G.parts.push({ t: 'smoke', x: e.x + R.range(-120, 120), y: e.y + R.range(-120, 120), vx: 0, vy: 0, life: 1.4, r: 12, col: '#6a5a48' });
     if (e.k === 'seuche' && EV.inArea(P.x, P.y) && G.scene === 'world') { P.rad = Math.min(100, P.rad + dt * 0.8 * radK()); }
     if (e.k === 'siedlung' && e.g && e.g.n <= 3 && !e.paid) { e.paid = true; e.t = 0; if (dist2(P.x, P.y, e.x, e.y) < 2500 * 2500) { P.caps += 250; msg(`★ ${e.s.n} ist gerettet! Die Bewohner zahlen dir 250 D-Mark.`, 'good'); } }
     if (e.k === 'mega' && e.g && e.g.n <= 5 && !e.paid) { e.paid = true; e.t = 0; P.caps += 600; msg('★ Die Mega-Horde ist zerschlagen! +600 D-Mark.', 'good'); }
@@ -80,5 +89,5 @@ EV.update = (dt) => {
   let sum = 0; for (const k of keys) sum += EVDEF[k].w; let r = R() * sum; for (const k of keys) { r -= EVDEF[k].w; if (r <= 0) { if (!EV.start(k)) EV.t = 30; break; } }
 };
 EV.mapMarks = () => { const e = EV.cur; if (!e || e.x === undefined || ['blood', 'sturm', 'nebel', 'strom', 'tiere', 'caravan', 'migration', 'vermisst'].includes(e.k)) return [];
-  const I = { drop: '📦', heli: '🚁', blackout: '🔌', seuche: '☣', brand: '🔥', flut: '🌊', signal: '📡', siedlung: '⚔', konvoi: '🚛', lieferung: '🔒', alarm: '🚨', mega: '☠' }; return [{ x: e.x, y: e.y, t: I[e.k] || '!', l: EVDEF[e.k].n, c: '#ff7043', r: e.r }]; };
+  const I = { drop: '📦', heli: '🚁', blackout: '🔌', seuche: '☣', brand: '🔥', beben: '〰', flut: '🌊', signal: '📡', siedlung: '⚔', konvoi: '🚛', lieferung: '🔒', alarm: '🚨', mega: '☠' }; return [{ x: e.x, y: e.y, t: I[e.k] || '!', l: EVDEF[e.k].n, c: '#ff7043', r: e.r }]; };
 EV.reset = () => { EV.cur = null; EV.t = 150; };

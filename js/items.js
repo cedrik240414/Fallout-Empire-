@@ -70,6 +70,10 @@ const ITEMS = {
   bretter: { n: 'Bretter', cat: 'misc', stack: 8, v: 3 },
   reifen: { n: 'Ersatzreifen', cat: 'misc', stack: 2, v: 25 },
   motoroel: { n: 'Motoröl', cat: 'misc', stack: 4, v: 12 },
+  bp_solar: { n: 'Bauplan: Solarpanel', cat: 'misc', stack: 1, v: 120, bp: 'solar' },
+  bp_turret: { n: 'Bauplan: Selbstschussanlage', cat: 'misc', stack: 1, v: 200, bp: 'turret' },
+  bp_efence: { n: 'Bauplan: Elektrozaun', cat: 'misc', stack: 1, v: 150, bp: 'efence' },
+  goldplatte: { n: 'Goldene Schallplatte', cat: 'misc', stack: 1, v: 2000 },
   medkoffer: { n: 'Quarantäne-Medizinkoffer', cat: 'misc', stack: 1, v: 0 },
   // Ausrüstung
   turnbeutel: { n: 'Turnbeutel', cat: 'backpack', stack: 1, v: 12, slots: 4 },
@@ -146,7 +150,7 @@ const LOOT = {
   hospital: [['antibio', 4], ['schiene', 3], ['abc', 0.5], ['verband', 6], ['medkit', 4], ['schmerz', 4], ['jod', 3], ['radaway', 2], ['wasser', 2]],
   locker_police: [['sek', 0.25], ['glock', 3], ['p99', 3], ['mp5', 1], ['usp', 1], ['ump', 0.5], ['45acp', 2, 8, 24], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
   gunsafe: [['revolver', 3], ['k98', 2], ['shotgun', 3], ['glock', 2], ['357', 4, 6, 18], ['8mm', 4, 5, 15], ['12g', 4, 6, 14], ['9mm', 4, 10, 30]],
-  military: [['exo', 0.12], ['abc', 0.6], ['sek', 0.2], ['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
+  military: [['bp_turret', 0.08], ['bp_efence', 0.1], ['bp_solar', 0.1], ['exo', 0.12], ['abc', 0.6], ['sek', 0.2], ['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
   ebunker: [['keycard', 0.8], ['rpg', 0.5], ['rakete', 1.2, 1, 3], ['m249', 0.6], ['scar', 0.8], ['hk416', 0.8], ['barrett', 0.3], ['awm', 0.3], ['sek', 0.5], ['exo', 0.2], ['abc', 0.5], ['762n', 2, 30, 90], ['50bmg', 0.6, 5, 15], ['medkit', 2], ['radaway', 1]],
   tools: [['brechstange', 4], ['axt', 1.5], ['werkzeug', 3], ['klebeband', 5], ['kanister', 2], ['leerkanister', 3], ['batterie', 3], ['machete', 1.5]],
   garage: [['reifen', 3], ['motoroel', 3], ['bretter', 3, 1, 3], ['motorrad', 0.6], ['lederjacke', 0.6], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
@@ -163,14 +167,14 @@ const LOOT = {
   church: [['wasser', 3], ['brot', 3], ['verband', 2], ['schmuck', 1]],
   school: [['schulrucksack', 4], ['turnbeutel', 3], ['schoko', 4], ['saft', 3], ['verband', 1]],
   camp: [['wasser', 5], ['suppe', 4], ['ravioli', 3], ['bier', 4], ['zigaretten', 3], ['turnbeutel', 1], ['messer', 1.5], ['verband', 2], ['batterie', 2], ['klebeband', 1], ['saat_kartoffel', 1], ['saat_tomate', 1]],
-  prison: [['sek', 0.4], ['weste', 1.5], ['shotgun', 1.5], ['mp5', 1], ['12g', 2, 4, 12], ['9mm', 3, 10, 30], ['zigaretten', 4], ['brechstange', 1], ['medkit', 1]],
+  prison: [['bp_efence', 0.35], ['sek', 0.4], ['weste', 1.5], ['shotgun', 1.5], ['mp5', 1], ['12g', 2, 4, 12], ['9mm', 3, 10, 30], ['zigaretten', 4], ['brechstange', 1], ['medkit', 1]],
   mall_clothes: [['lederjacke', 3], ['motorrad', 1.2], ['turnbeutel', 3], ['schulrucksack', 2], ['uhr', 2], ['schmuck', 1.5]],
   mall_sport: [['baseball', 3], ['messer', 2], ['turnbeutel', 2], ['schulrucksack', 1.5], ['energy', 3], ['wasser', 3]],
   luggage: [['schmuck', 3], ['uhr', 3], ['handy', 3], ['zigaretten', 3], ['lederjacke', 1], ['schmerz', 2], ['antibio', 1], ['schoko', 3], ['turnbeutel', 1]],
   dutyfree: [['zigaretten', 6], ['schoko', 5], ['bier', 4], ['schmuck', 2], ['uhr', 2]],
-  airport: [['exo', 0.4], ['abc', 1], ['barrett', 0.5], ['awm', 0.6], ['rpg', 0.25], ['rakete', 0.8, 1, 3], ['50bmg', 1, 5, 15], ['militaerrucksack', 1], ['bwweste', 1], ['medkit', 2], ['radaway', 1]],
+  airport: [['bp_turret', 0.3], ['bp_solar', 0.3], ['exo', 0.4], ['abc', 1], ['barrett', 0.5], ['awm', 0.6], ['rpg', 0.25], ['rakete', 0.8, 1, 3], ['50bmg', 1, 5, 15], ['militaerrucksack', 1], ['bwweste', 1], ['medkit', 2], ['radaway', 1]],
   hunt: [['k98', 1], ['8mm', 3, 4, 12], ['shotgun', 0.8], ['12g', 2, 3, 8], ['fleisch', 3], ['fell', 2], ['messer', 1], ['wasser', 2]],
-  stash: [['g36', 1], ['ak', 1], ['556', 3, 15, 40], ['762', 2, 10, 30], ['medkit', 2], ['eintopf', 3], ['bwweste', 0.8], ['kanister', 1.5], ['radaway', 1], ['keycard', 0.4]],
+  stash: [['bp_solar', 0.15], ['bp_turret', 0.08], ['g36', 1], ['ak', 1], ['556', 3, 15, 40], ['762', 2, 10, 30], ['medkit', 2], ['eintopf', 3], ['bwweste', 0.8], ['kanister', 1.5], ['radaway', 1], ['keycard', 0.4]],
   lab: [['medkit', 3], ['radaway', 3], ['antibio', 2], ['schmerz', 2], ['jod', 1], ['verband', 3], ['abc', 0.4], ['keycard', 0.3]],
   farm: [['saat_kartoffel', 3, 2, 5], ['saat_karotte', 3, 2, 5], ['saat_kohl', 2, 1, 4], ['saat_tomate', 2, 2, 5], ['kartoffel', 2, 1, 4], ['ei', 2, 2, 6], ['apfel', 8], ['brot', 3], ['k98', 0.6], ['8mm', 1, 3, 8], ['shotgun', 0.6], ['12g', 1, 3, 8], ['wasser', 2], ['kanister', 1]],
 };
@@ -179,7 +183,7 @@ function rollLoot(table, rng, n) {
   const total = t.reduce((s, e) => s + e[1], 0); const out = [];
   for (let i = 0; i < n; i++) {
     let r = rng() * total;
-    for (const e of t) { r -= e[1]; if (r <= 0) { const it = ITEMS[e[0]]; const q = e[2] ? Math.floor(e[2] + rng() * (e[3] - e[2] + 1)) : 1; const ex = out.find(o => o.id === e[0] && it.stack > 1); if (ex) ex.q = Math.min(it.stack, ex.q + q); else out.push(mkItem(e[0], q)); break; } }
+    for (const e of t) { r -= e[1]; if (r <= 0) { const it = ITEMS[e[0]]; const q = e[2] ? Math.floor(e[2] + rng() * (e[3] - e[2] + 1)) : 1; const ex = out.find(o => o.id === e[0] && it.stack > 1); if (ex) ex.q = Math.min(it.stack, ex.q + q); else out.push(XTR.roll(mkItem(e[0], q))); break; } }
   }
   return out;
 }
@@ -407,6 +411,8 @@ const ICON = (() => {
       case 'reifen': c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(32, 32, 24, 0, TAU); c.fill(); c.fillStyle = '#9e9e9e'; c.beginPath(); c.arc(32, 32, 12, 0, TAU); c.fill(); c.fillStyle = '#424242'; c.beginPath(); c.arc(32, 32, 5, 0, TAU); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.moveTo(32 + Math.cos(a) * 18, 32 + Math.sin(a) * 18); c.lineTo(32 + Math.cos(a) * 24, 32 + Math.sin(a) * 24); c.stroke(); } break;
       case 'motoroel': c.fillStyle = '#f9a825'; c.beginPath(); c.roundRect(16, 18, 30, 38, 4); c.fill(); c.fillStyle = '#212121'; c.fillRect(38, 10, 8, 10); c.fillRect(20, 30, 22, 14); c.fillStyle = '#f9a825'; c.font = 'bold 8px sans-serif'; c.fillText('ÖL', 24, 41); break;
       case 'bretter': c.fillStyle = '#8d6e4a'; for (let i = 0; i < 3; i++) { c.fillRect(8, 16 + i * 12, 48, 9); } c.fillStyle = '#5d4630'; for (let i = 0; i < 3; i++) c.fillRect(8, 23 + i * 12, 48, 2); break;
+      case 'bp_solar': case 'bp_turret': case 'bp_efence': c.fillStyle = '#1e4a8a'; c.fillRect(8, 12, 48, 40); c.strokeStyle = '#bbdefb'; c.lineWidth = 0.6; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(8 + i * 6, 12); c.lineTo(8 + i * 6, 52); c.stroke(); c.beginPath(); c.moveTo(8, 12 + i * 5); c.lineTo(56, 12 + i * 5); c.stroke(); } c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); if (id === 'bp_solar') { c.rect(16, 22, 32, 16); c.moveTo(16, 30); c.lineTo(48, 30); c.moveTo(32, 22); c.lineTo(32, 38); } else if (id === 'bp_turret') { c.rect(24, 30, 16, 14); c.moveTo(32, 30); c.lineTo(48, 20); } else { for (let i = 0; i < 4; i++) { c.moveTo(14 + i * 12, 20); c.lineTo(14 + i * 12, 46); } c.moveTo(12, 26); c.lineTo(52, 26); c.moveTo(12, 38); c.lineTo(52, 38); } c.stroke(); break;
+      case 'goldplatte': { const g = c.createRadialGradient(28, 28, 2, 32, 32, 26); g.addColorStop(0, '#fff59d'); g.addColorStop(0.6, '#d4a017'); g.addColorStop(1, '#8a6a10'); c.fillStyle = g; c.beginPath(); c.arc(32, 32, 24, 0, TAU); c.fill(); c.strokeStyle = 'rgba(90,60,0,0.4)'; c.lineWidth = 0.8; for (let r = 10; r < 23; r += 3) { c.beginPath(); c.arc(32, 32, r, 0, TAU); c.stroke(); } c.fillStyle = '#b71c1c'; c.beginPath(); c.arc(32, 32, 7, 0, TAU); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.arc(32, 32, 1.5, 0, TAU); c.fill(); break; }
       case 'medkoffer': c.fillStyle = '#f5f5f5'; c.beginPath(); c.roundRect(8, 18, 48, 34, 4); c.fill(); c.fillStyle = '#ffd600'; c.fillRect(8, 18, 48, 6); c.fillStyle = '#c62828'; c.fillRect(28, 28, 8, 20); c.fillRect(22, 34, 20, 8); c.fillStyle = '#424242'; c.fillRect(24, 12, 16, 6); break;
       case 'keycard': c.fillStyle = '#eceff1'; c.beginPath(); c.roundRect(10, 18, 44, 28, 4); c.fill(); c.fillStyle = '#1565c0'; c.fillRect(10, 22, 44, 6); c.fillStyle = '#c9a227'; c.fillRect(16, 32, 10, 8); c.fillStyle = '#b71c1c'; c.font = 'bold 7px sans-serif'; c.fillText('LABOR', 30, 44); break;
       case 'batterie': for (let i = 0; i < 3; i++) { const x = 14 + i * 13; const g = c.createLinearGradient(x, 0, x + 10, 0); g.addColorStop(0, '#222'); g.addColorStop(0.5, '#555'); g.addColorStop(1, '#111'); c.fillStyle = g; c.fillRect(x, 16, 10, 36); c.fillStyle = '#c9a227'; c.fillRect(x, 16, 10, 10); c.fillStyle = '#bbb'; c.fillRect(x + 3, 13, 4, 3); } break;

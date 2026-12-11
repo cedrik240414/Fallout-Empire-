@@ -176,3 +176,6 @@ body.touch #netinfo{top:58px}body.touch #mtrack{top:100px}
 .life{margin-top:6px;font-size:13px;line-height:1.5}.life .spk{display:inline-block;margin:2px 6px 0 0;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.06);color:var(--mute)}.life .spk.on{color:#a5d6a7;background:rgba(76,175,80,.15)}
 
 #carwear{display:flex;gap:8px}#carwear.hidden{display:none}.gauge .bar.bt i{background:linear-gradient(#90a4ae,#37474f)}.gauge .bar.be i{background:linear-gradient(#ffb74d,#e65100)}
+.slot.trt{border-color:#4fc3f7}
+.slot.leg{border-color:#ffd54f;box-shadow:0 0 6px rgba(255,213,79,.6) inset}
+h4.trt{color:#4fc3f7} h4.leg{color:#ffd54f}

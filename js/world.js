@@ -295,7 +295,7 @@ function genWorld(seed) {
       while (r < 700 && freeAt(x, y, r + 20, pl)) r += 20; pl.r = r;
       for (const t of WORLD.thash.query(x - r - 30, y - r - 30, x + r + 30, y + r + 30)) if (dist(t.x, t.y, x, y) < r + 30) { WORLD.thash.remove(t, t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r); t.gone = true; }
       WORLD.props = WORLD.props.filter(o => dist2(o.x, o.y, x, y) > (r + 30) ** 2); WORLD.items = WORLD.items.filter(o => dist2(o.x, o.y, x, y) > r * r); WORLD.corpses = WORLD.corpses.filter(o => dist2(o.x, o.y, x, y) > r * r); } }
-  W2.forest(seed); WILD.gen(seed, setDoor, overlapsB); W2.gen(seed, setDoor, overlapsB);
+  W2.forest(seed); WILD.gen(seed, setDoor, overlapsB); W2.gen(seed, setDoor, overlapsB); XTR.gen(seed);
   WORLD.trees = WORLD.trees.filter(t => !t.gone);
   WORLD.propHash = new SpatialHash(512); for (const p of WORLD.props) { const e = Math.max(40, p.cr || 0); WORLD.propHash.insert(p, p.x - e, p.y - e, p.x + e, p.y + e); }
   WORLD.ihash = new SpatialHash(256); for (const i of WORLD.items) WORLD.ihash.insert(i, i.x, i.y, i.x, i.y);

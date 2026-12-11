@@ -155,7 +155,7 @@ const QST = (() => {
   Q.progress = (m) => { const def = D[m.k]; return def && def.prog ? def.prog(m, rt(m)) : ''; };
   Q.walkers = () => { const out = []; for (const m of act()) { const r = RT.get(m.id); if (r && r.w) out.push(r.w); } return out; };
   Q.objs = () => { const out = []; for (const m of act()) { const def = D[m.k]; if (def && def.obj) out.push({ key: m, x: m.ox, y: m.oy, k: def.obj }); } return out; };
-  Q.mapMarks = () => st().pool.filter(p => LIFE.has('scout', 1) || dist2(p.x, p.y, P.x, P.y) < 2600 * 2600).map(p => ({ x: p.x, y: p.y, t: '?', l: 'Unbekannter Ort', c: '#ffb74d' })).concat(act().map(m => ({ x: m.tx, y: m.ty, t: '★', l: m.title.replace('★ ', ''), c: '#ffb74d' })));
+  Q.mapMarks = () => st().pool.filter(p => LIFE.has('scout', 1) || XTR.has('post') || dist2(p.x, p.y, P.x, P.y) < 2600 * 2600).map(p => ({ x: p.x, y: p.y, t: '?', l: 'Unbekannter Ort', c: '#ffb74d' })).concat(act().map(m => ({ x: m.tx, y: m.ty, t: '★', l: m.title.replace('★ ', ''), c: '#ffb74d' })));
   Q.count = () => st().n;
   Q.reset = () => { G.qst = { pool: [], n: 0 }; RT.clear(); poolT = 8; };
   Q.save = () => ({ pool: st().pool, n: st().n });

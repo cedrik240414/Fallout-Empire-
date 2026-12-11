@@ -178,13 +178,13 @@ WILD.interact = () => {
   return null;
 };
 WILD.openCaravan = (cv) => { const SK = WILD.SHOP(cv); SK.cv = cv; if (EV.is('caravan') && EV.cur.cv === cv) { SK.disc = 0.7; SK.n += ' · Sonderangebot −30 %'; } G.shopKind = SK; UI.shopTab = SK.tabs[0]; UI.open('shop'); };
-WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); for (const b of WORLD.labs || []) out.push({ x: b.x, y: b.y, t: '⚗', l: (WILD.sites().includes(b.id) ? '✔ ' : '') + b.name, c: '#81c784' }); if (WORLD.eclipse && WILD.sites().length >= 5) out.push({ x: WORLD.eclipse.x, y: WORLD.eclipse.y, t: '◉', l: 'ECLIPSE', c: '#b388ff' }); return out.concat(EV.mapMarks(), QST.mapMarks(), W2.mapMarks()); };
+WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); for (const b of WORLD.labs || []) out.push({ x: b.x, y: b.y, t: '⚗', l: (WILD.sites().includes(b.id) ? '✔ ' : '') + b.name, c: '#81c784' }); if (WORLD.eclipse && WILD.sites().length >= 5) out.push({ x: WORLD.eclipse.x, y: WORLD.eclipse.y, t: '◉', l: 'ECLIPSE', c: '#b388ff' }); return out.concat(EV.mapMarks(), QST.mapMarks(), W2.mapMarks(), XTR.mapMarks()); };
 
 WILD.reset = () => { G.lore = []; G.labsOpen = []; G.sites = []; G.eclipseDone = false; G.rescued = []; G.trunks = {}; WILD.resc = null; WILD.dropRescued(); rescT = 120; };
-WILD.save = () => { const ser = it => it ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel } : null; const tr = {}; for (const k in G.trunks || {}) if (G.trunks[k].length) tr[k] = G.trunks[k].map(ser).filter(Boolean);
+WILD.save = () => { const ser = it => it ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel, tr: it.tr, lg: it.lg } : null; const tr = {}; for (const k in G.trunks || {}) if (G.trunks[k].length) tr[k] = G.trunks[k].map(ser).filter(Boolean);
   return { lore: G.lore || [], labs: G.labsOpen || [], sites: G.sites || [], ecl: G.eclipseDone ? 1 : 0, resc: (G.rescued || []).map(r => [r.name, r.w, r.look]), trunks: tr }; };
 WILD.load = (d) => { WILD.reset(); if (!d) return; G.lore = (d.lore || []).filter(n => n >= 0 && n < WILD.LORE.length); G.labsOpen = d.labs || []; G.sites = d.sites || []; G.eclipseDone = !!d.ecl;
   G.rescued = (d.resc || []).filter(r => Array.isArray(r) && typeof r[0] === 'string').map(([name, w, look]) => ({ name, w: ITEMS[w] && ITEMS[w].w ? w : 'glock', look: look || {} })); G.rescued.forEach((r, i) => WILD.addRescued(r, i));
-  const de = o => o && ITEMS[o.id] ? Object.assign({ id: o.id, q: o.q || 1 }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}) : null;
+  const de = o => o && ITEMS[o.id] ? Object.assign({ id: o.id, q: o.q || 1 }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}, XTR.ex(o)) : null;
   G.trunks = {}; for (const k in d.trunks || {}) G.trunks[k] = d.trunks[k].map(de).filter(Boolean); };
 WILD.spawnRescue = () => rescSpawn();

@@ -64,6 +64,9 @@ const PIECES = {
   h_versorgung: { n: 'Versorgungshändlerin anheuern', c: 'haendler', k: 'trader', w: 120, d: 50, h: 100, col: '#2e7d32', shirt: '#c8b48a', p: 1200, fem: true },
   h_ruestung: { n: 'Rüstungshändler anheuern', c: 'haendler', k: 'trader', w: 120, d: 50, h: 100, col: '#37474f', shirt: '#1f3e5a', p: 1800 },
   h_auto: { n: 'Autohändler anheuern', c: 'haendler', k: 'trader', w: 120, d: 50, h: 100, col: '#b71c1c', shirt: '#2a3550', p: 3000, cars: true },
+  solarpanel: { n: 'Solarpanel (Strom tagsüber, Bauplan)', c: 'strom', k: 'solar', w: 100, d: 60, h: 40, col: '#1e3a5a', p: 300, bp: 'solar' },
+  geschuetz: { n: 'Selbstschussanlage (braucht Strom, Bauplan)', c: 'def', k: 'turret', w: 40, d: 40, h: 70, col: '#4a5240', p: 600, bp: 'turret' },
+  elektrozaun: { n: 'Elektrozaun (braucht Strom, Bauplan)', c: 'zaun', k: 'efence', w: 100, d: 6, h: 100, col: '#8a9298', p: 40, bp: 'efence' },
   wachposten: { n: 'Sandsack-Stellung', c: 'def', k: 'sand', w: 100, d: 40, h: 60, col: '#9a8456', p: 26 },
 };
 const PIECE_MAX = 700, LVH = 80;
@@ -305,6 +308,10 @@ function pieceBoxes(q) {
     case 'fence': for (const x of [-W / 2 + 3, 0, W / 2 - 3]) B(x, H / 2, 0, 6, H, 6, shade(c, -10)); B(0, H * 0.35, 0, W, 8, 3); B(0, H * 0.8, 0, W, 8, 3); break;
     case 'chain': for (const x of [-W / 2 + 2, W / 2 - 2]) B(x, H / 2, 0, 4, H, 4, '#7a8288'); B(0, H - 2, 0, W, 3, 3, '#7a8288'); B(0, H / 2, 0, W - 4, H - 4, 1, c, 2); break;
     case 'rail': for (const x of [-W / 2 + 2, 0, W / 2 - 2]) B(x, H / 2, 0, 4, H, 4); B(0, H - 2, 0, W, 4, 5); B(0, H * 0.5, 0, W, 2, 3); break;
+    case 'solar': for (const x of [-W / 2 + 8, W / 2 - 8]) for (const z of [-Dd / 2 + 8, Dd / 2 - 8]) B(x, (z < 0 ? 18 : 34) / 2, z, 4, z < 0 ? 18 : 34, 4, '#777');
+      for (let i = 0; i < 3; i++) B(-W / 3 + i * W / 3, 27, 0, W / 3 - 2, 2.5, Dd * 1.02, i % 2 ? '#24507e' : '#1e3a5a'); B(0, 28.6, 0, W, 0.6, 2, '#9ec5e8'); break;
+    case 'turret': B(0, 15, 0, W, 30, Dd, '#3a3f36'); B(0, 33, 0, 10, 6, 10, '#222'); B(0, 44, 0, 26, 18, 24, c); B(18, 46, -5, 26, 3, 3, '#1a1a1a'); B(18, 46, 5, 26, 3, 3, '#1a1a1a'); B(-6, 54, 0, 8, 2, 8, '#ff3d00', 3); break;
+    case 'efence': for (const x of [-W / 2 + 2, W / 2 - 2]) { B(x, H / 2, 0, 5, H, 5, '#5a5f62'); B(x, H - 4, 0, 7, 8, 7, '#f2c200'); } for (const y of [18, 36, 54, 72, 90]) B(0, y, 0, W - 4, 1.2, 1.2, '#cfd8dc'); B(0, 45, 3, 18, 12, 1, '#f2c200'); B(0, 45, 3.6, 4, 7, 0.5, '#111'); break;
     case 'wire': for (let i = 0; i < 5; i++) { const x = -W / 2 + 10 + i * (W - 20) / 4; B(x, H / 2, 0, 3, H, 3, '#6a5a40'); } for (const y of [10, 22, 34]) for (const z of [-6, 6]) B(0, y, z, W, 1.4, 1.4, '#888'); break;
     case 'sand': for (let r = 0; r < Math.round(H / 15); r++) for (let i = 0; i < 4; i++) B(-W / 2 + 12.5 + i * 25 + (r % 2 ? 6 : 0) - (r % 2 && i === 3 ? 12 : 0), 7.5 + r * 15, 0, 24, 14, Dd, shade(c, ((i + r) % 3) * 7 - 7)); break;
     case 'hedgehog': B(0, H / 2, 0, 8, H * 1.2, 8); B(0, H / 2, 0, W, 8, 8); B(0, H / 2, 0, 8, 8, Dd); break;

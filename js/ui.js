@@ -80,9 +80,9 @@ const UI = {
     const tabs = $('btabs'); tabs.innerHTML = ''; for (const [k, n] of BCATS) { const b = document.createElement('button'); b.className = 'btn' + (UI.btab === k ? ' on' : ''); b.textContent = n; b.onclick = () => { UI.btab = k; UI.renderBuild(); }; tabs.appendChild(b); }
     const box = $('blist'); box.innerHTML = ''; const M = mats();
     for (const t in PIECES) { const D = PIECES[t]; if (D.c !== UI.btab) continue; const el = document.createElement('div'); el.className = 'brow';
-      el.innerHTML = `<div class="sw"></div><div class="bn"><b></b><small></small></div>`; el.querySelector('.sw').style.background = `linear-gradient(135deg, ${D.col}, ${shade(D.col, -40)})`; el.querySelector('b').textContent = D.n; el.querySelector('small').textContent = `${D.p} D-Mark · Vorrat: ${M[t] || 0}`;
+      el.innerHTML = `<div class="sw"></div><div class="bn"><b></b><small></small></div>`; el.querySelector('.sw').style.background = `linear-gradient(135deg, ${D.col}, ${shade(D.col, -40)})`; el.querySelector('b').textContent = D.n; el.querySelector('small').textContent = `${D.p} D-Mark · Vorrat: ${M[t] || 0}`; const lock = D.bp && !XTR.hasBp(D.bp); if (lock) { el.querySelector('small').textContent = `🔒 Bauplan nötig (${XTR.BP[D.bp]}) – findest du in Militärkisten, Gefängnis, Flughafen`; el.style.opacity = 0.6; }
       const mk = (txt, fn, dis) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = txt; b.disabled = !!dis; b.onclick = () => { fn(); UI.renderBuild(); }; el.appendChild(b); };
-      mk('Kaufen', () => BUILD.buy(t, 1), P.caps < D.p); mk('5×', () => BUILD.buy(t, 5), P.caps < D.p * 5); mk('Bauen ▸', () => BUILD.start(t), !(M[t] > 0)); box.appendChild(el); }
+      mk('Kaufen', () => BUILD.buy(t, 1), lock || P.caps < D.p); mk('5×', () => BUILD.buy(t, 5), lock || P.caps < D.p * 5); mk('Bauen ▸', () => BUILD.start(t), !(M[t] > 0)); box.appendChild(el); }
   },
   confirm(text, yes, label = 'Ja') { $('ctext').textContent = text; $('cyes').textContent = label; $('confirm').classList.remove('hidden'); $('cyes').onclick = () => { $('confirm').classList.add('hidden'); yes(); }; $('cno').onclick = () => $('confirm').classList.add('hidden'); },
   renderPerks() {
@@ -160,7 +160,7 @@ const UI = {
     }).catch(() => { if (UI.rankCat !== cat || G.panel !== 'rank') return; tb.innerHTML = '<tr><td>Keine Verbindung zum Server – neuer Versuch in 5 Sekunden …</td></tr>'; clearTimeout(UI.rankRetry); UI.rankRetry = setTimeout(() => { if (G.panel === 'rank' && UI.rankCat === cat) UI.renderRank(); }, 5000); });
   },
   close() { if (!G.panel) return; $('panel-' + G.panel).classList.add('hidden'); G.panel = null; },
-  slotEl(it, extra = '') { const d = it ? ITEMS[it.id] : null; const el = document.createElement('div'); el.className = 'slot ' + extra; if (it) { const im = new Image(); im.src = ICON.url(it.id); im.alt = d.n; el.appendChild(im); if (it.q > 1) { const q = document.createElement('span'); q.className = 'q'; q.textContent = '×' + it.q; el.appendChild(q); } else if (d.w && d.w.type === 'gun') { const q = document.createElement('span'); q.className = 'q'; q.textContent = it.ammo + '/' + d.w.mag; el.appendChild(q); } el.title = d.n; } return el; },
+  slotEl(it, extra = '') { const d = it ? ITEMS[it.id] : null; const el = document.createElement('div'); el.className = 'slot ' + extra + ' ' + XTR.cls(it); if (it) { const im = new Image(); im.src = ICON.url(it.id); im.alt = d.n; el.appendChild(im); if (it.q > 1) { const q = document.createElement('span'); q.className = 'q'; q.textContent = '×' + it.q; el.appendChild(q); } else if (d.w && d.w.type === 'gun') { const q = document.createElement('span'); q.className = 'q'; q.textContent = it.ammo + '/' + XTR.w(it).mag; el.appendChild(q); } el.title = XTR.name(it); } return el; },
   renderInv() {
     const grid = $('invgrid'); grid.innerHTML = ''; $('invcap').textContent = `${P.inv.filter(Boolean).length} / ${cap()} Plätze`;
     P.inv.forEach((it, i) => { const el = UI.slotEl(it, (UI.sel === it && it ? 'sel ' : '') + (it && it === P.weapon ? 'eqd' : '')); if (i < 10) { const k = document.createElement('span'); k.className = 'k'; k.textContent = (i + 1) % 10; el.appendChild(k); } el.onclick = () => { UI.sel = it; UI.renderInv(); }; el.ondblclick = () => { if (it) { useItem(it); UI.renderInv(); } }; grid.appendChild(el); });
@@ -168,7 +168,7 @@ const UI = {
     const det = $('details'); const s = UI.sel; det.innerHTML = '';
     if (!s) { det.innerHTML = '<p class="muted">Wähle einen Gegenstand. Doppelklick = benutzen/ausrüsten.</p><p class="muted">Basis: 10 Plätze. Rucksäcke gibt es bei Kalle im Bunker oder in Schulen, Schränken und bei toten Soldaten.</p>'; return; }
     const it = s.equip ? s.it : s; const d = ITEMS[it.id];
-    const h = document.createElement('h4'); h.textContent = d.n; det.appendChild(h);
+    const h = document.createElement('h4'); h.textContent = XTR.name(it); h.className = XTR.cls(it); det.appendChild(h);
     const big = document.createElement('img'); big.className = 'big'; big.src = ICON.url(it.id); det.appendChild(big);
     const p = document.createElement('p'); p.className = 'muted'; p.textContent = UI.desc(it); det.appendChild(p);
     const row = document.createElement('div'); row.className = 'row'; det.appendChild(row);
@@ -182,9 +182,9 @@ const UI = {
   },
   desc(it) {
     const d = ITEMS[it.id]; const parts = [];
-    if (d.w) { const w = d.w; if (w.type === 'gun') parts.push(`Schusswaffe · ${ITEMS[w.ammo].n} · Magazin ${it.ammo}/${w.mag} · Schaden ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.auto ? 'Vollautomatisch' : 'Halbautomatisch'} · Lautstärke ${w.noise} m`); else parts.push(`Nahkampf · Schaden ${w.dmg} · leise`); }
+    if (d.w) { const w = XTR.w(it); if (it.tr || it.lg) parts.push(XTR.desc(it)); if (w.type === 'gun') parts.push(`Schusswaffe · ${ITEMS[w.ammo].n} · Magazin ${it.ammo}/${w.mag} · Schaden ${Math.round(w.dmg)}${w.pellets ? '×' + w.pellets : ''} · ${w.auto ? 'Vollautomatisch' : 'Halbautomatisch'} · Lautstärke ${w.noise} m`); else parts.push(`Nahkampf · Schaden ${Math.round(w.dmg)} · leise`); }
     { const f = Math.round((d.food || 0) + Math.max(0, d.water || 0) * 0.7); if (f) parts.push(`Hunger +${f}`); } if (d.hp) parts.push(`Gesundheit +${d.hp}`); if (d.rad) parts.push(`Strahlung ${d.rad > 0 ? '+' : ''}${d.rad}`); if (d.allw) parts.push('versorgt alle Wunden + Brüche'); else if (d.bleed) parts.push('verbindet eine Wunde'); if (d.splint) parts.push('schient einen Knochenbruch'); if (d.cure) parts.push('heilt Infektionen'); if (d.stam) parts.push('füllt Ausdauer');
-    if (d.slots) parts.push(`+${d.slots} Inventarplätze`); if (d.armor) parts.push(`−${d.armor * 100}% Schaden`); if (d.fuel) parts.push('10 Liter Benzin für ein Auto in der Nähe'); if (d.repair) parts.push(`repariert Autos um ${d.repair}%`); if (d.battery) parts.push('lädt die Taschenlampe');
+    if (d.slots) parts.push(`+${d.slots} Inventarplätze`); if (d.armor) parts.push(`−${d.armor * 100}% Schaden`); if (d.fuel) parts.push('10 Liter Benzin für ein Auto in der Nähe'); if (d.repair) parts.push(`repariert Autos um ${d.repair}%`); if (d.battery) parts.push('lädt die Taschenlampe'); if (d.bp) parts.push(XTR.hasBp(d.bp) ? 'Bauplan schon bekannt – verkaufen' : 'Doppelklick: Bauplan lernen (schaltet ein neues Bauteil frei)');
     parts.push(`Wert: ${Math.max(1, Math.round(d.v))} D-Mark`); return parts.join(' · ');
   },
   openLoot(list, title, deposit, max) {
@@ -259,7 +259,7 @@ const UI = {
     $('area').textContent = area; $('area').classList.toggle('horde', !!G.horde);
     // Waffe
     const w = P.weapon; const wc = $('wicon').getContext('2d'); wc.clearRect(0, 0, 120, 60);
-    if (w) { wc.save(); ICON.draw(wc, w.id, 110); wc.restore(); $('wname').textContent = ITEMS[w.id].n; const d = ITEMS[w.id].w; $('wammo').textContent = d.type === 'gun' ? (P.reloadT > 0 ? 'Lädt …' : `${w.ammo} / ${w.horde ? '∞' : invCount(d.ammo)}`) : ''; }
+    if (w) { wc.save(); ICON.draw(wc, w.id, 110); wc.restore(); $('wname').textContent = XTR.name(w); const d = ITEMS[w.id].w; $('wammo').textContent = d.type === 'gun' ? (P.reloadT > 0 ? 'Lädt …' : `${w.ammo} / ${w.horde ? '∞' : invCount(d.ammo)}`) : ''; }
     else { $('wname').textContent = 'Fäuste'; $('wammo').textContent = ''; }
     { const mt = $('mtrack'); const tx = MIS.tracked() ? '◆ ' + MIS.status() : ''; if (mt.textContent !== tx) mt.textContent = tx; mt.classList.toggle('hidden', !tx); }
     if (NET.ok) { const ni = $('netinfo'); const tx = NET.ws && NET.ws.readyState === 1 ? `● ${NET.count} online` : '○ verbinde …'; if (ni.textContent !== tx) ni.textContent = tx; ni.classList.remove('hidden'); }

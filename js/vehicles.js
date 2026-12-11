@@ -64,9 +64,9 @@ VEH.camper = (c) => c && c.model === 'wohnmobil';
 // ---------- Speichern ----------
 VEH.update = (dt) => { VEH.updTrailer(dt); };
 VEH.save = () => ({ boats: VEH.boats.map(b => [b.x | 0, b.y | 0, +b.a.toFixed(3), +b.fuel.toFixed(1), b.hp | 0]), tr: VEH.tr() ? [G.trailer.x | 0, G.trailer.y | 0, +G.trailer.a.toFixed(3)] : null,
-  tinv: (G.trailerInv || []).filter(Boolean).map(it => ({ id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel })) });
+  tinv: (G.trailerInv || []).filter(Boolean).map(it => ({ id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel, tr: it.tr, lg: it.lg })) });
 VEH.load = (d) => { VEH.initBoats(); G.trailer = null; G.trailerInv = []; if (!d) return;
   (d.boats || []).forEach((s, i) => { const b = VEH.boats[i]; if (b && s) [b.x, b.y, b.a, b.fuel, b.hp] = s; });
   if (d.tr) G.trailer = { has: true, x: d.tr[0], y: d.tr[1], a: d.tr[2], car: null };
-  G.trailerInv = (d.tinv || []).filter(o => o && ITEMS[o.id]).map(o => Object.assign({ id: o.id, q: o.q || 1 }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {})); };
+  G.trailerInv = (d.tinv || []).filter(o => o && ITEMS[o.id]).map(o => Object.assign({ id: o.id, q: o.q || 1 }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}, XTR.ex(o))); };
 VEH.reset = () => { VEH.initBoats(); G.trailer = null; G.trailerInv = []; };
