@@ -55,11 +55,11 @@ const NET = (() => {
       r.a += angDiff(r.a, r.ta) * k; if (r.mv) r.ph += dt * (r.sp ? 26 : 16); r.kick = Math.max(0, r.kick - dt * 6); r.flash = Math.max(0, r.flash - dt);
       if (r.lastCar !== r.car) { const oc = r.lastCar >= 0 && WORLD.cars[r.lastCar]; if (oc) oc.remote = null; r.lastCar = r.car; }
       const c = r.car >= 0 ? WORLD.cars[r.car] : null;
-      if (c && c !== P.car && !c.spotCar) { c.remote = r.id; c.x = r.x; c.y = r.y; c.a += angDiff(c.a, r.ca) * k; }
+      if (c && c !== P.car && !c.spotCar && !c.evCar) { c.remote = r.id; c.x = r.x; c.y = r.y; c.a += angDiff(c.a, r.ca) * k; }
     }
     if (!N.ws || N.ws.readyState !== 1) return;
     N.sendT -= dt; if (N.sendT <= 0) { N.sendT = 0.1;
-      N.send({ t: 'st', x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(3), w: P.weapon ? P.weapon.id : null, mv: P.moving ? 1 : 0, sp: P.sprinting ? 1 : 0, sn: P.sneak ? 1 : 0, z: Math.round(P.bz || 0), in: G.scene !== 'world' ? 1 : 0, car: P.car && !P.car.spotCar && !P.car.heli ? WORLD.cars.indexOf(P.car) : -1, ca: P.car ? +P.car.a.toFixed(3) : 0, hp: Math.round(P.hp), am: P.aiming ? 1 : 0 }); }
+      N.send({ t: 'st', x: Math.round(P.x), y: Math.round(P.y), a: +P.a.toFixed(3), w: P.weapon ? P.weapon.id : null, mv: P.moving ? 1 : 0, sp: P.sprinting ? 1 : 0, sn: P.sneak ? 1 : 0, z: Math.round(P.bz || 0), in: G.scene !== 'world' ? 1 : 0, car: P.car && !P.car.spotCar && !P.car.evCar && !P.car.heli ? WORLD.cars.indexOf(P.car) : -1, ca: P.car ? +P.car.a.toFixed(3) : 0, hp: Math.round(P.hp), am: P.aiming ? 1 : 0 }); }
     N.scoreT -= dt; if (N.scoreT <= 0) { N.scoreT = 30; N.submit(false); }
     { const ri = N.rankOf(N.score()).i; if (G.rankI === undefined) G.rankI = ri; else if (ri > G.rankI) { G.rankI = ri; const r = N.rankOf(N.score()); msg('⬆ Neuer Rang: ' + r.n + '!', 'good'); AUDIO.S.pickup(); } }
   };

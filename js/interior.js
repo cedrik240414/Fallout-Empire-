@@ -21,7 +21,7 @@ function genInterior(b) {
   if (INTERIORS.has(b.id)) return INTERIORS.get(b.id);
   const rng = RNG(b.seed + 7); const kind = b.kind === 'ebunker' ? 'military' : b.kind;
   let W, H;
-  const big = { supermarket: [26, 18], hardware: [28, 20], hospital: [24, 18], arena: [24, 16], industrial: [22, 16], police: [20, 14], fire: [20, 14], military: [18, 14], church: [14, 22], apartment: [20, 14], electronics: [20, 14], pool: [22, 16], museum: [18, 14], office: [20, 14], school: [22, 16], garage: [16, 12], station: [16, 10], zoo: [16, 12], farm: [16, 12], huette: [12, 9], versteck: [12, 9], labor: [22, 15] };
+  const big = { supermarket: [26, 18], hardware: [28, 20], hospital: [24, 18], arena: [24, 16], industrial: [22, 16], police: [20, 14], fire: [20, 14], military: [18, 14], church: [14, 22], apartment: [20, 14], electronics: [20, 14], pool: [22, 16], museum: [18, 14], office: [20, 14], school: [22, 16], garage: [16, 12], station: [16, 10], zoo: [16, 12], farm: [16, 12], huette: [12, 9], versteck: [12, 9], labor: [22, 15], eclipse: [30, 22] };
   [W, H] = big[kind] || (kind === 'house' ? [rng.int(12, 16), rng.int(10, 12)] : kind === 'bunker' ? [16, 12] : [14, 10]);
   const I = { b, W, H, grid: [], furn: [], zombies: [], items: [], decals: [], doorX: Math.floor(W / 2), floor: 'wood', light: kind === 'bunker' ? 1 : 0.2, rooms: [] };
   for (let y = 0; y < H; y++) { I.grid.push([]); for (let x = 0; x < W; x++) I.grid[y].push(x === 0 || y === 0 || x === W - 1 || y === H - 1 ? 1 : 0); }
@@ -73,8 +73,8 @@ function genInterior(b) {
     I.floor = 'tile'; wallH(4, 1, W - 2, 2); place(kind === 'bakery' ? 'oven' : 'counter', 2, 5); place(kind === 'bakery' ? 'oven' : 'counter', 6, 5); place('fridge', 1, 1); place('fridge', 2, 1, 0, 'fridge'); place('kitchen', 4, 1, 0, kind === 'bakery' ? 'bakery' : 'fastfood'); for (let x = 2; x < W - 2; x += 4) place('table', x, 7);
   } else if (kind === 'bunker') {
     I.floor = 'concrete'; I.safe = true; place('trader', 6, 2); place('cot', 1, 2); place('cot', 1, 6); place('stash', W - 2, 1); place('crate', W - 2, 3, 0, null); place('terminal', 9, 6); place('radio', 11, 2);
-  } else if (kind === 'huette' || kind === 'versteck' || kind === 'labor') {
-    WILD.interior(I, kind, rng, place, along, wallV);
+  } else if (kind === 'huette' || kind === 'versteck' || kind === 'labor' || kind === 'eclipse') {
+    WILD.interior(I, kind, rng, place, along, wallV, wallH);
   } else if (kind === 'school' || kind === 'office' || kind === 'museum' || kind === 'station' || kind === 'bank') {
     I.floor = kind === 'museum' ? 'wood' : 'tile'; for (let x = 2; x < W - 3; x += 4) for (let y = 2; y < H - 3; y += 3) place('desk', x, y, 0, kind === 'school' ? 'school' : 'desk'); along('wardrobe', 1, 1, W - 1, H - 1, 2, kind === 'bank' ? 'night' : 'desk');
   } else { // Hallen: Arena, Bad, Zoo, Hof
@@ -84,7 +84,7 @@ function genInterior(b) {
   // Zombies & Bodenfunde
   if (kind !== 'bunker') {
     const nz = rng.int(0, kind === 'house' ? 2 : kind === 'apartment' ? 3 : 5) + (['supermarket', 'hospital', 'police', 'military'].includes(kind) ? 2 : 0);
-    for (let i = 0; i < nz; i++) { for (let k = 0; k < 20; k++) { const x = rng.int(1, W - 2), y = rng.int(1, H - 5); if (I.grid[y][x] === 0 && !I.furn.some(f => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h)) { const zt = kind === 'military' ? 'soldier' : kind === 'hospital' && rng() < 0.3 ? 'runner' : rng() < 0.1 ? 'brute' : rng() < 0.15 ? 'crawler' : 'walker'; const z = mkZombie(x * T + T / 2, y * T + T / 2, zt, rng); I.zombies.push(z); break; } } }
+    for (let i = 0; i < nz; i++) { for (let k = 0; k < 20; k++) { const x = rng.int(1, W - 2), y = rng.int(1, H - 5); if (I.grid[y][x] === 0 && !I.furn.some(f => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h)) { const zt = kind === 'military' ? 'soldier' : kind === 'hospital' && rng() < 0.55 ? 'patient' : kind === 'police' && rng() < 0.6 ? 'polizist' : kind === 'fire' && rng() < 0.6 ? 'feuerwehr' : (kind === 'industrial' || kind === 'hardware') && rng() < 0.4 ? 'bauarbeiter' : rng() < 0.08 ? 'brute' : rng() < 0.12 ? 'crawler' : rng() < 0.06 ? 'blaehling' : rng() < 0.05 ? 'schreier' : 'walker'; const z = mkZombie(x * T + T / 2, y * T + T / 2, zt, rng); I.zombies.push(z); break; } } }
     if (rng() < 0.35) { for (let k = 0; k < 20; k++) { const x = rng.int(1, W - 2), y = rng.int(1, H - 3); if (I.grid[y][x] === 0) { I.items.push({ x: x * T + 16, y: y * T + 16, a: rng.range(0, TAU), item: rollLoot('ground', rng, 1)[0] }); break; } } }
     for (let i = 0; i < rng.int(1, 6); i++) I.decals.push({ x: rng.range(T, (W - 1) * T), y: rng.range(T, (H - 1) * T), r: rng.range(6, 22), t: rng() < 0.5 ? 'blood' : 'dirt', s: rng.int(1, 1e6) });
   }

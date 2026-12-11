@@ -2,16 +2,22 @@
 // Etappe 2: Waldhütten, versteckte Bunker, geheime Labore mit Story
 const WILD = {};
 WILD.LORE = [
-  ['Projekt LAZARUS', 'Kessler-Biochem, Werk Ratingen-West. Interne Notiz: „Die Bundeswehr finanziert unser Zellregenerations-Programm vollständig. Ziel: Soldaten, deren Wunden in Stunden heilen. Codename LAZARUS. Absolute Geheimhaltung.“'],
-  ['Probandenbericht 14', '„Proband 14 heilt eine Schnittwunde in 40 Minuten. Nebenwirkungen: hohes Fieber, Lichtscheu, Gereiztheit. Er hat heute einen Pfleger gebissen. Wir erhöhen die Dosis trotzdem – der Auftraggeber drängt.“'],
-  ['Zwischenfall Labor 2', '„Der Pfleger ist nach 9 Stunden gestorben – und wieder aufgestanden. Der Erreger wird über Bisse übertragen. Labor 2 ist abgeriegelt. Drei Kollegen sind noch drin. Wir hören sie an der Tür kratzen.“'],
-  ['Befehl: Sperrzone', 'Fernschreiben Wehrbereichskommando: „Ratingen wird ab sofort Sperrgebiet. Alle Ausfallstraßen werden blockiert. Zivilisten bleiben in ihren Häusern. Die Öffentlichkeit erfährt von einem Chemieunfall.“'],
-  ['Die gelbe Grenze', '„Die Armee hat entlang der Stadtgrenze Strahlenquellen vergraben – eine Barriere, die kein Infizierter überlebt. Wir haben gewarnt: Die Strahlung verändert den Erreger. Am Rand leuchten sie jetzt grün.“'],
-  ['Serum K-7', '„Serum K-7 stoppt die Verwandlung bei frischen Bissen in 6 von 10 Fällen. Für die Massenproduktion fehlen Geräte und Zeit. Ich verstecke die Formel in den alten Bunkern im Wald. Irgendwer muss sie finden.“ – Dr. H. Wendt'],
-  ['Tagebuch Dr. Wendt', '„Die Soldaten haben das Werk gestürmt und alles verbrannt, was nach LAZARUS aussah. Sie suchen mich. Ich gehe in den Wald, zu den Bunkern aus dem Kalten Krieg. Nachts höre ich die Horden ziehen – sie folgen dem Lärm der Stadt.“'],
-  ['Patient Null', '„Proband 14 ist nicht gestorben. Er ist der Ursprung, und er ist noch da draußen. Solange er lebt, mutiert der Erreger weiter. Wer das liest: Bringt die Formel K-7 zu den Überlebenden. Das ist unsere einzige Chance.“ – letzte Seite'],
+  ['Forschungsbericht · Projekt ECLIPSE', 'Kessler-Biochem, Ratingen. „ECLIPSE soll beschädigte Zellen über Nacht erneuern – ein Durchbruch für die Medizin. Finanzierung: Bundesministerium der Verteidigung. Stufe: STRENG GEHEIM.“'],
+  ['Audioaufnahme · Labor 1', '[Rauschen] „… Proband 7 reagiert. Wunden schließen sich in Minuten. Aber sein Puls … der Puls ist weg. Er bewegt sich trotzdem. Mein Gott, er steht auf –“ [Aufnahme bricht ab]'],
+  ['Militärdokument · Befehl 14/B', '„Vorfall im Forschungsstandort Hösel wird als Chemieunfall gemeldet. Alle Mitarbeiter unterschreiben Schweigeerklärungen. Proben sind umgehend nach Standort Angertal zu verlegen.“'],
+  ['Überlebenden-Tagebuch', '„Tag 3. Erst hieß es Chemieunfall, dann kamen die Panzer. Die Straßen nach Düsseldorf sind dicht. Nachts hört man sie an den Türen kratzen. Wir sind im Keller. Das Essen reicht noch eine Woche.“'],
+  ['Geheimkarte · Sperrzone', 'Eine Karte mit eingezeichneten Strahlenquellen entlang der Stadtgrenze. Handschriftlich: „Gelbe Linie = Barriere. Niemand kommt raus. Auch wir nicht.“ Fünf Kreuze markieren Forschungsstandorte.'],
+  ['Verschlüsselte Nachricht', 'Entschlüsselt: „ECLIPSE war kein Unfall. Die Infektion verbreitet sich nicht über Wasser, sondern über Bisse – und sie mutiert unter Strahlung. Die Barriere macht alles schlimmer. ABBRECHEN.“'],
+  ['Hinweise auf die ersten Infizierten', 'Krankenakte: „Patient 0 – Dr. M. Brandt, Projektleiterin. Hat sich selbst mit ECLIPSE-Serum infiziert, um die Wirkung zu beweisen. Verlegt in das Untergrundlabor. Zustand: unbekannt.“'],
+  ['Audioaufnahme · Standort 4', '[Funkspruch] „… alle Einheiten: Das Untergrundlabor wird versiegelt. Wer drinnen ist, bleibt drinnen. Die Zugangscodes sind auf die fünf Standorte verteilt. Niemand soll sie je zusammenfügen.“'],
+  ['Forschungsbericht · Gegenmittel', '„Das Gegenmittel ECLIPSE-Ω wäre möglich – aber nur mit Gewebe von Patient 0. Die Proben liegen im Hauptrechnerraum des Untergrundlabors. Wer das liest: Bring es zu Ende.“'],
+  ['Letzter Code', 'Der fünfte Teil des Zugangscodes. Zusammen mit den anderen Standorten öffnet er die Schleuse zum ECLIPSE-Untergrundlabor. Irgendwo in Ratingen führt eine Luke in die Tiefe.'],
+  ['Patient 0', 'Das Ding am Ende des Gangs war einmal Dr. Brandt. Jetzt ist es Patient 0 – der Ursprung von allem. Ihr Gewebe ist der Schlüssel zum Gegenmittel.'],
+  ['ECLIPSE-Hauptrechner', '„SYSTEMPROTOKOLL: Gegenmittel ECLIPSE-Ω synthetisiert. Verteilung über Funknetz an alle Siedlungen gestartet.“ – Die Apokalypse ist nicht vorbei. Aber zum ersten Mal gibt es Hoffnung. Die Welt dreht sich weiter.'],
 ];
 WILD.read = () => (G.lore = G.lore || []);
+WILD.sites = () => (G.sites = G.sites || []);
+WILD.N = 10; // Akten in den fünf Standorten (dazu 2 im Untergrundlabor)
 // Wird am Ende von genWorld aufgerufen (eigener Zufall: alte Welten bleiben gleich)
 WILD.gen = (seed, setDoor, overlapsB) => {
   const rng = RNG(seed ^ 0x3c1d9); let bid = WORLD.buildings.reduce((m, b) => Math.max(m, b.id), 0) + 1;
@@ -25,13 +31,16 @@ WILD.gen = (seed, setDoor, overlapsB) => {
   const forestOrLand = (x, y) => inForest(x, y) || (!WORLD.bhash.query(x - 900, y - 900, x + 900, y + 900).length);
   WORLD.huts = pick(10, (x, y) => inForest(x, y), 60, (x, y) => ({ x, y, w: 78, h: 62, a: rng.range(0, TAU), kind: 'huette', roof: 'gable', seed: rng.int(1, 1e9), name: 'Waldhütte' }));
   WORLD.stashes = pick(5, forestOrLand, 40, (x, y) => ({ x, y, w: 54, h: 44, a: rng.range(0, TAU), kind: 'versteck', roof: 'bunker', seed: rng.int(1, 1e9), name: 'Alter Bunkereingang' }));
-  const LN = ['Kessler-Biochem Werk West', 'Forschungslabor Hösel', 'Außenstelle Angertal'];
-  WORLD.labs = pick(3, (x, y) => !inForest(x, y), 160, (x, y) => ({ x, y, w: 240, h: 170, a: rng.range(-0.5, 0.5), kind: 'labor', roof: 'flat', poi: true, color: '#1b5e20', brand: '#ffffff', seed: rng.int(1, 1e9) }));
+  const LN = ['ECLIPSE 1 · Kessler-Biochem', 'ECLIPSE 2 · Labor Hösel', 'ECLIPSE 3 · Angertal', 'ECLIPSE 4 · Lintorf', 'ECLIPSE 5 · Eggerscheidt'];
+  WORLD.labs = pick(5, (x, y) => !inForest(x, y), 160, (x, y) => ({ x, y, w: 240, h: 170, a: rng.range(-0.5, 0.5), kind: 'labor', roof: 'flat', poi: true, color: '#1b5e20', brand: '#ffffff', seed: rng.int(1, 1e9) }));
   WORLD.labs.forEach((b, i) => { b.name = LN[i] || 'Labor'; b.lore = [i * 2, i * 2 + 1]; });
-  WORLD.stashes.forEach((b, i) => { b.lore = i < 2 ? [6 + i] : []; });
+  WORLD.stashes.forEach((b) => { b.lore = []; });
+  // Zugang zum ECLIPSE-Untergrundlabor (erst offen, wenn alle fünf Standorte entdeckt sind)
+  WORLD.eclipse = pick(1, (x, y) => !inForest(x, y), 80, (x, y) => ({ x, y, w: 110, h: 90, a: rng.range(0, TAU), kind: 'eclipse', roof: 'bunker', seed: rng.int(1, 1e9), name: 'ECLIPSE · Schleuse', poi: true, color: '#311b92', brand: '#ffffff' }))[0] || null;
+  if (WORLD.eclipse) WORLD.eclipse.lore = [10, 11];
 };
 // Innenräume der neuen Gebäude
-WILD.interior = (I, kind, rng, place, along, wallV) => {
+WILD.interior = (I, kind, rng, place, along, wallV, wallH) => {
   const { W, H } = I; const zomb = (n, types) => { for (let i = 0; i < n; i++) for (let k = 0; k < 20; k++) { const x = rng.int(1, W - 2), y = rng.int(1, H - 5); if (I.grid[y][x] === 0 && !I.furn.some(f => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h)) { I.zombies.push(mkZombie(x * T + T / 2, y * T + T / 2, rng.pick(types), rng)); break; } } };
   const dossiers = () => (I.b.lore || []).forEach((ch, j) => { const o = place('dossier', j ? W - 3 : 2, 1) || place('dossier', rng.int(2, W - 3), rng.int(1, 3)); if (o) o.ch = ch; });
   if (kind === 'huette') {
@@ -40,6 +49,13 @@ WILD.interior = (I, kind, rng, place, along, wallV) => {
   } else if (kind === 'versteck') {
     I.floor = 'concrete'; place('armory', 1, 1, 0, 'stash'); place('gunsafe', W - 2, 1, 0, 'stash'); place('cot', 1, 4); place('crate', W - 2, 4, 0, 'stash'); place('crate', W - 3, 4, 0, 'tools');
     I.items.push({ x: (W / 2) * T, y: 3 * T, a: 0, item: mkItem('keycard') }); dossiers(); zomb(rng.int(0, 2), ['soldier', 'crawler']);
+  } else if (kind === 'eclipse') {
+    I.floor = 'tile'; I.light = 0.25; wallH(7, 1, W - 2, rng.int(4, W - 6)); wallH(14, 1, W - 2, rng.int(4, W - 6)); wallV(W / 2 | 0, 1, 6, 3);
+    for (let x = 2; x < W - 3; x += 4) { place('hbed', x, 9, 0, 'lab'); place('medcab', x + 2, 9, 0, 'lab'); }
+    for (let x = 3; x < W - 3; x += 5) place('armory', x, 16, 0, 'ebunker'); place('gunsafe', 1, 16, 0, 'ebunker');
+    const o1 = place('dossier', 2, 2) || place('dossier', 3, 3); if (o1) o1.ch = 10; const o2 = place('dossier', W - 3, 2) || place('dossier', W - 4, 3); if (o2) { o2.ch = 11; o2.final = true; o2.n = 'ECLIPSE-Hauptrechner'; }
+    zomb(14, ['glow', 'glow', 'patient', 'patient', 'spucker', 'blaehling', 'springer', 'brute']);
+    zomb(2, ['mutant']); const boss = mkZombie((W / 2) * T, 3 * T, 'mutant', rng); boss.hp = boss.maxhp = 3000; boss.null0 = true; boss.look.skin = '#5a2a4a'; I.zombies.push(boss);
   } else if (kind === 'labor') {
     I.floor = 'tile'; I.light = 0.35; wallV(W / 2 | 0, 1, H - 2, rng.int(3, H - 5));
     for (let y = 4; y < H - 3; y += 3) { place('hbed', 2, y, 0, 'lab'); place('medcab', 1, y, 0, 'lab'); }
@@ -49,12 +65,18 @@ WILD.interior = (I, kind, rng, place, along, wallV) => {
 };
 WILD.readLore = (f) => {
   const L = WILD.read(); const ch = f.ch; const [t, txt] = WILD.LORE[ch]; const isNew = !L.includes(ch);
+  if (f.final && G.scene === 'interior' && G.I.zombies.some(z => z.alive && z.type === 'mutant')) { msg('Patient 0 und die Mutanten bewachen den Hauptrechner – erst alle Mutanten erledigen!', 'warn'); return; }
   if (isNew) { L.push(ch); P.caps += 60; G.stats.lore = L.length; }
-  UI.info(`Geheimakte ${ch + 1}/8 · ${t}`, `<p class="lore">${txt}</p><p class="muted">${isNew ? '+60 D-Mark für den Fund. ' : ''}Gefunden: ${L.length}/8 Akten. ${L.length < 8 ? 'Weitere Akten liegen in den Laboren (Schlüsselkarte nötig) und in versteckten Bunkern im Wald.' : ''}</p>`);
-  if (isNew && L.length === 8) { P.caps += 1500; G.stats.loreDone = 1; msg('★ Alle Geheimakten gefunden! Du kennst den Ursprung der Apokalypse. +1500 D-Mark', 'good'); }
-  else if (isNew) msg(`Geheimakte gefunden (${L.length}/8) – im Menü unter „Akten“ nachlesbar.`, 'good');
+  const n = L.filter(c => c < WILD.N).length;
+  UI.info(`${ch < WILD.N ? 'Geheimakte ' + (ch + 1) + '/' + WILD.N : 'ECLIPSE-Untergrundlabor'} · ${t}`, `<p class="lore">${txt}</p><p class="muted">${isNew ? '+60 D-Mark für den Fund. ' : ''}Akten: ${n}/${WILD.N} · Forschungsstandorte entdeckt: ${WILD.sites().length}/5. ${WILD.sites().length < 5 ? 'Die Labore sind auf der Karte markiert – du brauchst Labor-Schlüsselkarten.' : ''}</p>`);
+  if (isNew && f.final && !G.eclipseDone) { G.eclipseDone = true; P.caps += 5000; G.stats.eclipse = 1; msg('★★★ ECLIPSE abgeschlossen! Das Gegenmittel wird verteilt. +5000 D-Mark. Die Welt geht weiter – überlebe weiter!', 'good'); }
+  else if (isNew && ch < WILD.N && n === WILD.N) { P.caps += 1000; msg('★ Alle Geheimakten gefunden! +1000 D-Mark.', 'good'); }
+  else if (isNew) msg(`Geheimakte gefunden (${n}/${WILD.N}) – im Menü unter „Akten“ nachlesbar.`, 'good');
 };
-WILD.loreHTML = () => { const L = WILD.read(); return WILD.LORE.map(([t, txt], i) => L.includes(i) ? `<div class="talkh">${i + 1}. ${t}</div><p class="lore">${txt}</p>` : `<div class="talkh muted">${i + 1}. ???</div>`).join('') + `<p class="muted">${L.length}/8 gefunden.</p>`; };
+WILD.siteFound = (b) => { const S = WILD.sites(); if (S.includes(b.id)) return; S.push(b.id); P.caps += 150;
+  if (S.length >= 5) msg('★ Alle fünf ECLIPSE-Standorte entdeckt! Die Schleuse zum Untergrundlabor ist offen (Karte: ◉ ECLIPSE). Dort wartet die Endgame-Mission.', 'good');
+  else msg(`Forschungsstandort entdeckt (${S.length}/5) · +150 D-Mark. Ein Teil des Zugangscodes zum Untergrundlabor gehört dir.`, 'good'); };
+WILD.loreHTML = () => { const L = WILD.read(); const S = WILD.sites().length; return `<p class="muted">Projekt ECLIPSE: Finde die fünf geheimen Forschungsstandorte (⚗ auf der Karte, Labor-Schlüsselkarte nötig). Wer alle fünf entdeckt, öffnet das Untergrundlabor. Standorte: <b>${S}/5</b>${G.eclipseDone ? ' · ECLIPSE abgeschlossen ✔' : ''}</p>` + WILD.LORE.map(([t, txt], i) => L.includes(i) ? `<div class="talkh">${i + 1}. ${t}</div><p class="lore">${txt}</p>` : `<div class="talkh muted">${i + 1}. ???</div>`).join(''); };
 
 // ---------- Reisende Händler: ziehen mit zwei Wachen zwischen den Siedlungen umher ----------
 WILD.caravans = []; WILD.resc = null;
@@ -150,13 +172,13 @@ WILD.interact = () => {
   const r = WILD.resc; if (r && dist2(r.x, r.y, P.x, P.y) < 70 * 70) { const n = WILD.siegeLeft(); return n ? { t: 'locked', label: `${r.name}: „Erst die Zombies! Es sind noch ${n}!“` } : { t: 'rescue', label: `[E] ${r.name} retten und ins Team holen` }; }
   return null;
 };
-WILD.openCaravan = (cv) => { const SK = WILD.SHOP(cv); SK.cv = cv; G.shopKind = SK; UI.shopTab = SK.tabs[0]; UI.open('shop'); };
-WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); return out; };
+WILD.openCaravan = (cv) => { const SK = WILD.SHOP(cv); SK.cv = cv; if (EV.is('caravan') && EV.cur.cv === cv) { SK.disc = 0.7; SK.n += ' · Sonderangebot −30 %'; } G.shopKind = SK; UI.shopTab = SK.tabs[0]; UI.open('shop'); };
+WILD.mapMarks = () => { const out = []; for (const cv of WILD.caravans) out.push({ x: cv.x, y: cv.y, t: '$', l: 'Händler', c: '#ffd54f' }); if (WILD.resc) out.push({ x: WILD.resc.x, y: WILD.resc.y, t: 'SOS', l: WILD.resc.name, c: '#4fc3f7' }); for (const b of WORLD.labs || []) out.push({ x: b.x, y: b.y, t: '⚗', l: (WILD.sites().includes(b.id) ? '✔ ' : '') + b.name, c: '#81c784' }); if (WORLD.eclipse && WILD.sites().length >= 5) out.push({ x: WORLD.eclipse.x, y: WORLD.eclipse.y, t: '◉', l: 'ECLIPSE', c: '#b388ff' }); return out.concat(EV.mapMarks()); };
 
-WILD.reset = () => { G.lore = []; G.labsOpen = []; G.rescued = []; G.trunks = {}; WILD.resc = null; WILD.dropRescued(); rescT = 120; };
+WILD.reset = () => { G.lore = []; G.labsOpen = []; G.sites = []; G.eclipseDone = false; G.rescued = []; G.trunks = {}; WILD.resc = null; WILD.dropRescued(); rescT = 120; };
 WILD.save = () => { const ser = it => it ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel } : null; const tr = {}; for (const k in G.trunks || {}) if (G.trunks[k].length) tr[k] = G.trunks[k].map(ser).filter(Boolean);
-  return { lore: G.lore || [], labs: G.labsOpen || [], resc: (G.rescued || []).map(r => [r.name, r.w, r.look]), trunks: tr }; };
-WILD.load = (d) => { WILD.reset(); if (!d) return; G.lore = (d.lore || []).filter(n => n >= 0 && n < 8); G.labsOpen = d.labs || [];
+  return { lore: G.lore || [], labs: G.labsOpen || [], sites: G.sites || [], ecl: G.eclipseDone ? 1 : 0, resc: (G.rescued || []).map(r => [r.name, r.w, r.look]), trunks: tr }; };
+WILD.load = (d) => { WILD.reset(); if (!d) return; G.lore = (d.lore || []).filter(n => n >= 0 && n < WILD.LORE.length); G.labsOpen = d.labs || []; G.sites = d.sites || []; G.eclipseDone = !!d.ecl;
   G.rescued = (d.resc || []).filter(r => Array.isArray(r) && typeof r[0] === 'string').map(([name, w, look]) => ({ name, w: ITEMS[w] && ITEMS[w].w ? w : 'glock', look: look || {} })); G.rescued.forEach((r, i) => WILD.addRescued(r, i));
   const de = o => o && ITEMS[o.id] ? Object.assign({ id: o.id, q: o.q || 1 }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}) : null;
   G.trunks = {}; for (const k in d.trunks || {}) G.trunks[k] = d.trunks[k].map(de).filter(Boolean); };

@@ -54,6 +54,15 @@ const ZTYPES = {
   glow: { n: 'Strahler', hp: 95, spd: [48, 60], dmg: 14, scale: 1.05, sight: 250, rad: 9 },
   crawler: { n: 'Kriecher', hp: 40, spd: [18, 26], dmg: 10, scale: 1, sight: 160 },
   soldier: { n: 'Soldat', hp: 150, spd: [45, 58], dmg: 16, scale: 1.05, sight: 260, armor: 0.35 },
+  schreier: { n: 'Schreier', hp: 60, spd: [42, 56], dmg: 8, scale: 0.95, sight: 300, scream: true },
+  spucker: { n: 'Spucker', hp: 70, spd: [38, 50], dmg: 8, scale: 1, sight: 320, spit: true },
+  blaehling: { n: 'Blähling', hp: 90, spd: [28, 36], dmg: 10, scale: 1.25, sight: 200, boom: true },
+  springer: { n: 'Springer', hp: 55, spd: [62, 76], dmg: 12, scale: 0.95, sight: 280, leap: true },
+  polizist: { n: 'Polizei-Zombie', hp: 90, spd: [36, 50], dmg: 12, scale: 1, sight: 240, armor: 0.3 },
+  feuerwehr: { n: 'Feuerwehr-Zombie', hp: 110, spd: [34, 46], dmg: 13, scale: 1.05, sight: 230, armor: 0.2 },
+  bauarbeiter: { n: 'Bauarbeiter-Zombie', hp: 120, spd: [34, 46], dmg: 15, scale: 1.1, sight: 220, armor: 0.25 },
+  patient: { n: 'Patient', hp: 45, spd: [85, 105], dmg: 9, scale: 0.95, sight: 280 },
+  mutant: { n: 'Mutant', hp: 900, spd: [55, 66], dmg: 38, scale: 1.8, sight: 340, armor: 0.3, boss: true },
   reh: { n: 'Reh', hp: 40, spd: [150, 175], dmg: 0, scale: 1, sight: 150, animal: true, meat: 2, fur: 1 },
   wildschwein: { n: 'Wildschwein', hp: 110, spd: [95, 115], dmg: 14, scale: 1, sight: 110, animal: true, charge: true, meat: 3, fur: 1 },
   hase: { n: 'Hase', hp: 12, spd: [160, 190], dmg: 0, scale: 0.5, sight: 90, animal: true, meat: 1, fur: 0 },
@@ -68,10 +77,17 @@ function mkZombie(x, y, type, rng = R) {
   if (type === 'soldier') { look.shirt = '#4b5320'; look.pants = '#4b5320'; look.helmet = true; look.vest = '#3a4020'; }
   if (type === 'enemy') { look.skin = rng.pick(['#e0b896', '#c99a74', '#a8764e', '#f1cfb0']); look.shirt = '#3d3f36'; look.pants = '#2e302a'; look.helmet = true; look.vest = '#1f211c'; look.blood = null; look.hair = '#2a1a0a'; }
   if (ZTYPES[type].animal) { look.fur = type === 'reh' ? rng.pick(['#8a5a32', '#9a6a3c', '#7a4e2a']) : type === 'hase' ? rng.pick(['#8a7a62', '#9a8a70', '#6e6250']) : rng.pick(['#3a2e24', '#4a3a2c', '#2e2620']); look.blood = null; }
+  if (type === 'schreier') { look.skin = '#c8c0b0'; look.shirt = rng.pick(['#6a2a2a', '#3a3a3a', '#5a4a6a']); look.hair = '#1a1a1a'; look.scream = true; }
+  if (type === 'spucker') { look.skin = '#b8c040'; look.shirt = '#5a5a2a'; look.blood = [[0, 4, 4], [2, -3, 3]]; look.spit = true; }
+  if (type === 'blaehling') { look.skin = '#9aa878'; look.shirt = '#6a6048'; look.pants = '#4a4030'; look.hair = 'rgba(0,0,0,0)'; }
+  if (type === 'springer') { look.skin = '#8a8a70'; look.shirt = '#2a2a2a'; look.pants = '#1a1a1a'; }
+  if (type === 'polizist') { look.shirt = '#1f3e5a'; look.pants = '#1a2a3a'; look.vest = '#1a1a1a'; look.cap = true; look.capC = '#1f3e5a'; }
+  if (type === 'feuerwehr') { look.shirt = '#2a2a2a'; look.pants = '#2a2a2a'; look.vest = '#c9a227'; look.cap = true; look.capC = '#b71c1c'; }
+  if (type === 'bauarbeiter') { look.shirt = '#5a6a7a'; look.pants = '#3a4a6a'; look.vest = '#e86a10'; look.cap = true; look.capC = '#f2c200'; }
+  if (type === 'patient') { look.shirt = '#a8c8d8'; look.pants = '#a8c8d8'; look.hair = rng.pick(['rgba(0,0,0,0)', '#7a7a7a']); }
+  if (type === 'mutant') { look.skin = '#7a4a5a'; look.shirt = '#3a1a1a'; look.pants = '#2a1a1a'; look.hair = 'rgba(0,0,0,0)'; look.glow = false; look.blood = [[0, 0, 4], [3, 5, 3], [-3, -4, 4]]; look.mutant = true; }
   if (type === 'glow') { look.skin = '#a8d080'; look.glow = true; look.eye = '#b6ff3a'; }
   if (type === 'brute') { look.shirt = rng.pick(['#5a4a3a', '#3a3a3a', '#7a2a1a']); }
-  if (type === 'walker' && rng() < 0.12) { look.shirt = '#1f3e5a'; look.cap = true; } // Polizist
-  if (type === 'walker' && rng() < 0.06) { look.shirt = '#2a2a2a'; look.vest = '#c9a227'; look.helmet = false; look.cap = true; look.capC = '#b71c1c'; } // Feuerwehr
   return { x, y, a: rng.range(0, TAU), type, T, hp: T.hp, maxhp: T.hp, spd: rng.range(T.spd[0], T.spd[1]), look, gun: type === 'enemy' ? rng.pick(['g36', 'ak', 'mp5']) : null, state: 'idle', tx: x, ty: y, phase: rng.range(0, 10), atk: 0, flash: 0, groan: rng.range(2, 12), wander: 0, kx: 0, ky: 0, stuck: 0, alive: true };
 }
 

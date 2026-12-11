@@ -181,6 +181,7 @@ const R3 = (() => {
       case 'huette': H = 150; tex = 'brick'; tint = r.pick(['#9a7652', '#8a6a48', '#a88560']); roof = 'gable'; break;
       case 'versteck': H = 55; tex = 'concrete'; tint = '#6e735e'; break;
       case 'labor': H = 210; tex = 'concrete'; tint = '#dfe3e0'; break;
+      case 'eclipse': H = 70; tex = 'concrete'; tint = '#5a5e66'; break;
     }
     if (b.damaged) tint = mix(tint, '#5a5048', 0.35);
     return b._3 = { H, tex, tint, roof };
@@ -472,7 +473,8 @@ const R3 = (() => {
     bx(head, 4.5, 3, 4.5, skin, 0, 0.5, 0); bx(head, 9, 10, 9, skin, 0.4, 6.5, 0);
     if (!look.helmet) { bx(head, 10, 3, 10, look.hair, -0.2, 12, 0, false); bx(head, 3.4, 8, 10, look.hair, -4.4, 8, 0, false); }
     const eye = o.zombie ? (look.glow ? EYEG : EYEZ) : EYE; bx(head, 1, 1.7, 1.8, eye, 5.0, 7.5, 2.2, false); bx(head, 1, 1.7, 1.8, eye, 5.0, 7.5, -2.2, false);
-    if (o.zombie) bx(head, 0.8, 2.2, 4, '#4a0808', 4.9, 3.5, 0, false);
+    if (o.zombie) bx(head, 0.8, look.scream ? 4.5 : 2.2, 4, look.spit ? '#9ac020' : '#4a0808', 4.9, look.scream ? 2.6 : 3.5, 0, false);
+    if (look.mutant) { for (let i = 0; i < 4; i++) bx(body, 4, 6 + i, 4, '#c8b8a0', -6, 40 + i * 4 - 4, (i % 2 ? 1 : -1) * (3 + i), false); }
     if (look.helmet) { bx(head, 11.5, 5, 11.5, '#3d4422', -0.2, 12, 0, false); bx(head, 12, 1.4, 12, '#353b1d', -0.2, 9.8, 0, false); }
     else if (look.cap) { const cc = look.capC || '#1f3e5a'; bx(head, 10.4, 3.4, 10.4, cc, -0.2, 12.4, 0, false); bx(head, 5, 1, 9, cc, 6.4, 11, 0, false); }
     const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(0, 44, 11.2); armR.position.set(0, 44, -11.2);
@@ -519,6 +521,11 @@ const R3 = (() => {
   function poseZombie(z, u, t) {
     resetPose(u); const sd = z.phase * 0.37 % 10 + (z.seedA || (z.seedA = Math.random() * 10)); const moving = z.state !== 'idle' && !(z.state === 'wander' && z.idle);
     if (z.type === 'crawler') { u.body.rotation.z = -1.42; u.body.position.y = 5; const c = Math.sin(z.phase * 0.5); u.armL.rotation.z = Math.PI * 0.92 + c * 0.45; u.armR.rotation.z = Math.PI * 0.92 - c * 0.45; u.legL.rotation.x = -0.15; u.legR.rotation.x = 0.2; u.head.rotation.z = 0.9; return; }
+    if (z.beh === 'sleep' && z.state === 'idle') { u.body.rotation.x = 1.5; u.body.position.y = 4; u.body.position.z = 0; u.armL.rotation.z = 0.3; u.armR.rotation.z = -0.2; u.head.rotation.z = Math.sin(t * 0.6 + sd) * 0.05; return; }
+    if (z.feeding && z.state !== 'chase') { u.body.position.y = -14; u.body.rotation.z = -0.75; u.legL.rotation.z = 1.4; u.legR.rotation.z = 1.2; const c = Math.sin(t * 7 + sd); u.armL.rotation.z = 1.9 + c * 0.25; u.armR.rotation.z = 1.8 - c * 0.25; u.head.rotation.z = -0.5 + Math.abs(c) * 0.2; return; }
+    if (z.banging && z.state !== 'chase') { const k = Math.max(0, Math.sin(t * 5 + sd)); u.armL.rotation.z = 1.6 + k * 0.9; u.armR.rotation.z = 1.6 + Math.max(0, Math.sin(t * 5 + sd + 1.5)) * 0.9; u.body.rotation.z = -0.25 - k * 0.1; return; }
+    if (z.screamA > 0) { u.head.rotation.z = 0.7; u.body.rotation.z = 0.2; u.armL.rotation.z = 0.4; u.armR.rotation.z = 0.4; u.armL.rotation.x = -1; u.armR.rotation.x = 1; return; }
+    if (z.leaping > 0) { u.body.position.y = Math.sin((0.5 - z.leaping) / 0.5 * Math.PI) * 22; u.body.rotation.z = -0.6; u.armL.rotation.z = 2.2; u.armR.rotation.z = 2.2; u.legL.rotation.z = -0.6; u.legR.rotation.z = 0.5; return; }
     const run = z.type === 'runner' && z.state === 'chase';
     poseWalk(u, z.phase * 0.5, moving ? (run ? 1 : 0.6) : 0.05, false);
     u.body.rotation.z = run ? -0.38 : -0.16; u.body.rotation.x = Math.sin(sd) * 0.08;
@@ -797,6 +804,7 @@ const R3 = (() => {
       // Himmel, Nebel, Licht
       sky.copy(skyNight).lerp(skyDay, day); const dusk = day > 0.05 && day < 0.75 ? Math.sin((day - 0.05) / 0.7 * Math.PI) * 0.35 : 0; sky.lerp(skyDusk, dusk);
       sky.multiplyScalar(1 - G.weather.rain * 0.35); { const fg = Math.max(G.weather.fog || 0, G.weather.snow || 0); if (fg > 0.01) sky.lerp(new THREE.Color(0.72, 0.74, 0.76).multiplyScalar(0.25 + day * 0.75), fg * 0.6); } const rn = G.radNear !== undefined ? clamp(1 - G.radNear / 1600, 0, 1) : 0; sky.lerp(radC, rn * 0.55 * (0.4 + day * 0.6));
+      if (typeof EV !== 'undefined' && EV.is('blood') && day < 0.5) sky.lerp(new THREE.Color(0.45, 0.04, 0.03), 0.65 * (1 - day * 2));
       scene.background = sky; if (!scene.fog) scene.fog = new THREE.Fog(sky, 1000, 3000); scene.fog.color.copy(sky);
       if (fp && !P.car) { scene.fog.near = 150 + day * 450 - G.weather.rain * 150 - rn * 150; scene.fog.far = 1100 + day * 1500 - G.weather.rain * 600 - rn * 500; { const fg = Math.max(G.weather.fog || 0, (G.weather.snow || 0) * 0.8); if (fg > 0.01) { scene.fog.near *= 1 - fg * 0.75; scene.fog.far *= 1 - fg * 0.68; } } skyM.material.color.copy(sky); } else { scene.fog.near = 1150 + day * 700 - G.weather.rain * 300 - rn * 500; scene.fog.far = 2300 + day * 1500 - G.weather.rain * 600 - rn * 900; { const fg = Math.max(G.weather.fog || 0, (G.weather.snow || 0) * 0.8); if (fg > 0.01) { scene.fog.near *= 1 - fg * 0.6; scene.fog.far *= 1 - fg * 0.5; } } }
       hemi.intensity = 0.14 + day * 0.5; hemi.color.set('#9fb0d0').lerp(new THREE.Color('#e0e4e8'), day); hemi.groundColor.set('#1a1a1a').lerp(new THREE.Color('#5a5440'), day);

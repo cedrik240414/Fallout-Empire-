@@ -60,7 +60,7 @@ function updateLures(dt) {
 // ---------- Strom: Generatoren & Batterien ----------
 // G.power = { fuel (L), bat (Minuten), on } – gilt für die eigene Basis
 function power() { return G.power || (G.power = { fuel: 0, bat: 0, on: false }); }
-SURV.plotPowered = (pid) => { const st = BUILD.plots[pid]; return !!(st && st.pieces.some(q => PIECES[q.t] && PIECES[q.t].k === 'generator' && q.o)); };
+SURV.plotPowered = (pid) => { const st = BUILD.plots[pid]; return !EV.noPower(pid) && !!(st && st.pieces.some(q => PIECES[q.t] && PIECES[q.t].k === 'generator' && q.o)); };
 function myGen() { const pl = myPlot(); const st = pl && BUILD.plots[pl.id]; if (!st) return null; const g = st.pieces.find(q => PIECES[q.t] && PIECES[q.t].k === 'generator'); return g ? { pl, st, q: g, w: pieceWorld(pl, g) } : null; }
 function batCap(st) { return st.pieces.filter(q => PIECES[q.t] && PIECES[q.t].k === 'akku').length * 240; }
 SURV.genLabel = () => { const p = power(); return `Generator ${p.on && p.fuel > 0 ? 'läuft' : 'aus'} · Tank ${p.fuel.toFixed(1)} L` + (p.bat > 0 ? ` · Akku ${Math.round(p.bat / 60)} h` : ''); };
@@ -93,7 +93,7 @@ SURV.weather = (dt) => {
   if (w.snow > 0.3 && G.scene === 'world') P.food = Math.max(0, P.food - dt * 0.012 * w.snow);
 };
 SURV.weatherName = () => { const w = G.weather; if (w.snow > 0.3) return '❄ Schneesturm'; if (w.fog > 0.3) return '🌫 Nebel'; if (w.rain > 0.3) return '🌧 Regen'; return ''; };
-SURV.moveMul = () => G.scene === 'world' ? 1 - (G.weather.snow || 0) * 0.18 : 1;
+SURV.moveMul = () => (G.scene === 'world' ? 1 - (G.weather.snow || 0) * 0.18 : 1) * EV.moveK();
 SURV.sightMul = () => G.scene === 'world' ? 1 - (G.weather.fog || 0) * 0.45 - (G.weather.snow || 0) * 0.25 : 1;
 SURV.drawWeather = (ctx, t) => {
   const s = G.weather.snow || 0; if (s < 0.05 || G.scene !== 'world') return;
@@ -117,12 +117,13 @@ SURV.initMigr = () => { SURV.migr = []; for (let i = 0; i < 3; i++) { const [x, 
 function updateMigr(dt) {
   if (!SURV.migr.length) SURV.initMigr();
   for (const g of SURV.migr) {
+    if (g.n <= 3 && g.tmp) { for (const z of G.zombies) if (z.migr === g.id) z.migr = 0; g.dead = true; continue; }
     if (g.n <= 3) { if (g.mat) { for (const z of G.zombies) if (z.migr === g.id) z.migr = 0; } const [x, y] = migTarget(); Object.assign(g, { x, y, n: R.int(25, 45), mat: false }); [g.tx, g.ty] = migTarget(); continue; }
     const mem = g.mat ? G.zombies.filter(z => z.alive && z.migr === g.id) : [];
     if (g.mat && !mem.length) g.mat = false; // zu weit weg -> wieder unsichtbar weiterwandern
     if (g.mat) { let sx = 0, sy = 0; for (const z of mem) { sx += z.x; sy += z.y; } g.x = sx / mem.length; g.y = sy / mem.length; }
     else { const a = Math.atan2(g.ty - g.y, g.tx - g.x); g.x += Math.cos(a) * 45 * dt; g.y += Math.sin(a) * 45 * dt; }
-    if (dist2(g.x, g.y, g.tx, g.ty) < 300 * 300) [g.tx, g.ty] = migTarget();
+    if (dist2(g.x, g.y, g.tx, g.ty) < 300 * 300 && !g.stay && !g.mega) [g.tx, g.ty] = migTarget();
     g.a = Math.atan2(g.ty - g.y, g.tx - g.x);
     if (!g.mat && G.scene === 'world' && dist2(g.x, g.y, P.x, P.y) < 2300 * 2300) { g.mat = true; for (let i = 0; i < g.n; i++) { const a = R.range(0, TAU), d = R.range(0, 260); const x = g.x + Math.cos(a) * d, y = g.y + Math.sin(a) * d; if (inWater(x, y) || SURV.inBase(x, y)) continue; const r = R(); const z = mkZombie(x, y, r < 0.62 ? 'walker' : r < 0.82 ? 'runner' : r < 0.92 ? 'brute' : 'glow'); z.migr = g.id; z.state = 'wander'; G.zombies.push(z); } hintOnce('mig' + g.id + G.day, '⚠ Eine wandernde Zombie-Horde zieht durch die Gegend! (Karte: rote ⚠)'); }
   }
@@ -132,7 +133,7 @@ SURV.migrSteer = (z) => { const g = SURV.migr.find(g => g.id === z.migr); return
 
 // ---------- Hauptschleife ----------
 SURV.update = (dt) => {
-  SURV.weather(dt); updateLures(dt);
+  SURV.weather(dt); updateLures(dt); if (SURV.migr.some(g => g.dead)) SURV.migr = SURV.migr.filter(g => !g.dead); EV.update(dt);
   powT -= dt; if (powT <= 0) { SURV.powerTick(1 - powT); powT = 1; }
   if (G.scene === 'world') updateMigr(dt);
   lightT -= dt; if (lightT > 0 || G.scene !== 'world' || !isNight()) return; lightT = 1.6;
@@ -141,6 +142,6 @@ SURV.update = (dt) => {
   // beleuchtete Basen locken Zombies an
   for (const l of BUILD.lamps) { if (l.k === 'fire' ? false : !SURV.plotPowered(l.pid)) continue; if (dist2(l.x, l.y, P.x, P.y) > 2600 * 2600) continue; if (R() < 0.35) attract(l.x, l.y, 700); }
 };
-SURV.save = () => ({ power: G.power || null, migr: SURV.migr.map(g => [g.id, g.x | 0, g.y | 0, g.tx | 0, g.ty | 0, g.n]) });
+SURV.save = () => ({ power: G.power || null, migr: SURV.migr.filter(g => !g.tmp).map(g => [g.id, g.x | 0, g.y | 0, g.tx | 0, g.ty | 0, g.n]) });
 SURV.load = (d) => { G.power = (d && d.power) || null; SURV.lures = []; SURV.migr = d && d.migr ? d.migr.map(a => ({ id: a[0], x: a[1], y: a[2], tx: a[3], ty: a[4], n: a[5], mat: false })) : []; };
 SURV.reset = () => { G.power = null; SURV.lures = []; SURV.migr = []; SURV.hint = {}; };
