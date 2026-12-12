@@ -180,12 +180,17 @@ const LOOT = {
   lab: [['medkit', 3], ['radaway', 3], ['antibio', 2], ['schmerz', 2], ['jod', 1], ['verband', 3], ['abc', 0.4], ['keycard', 0.3]],
   farm: [['saat_kartoffel', 3, 2, 5], ['saat_karotte', 3, 2, 5], ['saat_kohl', 2, 1, 4], ['saat_tomate', 2, 2, 5], ['kartoffel', 2, 1, 4], ['ei', 2, 2, 6], ['apfel', 8], ['brot', 3], ['k98', 0.6], ['8mm', 1, 3, 8], ['shotgun', 0.6], ['12g', 1, 3, 8], ['wasser', 2], ['kanister', 1]],
 };
+// Später hinzugefügte Einträge verbrauchen keine Welt-Zufallszahlen (sonst verschiebt sich die Weltgenerierung, z. B. Grundstücksgrößen)
+const LOOT_LATE = { biome_ind: ['reifen', 'motoroel'], garage: ['reifen', 'motoroel'], car: ['reifen', 'motoroel'], military: ['bp_turret', 'bp_efence', 'bp_solar'], stash: ['bp_solar', 'bp_turret'] };
 function rollLoot(table, rng, n) {
-  const t = LOOT[table]; if (!t) return [];
-  const total = t.reduce((s, e) => s + e[1], 0); const out = [];
+  const all = LOOT[table]; if (!all) return []; const late = LOOT_LATE[table];
+  const t = late ? all.filter(e => !late.includes(e[0])) : all; const x = late ? all.filter(e => late.includes(e[0])) : [];
+  const total = t.reduce((s, e) => s + e[1], 0), xt = x.reduce((s, e) => s + e[1], 0); const out = [];
   for (let i = 0; i < n; i++) {
     let r = rng() * total;
-    for (const e of t) { r -= e[1]; if (r <= 0) { const it = ITEMS[e[0]]; const q = e[2] ? Math.floor(e[2] + rng() * (e[3] - e[2] + 1)) : 1; const ex = out.find(o => o.id === e[0] && it.stack > 1); if (ex) ex.q = Math.min(it.stack, ex.q + q); else out.push(XTR.roll(mkItem(e[0], q))); break; } }
+    for (let e of t) { r -= e[1]; if (r <= 0) { let q = e[2] ? Math.floor(e[2] + rng() * (e[3] - e[2] + 1)) : 1;
+      if (xt && Math.random() < xt / (total + xt)) { let r2 = Math.random() * xt; for (const f of x) { r2 -= f[1]; if (r2 <= 0) { e = f; break; } } q = e[2] ? Math.floor(e[2] + Math.random() * (e[3] - e[2] + 1)) : 1; }
+      const it = ITEMS[e[0]]; const ex = out.find(o => o.id === e[0] && it.stack > 1); if (ex) ex.q = Math.min(it.stack, ex.q + q); else out.push(XTR.roll(mkItem(e[0], q))); break; } }
   }
   return out;
 }
