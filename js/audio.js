@@ -50,5 +50,5 @@ const AUDIO = (() => {
   function setRain(v) { if (!ctx) return; if (!rain) { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1500; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(master); s.start(); rain = g; } rain.gain.setTargetAtTime(v * 0.12, now(), 0.5); }
   function setWind(v) { if (amb) amb.gn.gain.setTargetAtTime(0.03 + v * 0.06, now(), 0.5); }
   function setVolume(v) { if (master) master.gain.value = v; }
-  return { init, S, setEngine, setRain, setWind, setVolume, get ok() { return !!ctx; } };
+  return { init, S, setEngine, setRain, setWind, setVolume, tone, noise, get ok() { return !!ctx; } };
 })();

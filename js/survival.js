@@ -86,7 +86,7 @@ SURV.powerTick = (dt, force) => {
 // ---------- Wetter: Regen, Nebel, Schneesturm ----------
 SURV.weather = (dt) => {
   const w = G.weather; w.fog = w.fog || 0; w.snow = w.snow || 0; w.t -= dt;
-  if (w.t <= 0) { w.t = R.range(70, 220); const r = R(); w.kind = r < 0.5 ? 'klar' : r < 0.72 ? 'regen' : r < 0.88 ? 'nebel' : 'schnee'; w.target = w.kind === 'regen' ? R.range(0.4, 1) : 0; w.fogT = w.kind === 'nebel' ? R.range(0.6, 1) : w.kind === 'schnee' ? 0.45 : 0; w.snowT = w.kind === 'schnee' ? R.range(0.6, 1) : 0;
+  if (w.t <= 0) { w.t = R.range(70, 220); const r = R(); w.kind = w.next || (r < 0.5 ? 'klar' : r < 0.72 ? 'regen' : r < 0.88 ? 'nebel' : 'schnee'); w.next = null; w.target = w.kind === 'regen' ? R.range(0.4, 1) : 0; w.fogT = w.kind === 'nebel' ? R.range(0.6, 1) : w.kind === 'schnee' ? 0.45 : 0; w.snowT = w.kind === 'schnee' ? R.range(0.6, 1) : 0;
     if (w.kind === 'nebel') msg('🌫 Dichter Nebel zieht auf – Zombies sehen schlechter, du aber auch.'); if (w.kind === 'schnee') msg('❄ Ein Schneesturm kommt! Du wirst langsamer und brauchst mehr Essen.', 'warn'); }
   w.rain += (w.target - w.rain) * dt * 0.1; w.fog += ((w.fogT || 0) - w.fog) * dt * 0.08; w.snow += ((w.snowT || 0) - w.snow) * dt * 0.08;
   AUDIO.setRain(G.scene === 'world' ? Math.max(w.rain, w.snow * 0.7) : w.rain * 0.3);

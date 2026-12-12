@@ -109,6 +109,7 @@ function interiorSolid(I, x, y, r) { // Kreis gegen Wände/Möbel -> Push
     const p = circleOBB(x + px, y + py, r, { x: tx * T + T / 2, y: ty * T + T / 2, w: T, h: T, a: 0 }); if (p) { px += p[0]; py += p[1]; }
   }
   for (const f of I.furn) { if (!f.solid) continue; const p = circleOBB(x + px, y + py, r, { x: (f.x + f.w / 2) * T, y: (f.y + f.h / 2) * T, w: f.w * T - 4, h: f.h * T - 4, a: 0 }); if (p) { px += p[0]; py += p[1]; } }
+  if (typeof DET !== 'undefined') return DET.solid(I, x, y, r, px, py);
   return [px, py];
 }
 

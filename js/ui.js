@@ -175,17 +175,20 @@ const UI = {
     const row = document.createElement('div'); row.className = 'row'; det.appendChild(row);
     const btn = (t, fn, acc) => { const b = document.createElement('button'); b.className = 'btn' + (acc ? ' acc' : ''); b.textContent = t; b.onclick = fn; row.appendChild(b); };
     if (s.equip) { btn('Ablegen', () => { if (P.inv.filter(Boolean).length >= BASE_SLOTS + (s.equip === 'backpack' ? 0 : (P.backpack ? ITEMS[P.backpack.id].slots : 0))) { msg('Kein Platz zum Ablegen.', 'warn'); return; } P[s.equip] = null; if (s.equip === 'backpack') { P.look.backpack = null; fitInventory(); } else P.look.vest = null; invAdd(it); UI.sel = null; UI.renderInv(); }); return; }
-    const use = { weapon: P.weapon === it ? 'Wegstecken' : 'Ausrüsten', food: 'Essen', drink: 'Trinken', med: 'Benutzen', backpack: 'Anlegen', armor: 'Anlegen', fuel: 'Auto betanken' }[d.cat] || (d.repair ? 'Auto reparieren' : d.battery ? 'Lampe laden' : null);
+    const use = { weapon: P.weapon === it ? 'Wegstecken' : 'Ausrüsten', food: 'Essen', drink: 'Trinken', med: 'Benutzen', backpack: 'Anlegen', armor: 'Anlegen', fuel: 'Auto betanken' }[d.cat] || (d.repair ? 'Auto reparieren' : d.battery ? 'Lampe laden' : d.radio ? 'Einschalten' : d.clean ? 'Waffe reinigen' : null);
     if (use) btn(use, () => { useItem(it); if (!P.inv.includes(it)) UI.sel = null; UI.renderInv(); }, true);
     if (d.w && d.w.type === 'gun' && it.ammo > 0) btn('Entladen', () => { const a = it.ammo; it.ammo = 0; if (!invAdd(mkItem(d.w.ammo, a))) { it.ammo = a; msg('Kein Platz', 'warn'); } UI.renderInv(); });
     if (it.q > 1) btn('Hälfte teilen', () => { const n = Math.floor(it.q / 2); if (P.inv.filter(Boolean).length >= cap()) { msg('Kein Platz', 'warn'); return; } it.q -= n; const ni = P.inv.findIndex(x => !x); P.inv[ni] = { id: it.id, q: n }; UI.renderInv(); });
-    btn('Fallen lassen', () => { dropItem(it); UI.sel = null; UI.renderInv(); });
+    if (d.w && d.w.type === 'gun' && (it.dr > 0.05 || it.jam) && invCount('putzzeug')) btn('Reinigen', () => { DET.clean(P.inv.find(i => i && i.id === 'putzzeug')); UI.renderInv(); });
+    btn('Werfen', () => { UI.close(); DET.throw(it); UI.sel = null; });
+    btn(DET.surface() ? 'Auf Tisch legen' : 'Fallen lassen', () => { dropItem(it); UI.sel = null; UI.renderInv(); });
   },
   desc(it) {
     const d = ITEMS[it.id]; const parts = [];
     if (d.w) { const w = XTR.w(it); if (it.tr || it.lg) parts.push(XTR.desc(it)); if (w.type === 'gun') parts.push(`Schusswaffe · ${ITEMS[w.ammo].n} · Magazin ${it.ammo}/${w.mag} · Schaden ${Math.round(w.dmg)}${w.pellets ? '×' + w.pellets : ''} · ${w.auto ? 'Vollautomatisch' : 'Halbautomatisch'} · Lautstärke ${w.noise} m`); else parts.push(`Nahkampf · Schaden ${Math.round(w.dmg)} · leise`); }
     { const f = Math.round((d.food || 0) + Math.max(0, d.water || 0) * 0.7); if (f) parts.push(`Hunger +${f}`); } if (d.hp) parts.push(`Gesundheit +${d.hp}`); if (d.rad) parts.push(`Strahlung ${d.rad > 0 ? '+' : ''}${d.rad}`); if (d.allw) parts.push('versorgt alle Wunden + Brüche'); else if (d.bleed) parts.push('verbindet eine Wunde'); if (d.splint) parts.push('schient einen Knochenbruch'); if (d.cure) parts.push('heilt Infektionen'); if (d.stam) parts.push('füllt Ausdauer');
     if (d.slots) parts.push(`+${d.slots} Inventarplätze`); if (d.armor) parts.push(`−${d.armor * 100}% Schaden`); if (d.fuel) parts.push('10 Liter Benzin für ein Auto in der Nähe'); if (d.repair) parts.push(`repariert Autos um ${d.repair}%`); if (d.battery) parts.push('lädt die Taschenlampe'); if (d.bp) parts.push(XTR.hasBp(d.bp) ? 'Bauplan schon bekannt – verkaufen' : 'Doppelklick: Bauplan lernen (schaltet ein neues Bauteil frei)');
+    if (d.raw) parts.push('roh – am Feuer braten (sonst wird dir übel)'); if (d.radio) parts.push('Doppelklick: Radio einschalten – 5 Frequenzen'); if (d.clean) parts.push('reinigt deine schmutzigste Schusswaffe (keine Ladehemmungen)'); if (d.w) { const t = DET.dirtTxt(it); if (t) parts.push(t); }
     parts.push(`Wert: ${Math.max(1, Math.round(d.v))} D-Mark`); return parts.join(' · ');
   },
   openLoot(list, title, deposit, max) {
@@ -247,7 +250,7 @@ const UI = {
   hud() {
     UI.hudT -= 1; const setBar = (id, v, low) => { const el = $(id); el.querySelector('i').style.width = clamp(v, 0, 100) + '%'; el.classList.toggle('low', !!low); };
     setBar('st-hp', P.hp, P.hp < 25); setBar('st-food', P.food, P.food < 15); setBar('st-water', P.water, P.water < 15); setBar('st-stam', P.stam); setBar('st-rad', P.rad, P.rad > 60);
-    const fx = []; for (const w of P.wounds || []) fx.push(WOUNDS[w.k].n + (w.b ? ' (verbunden)' : WOUNDS[w.k].bl ? ' – blutet!' : '')); if (P.infect > 1) fx.push('Infektion ' + (P.infect | 0) + '%'); { const aw = awakeDays(); if (aw >= 6) fx.push('Halluzinationen – schlafen!'); else if (aw >= 4) fx.push('Übermüdet (' + aw + ' Tage wach)'); } if (P.food <= 0) fx.push('Verhungern'); if (P.rad > 40) fx.push('Strahlenkrank'); if (P.lamp) fx.push('Lampe ' + (P.battery | 0) + '%'); $('status-fx').textContent = fx.join(' · ');
+    const fx = []; for (const w of P.wounds || []) fx.push(WOUNDS[w.k].n + (w.b ? ' (verbunden)' : WOUNDS[w.k].bl ? ' – blutet!' : '')); if (P.infect > 1) fx.push('Infektion ' + (P.infect | 0) + '%'); { const aw = awakeDays(); if (aw >= 6) fx.push('Halluzinationen – schlafen!'); else if (aw >= 4) fx.push('Übermüdet (' + aw + ' Tage wach)'); } if (P.food <= 0) fx.push('Verhungern'); if (P.rad > 40) fx.push('Strahlenkrank'); if (P.lamp) fx.push('Lampe ' + (P.battery | 0) + '%'); DET.fx(fx); { const w = P.weapon; if (w && w.jam) fx.push('⚠ Ladehemmung (R)'); } $('status-fx').textContent = fx.join(' · ');
     if (UI.hudT > 0) return; UI.hudT = 6; document.body.classList.toggle('admin', !!NET.admin);
     $('clock').textContent = timeStr() + (EV.name() ? ' · ⚡ ' + EV.name() : '') + (SURV.weatherName() ? ' · ' + SURV.weatherName() : '') + (G.scene === 'world' && isNight() ? ' · 🌙' : ''); $('caps').querySelector('b').textContent = P.caps;
     // Minimap

@@ -57,7 +57,7 @@ function invTake(id, n) { let left = n; for (let i = 0; i < P.inv.length && left
 function invRemove(it) { const i = P.inv.indexOf(it); if (i >= 0) P.inv[i] = null; if (P.weapon === it) P.weapon = null; }
 function dropItem(it, x = P.x, y = P.y) {
   invRemove(it); const e = { x: x + R.range(-12, 12), y: y + R.range(-12, 12), a: R.range(0, TAU), item: it };
-  if (G.scene === 'interior') G.I.items.push(e); else { WORLD.items.push(e); WORLD.ihash.insert(e, e.x, e.y, e.x, e.y); }
+  if (G.scene === 'interior') { DET.onDrop(e); G.I.items.push(e); } else { WORLD.items.push(e); WORLD.ihash.insert(e, e.x, e.y, e.x, e.y); }
 }
 function fitInventory() { // nach Rucksackwechsel überzählige Sachen fallen lassen
   const c = cap(); const keep = P.inv.filter(Boolean); const over = [];
@@ -72,12 +72,14 @@ function useItem(it) {
   if (d.cat === 'armor') { const old = P.armor; invRemove(it); P.armor = it; if (old && !invAdd(old)) { P.inv.push(old); dropItem(old); } P.look.vest = d.col || '#263238'; P.look.helmet = !!d.helmet; msg(d.n + ' angelegt (' + Math.round(d.armor * 100) + ' % Schutz' + (d.rad ? ', ' + Math.round(d.rad * 100) + ' % Strahlenschutz' : '') + (d.slow ? ', etwas langsamer' : '') + ')', 'good'); return; }
   if (d.cat === 'food' || d.cat === 'drink' || d.cat === 'med') {
     { const f = (d.food || 0) + Math.max(0, d.water || 0) * 0.7; if (f) P.food = clamp(P.food + f, 0, 100); } P.water = 100;
-    if (d.hp) P.hp = clamp(P.hp + d.hp, 0, 100); if (d.rad) P.rad = clamp(P.rad + d.rad, 0, 100); if (d.stam) P.stam = 100; if ((d.bleed || d.splint || d.cure) && !treatWounds(d)) return;
+    if (d.raw) DET.raw(); if (d.hp) P.hp = clamp(P.hp + d.hp, 0, 100); if (d.rad) P.rad = clamp(P.rad + d.rad, 0, 100); if (d.stam) P.stam = 100; if ((d.bleed || d.splint || d.cure) && !treatWounds(d)) return;
     (d.cat === 'drink' ? AUDIO.S.drink : AUDIO.S.eat)(); msg(d.n + ' verbraucht'); it.q--; if (it.q <= 0) invRemove(it); return;
   }
   if (d.cat === 'fuel') { const c = P.car || nearestCar(120); if (!c) { msg('Kein Auto in der Nähe zum Tanken', 'warn'); return; } if (c.wreck) { msg('Das Wrack fährt nie wieder.', 'warn'); return; } const add = Math.min(it.fuel, c.maxFuel - c.fuel); c.fuel += add; invRemove(it); invAdd(mkItem('leerkanister')); msg(`${add.toFixed(0)} L getankt – Tank: ${c.fuel.toFixed(0)} L`, 'good'); AUDIO.S.drink(); return; }
   if (d.repair) { const c = P.car || nearestCar(120); if (!c || c.wreck) { msg('Kein reparierbares Auto in der Nähe', 'warn'); return; } c.hp = Math.min(100, c.hp + d.repair); it.q--; if (it.q <= 0) invRemove(it); msg('Auto repariert: ' + (c.hp | 0) + '%', 'good'); return; }
   if (d.lure) { SURV.throwLure(it); return; }
+  if (d.radio) { DET.radio(); return; }
+  if (d.clean) { DET.clean(it); return; }
   if (d.bp) { XTR.learn(it); return; }
   if (d.battery) { P.battery = Math.min(100, P.battery + d.battery); it.q--; if (it.q <= 0) invRemove(it); msg('Taschenlampe geladen: ' + (P.battery | 0) + '%', 'good'); return; }
   msg('Das kann man nur verkaufen.');
@@ -152,10 +154,10 @@ function hitZombie(z, dmg, ax, ay, knock, list) {
     z.hurt = true; if (z.hp > 0 || !z.alive) return;
     z.alive = false; z.deadT = 0; G.stats.hunted = (G.stats.hunted || 0) + 1; AUDIO.S.splat();
     const drop = id => { const e = { x: z.x + R.range(-14, 14), y: z.y + R.range(-14, 14), a: R.range(0, TAU), item: mkItem(id) }; if (G.scene === 'interior') G.I.items.push(e); else { WORLD.items.push(e); WORLD.ihash.insert(e, e.x, e.y, e.x, e.y); } };
-    for (let i = 0; i < z.T.meat; i++) drop('fleisch'); for (let i = 0; i < z.T.fur; i++) drop('fell');
-    addDecal(z.x, z.y, 'pool', '#4a0606', 12 * z.T.scale); hintOnce('hunt', `${z.T.n} erlegt – Fleisch${z.T.fur ? ' und Fell' : ''} liegen am Boden.`); return;
+    for (let i = 0; i < z.T.meat; i++) drop('rohfleisch'); for (let i = 0; i < z.T.fur; i++) drop('fell');
+    addDecal(z.x, z.y, 'pool', '#4a0606', 12 * z.T.scale); hintOnce('hunt', `${z.T.n} erlegt – rohes Fleisch${z.T.fur ? ' und Fell' : ''} liegen am Boden. Am Feuer braten!`); return;
   }
-  if (z.hp <= 0 && z.alive) {
+  if (z.hp <= 0 && z.alive) { DET.onKill(z, P.swingT > 0);
     z.alive = false; z.deadT = 0; if (z.migr) SURV.migrKill(z); if (z.T.boom) ZB.burst(z, list || G.zombies); if (z.T.boss) ZB.mutantDrop(z); if (z.T.human) G.stats.enemies = (G.stats.enemies || 0) + 1; else G.stats.kills++; MIS.onKill(z); FAC.onKill(z); AUDIO.S.splat();
     const corpse = z.T.human ? { x: z.x, y: z.y, a: Math.atan2(ay, ax), kind: 'soldier', look: z.look, loot: rollLoot(z.T.loot || 'corpse_soldier', R, R.int(2, 4)).concat(R() < (z.T.loot ? 0.6 : 0.45) && ITEMS[z.gun] ? [Object.assign(mkItem(z.gun), { ammo: R.int(3, ITEMS[z.gun].w.mag) })] : []), searched: false, fresh: 1, seed: R.int(1, 1e9) } : { x: z.x, y: z.y, a: Math.atan2(ay, ax), kind: 'zombie', zt: z.type, look: z.look, scale: z.T.scale, loot: rollLoot('zombie', R, R.int(0, 2)), searched: false, fresh: 1 };
     if (z.bk !== undefined) { const B = WORLD.ebunkers[z.bk]; const st = ebState(z.bk); st.killed++; if (!G.zombies.some(o => o.bk === z.bk && o.alive && o !== z)) { msg(`★ ${B.n} eingenommen! +150 D-Mark. Drinnen wartet die Beute.`, 'good'); P.caps += 150; G.stats.bases = (G.stats.bases || 0) + 1; } }
@@ -187,6 +189,7 @@ function fire() {
     return;
   }
   if (it.ammo <= 0) { AUDIO.S.empty(); P.fireT = 0.25; if (invCount(d.ammo) > 0 || it.horde) reload(); else msg('Keine Munition: ' + ITEMS[d.ammo].n, 'warn'); return; }
+  if (DET.jam(it, d)) return;
   it.ammo--; P.fireT = 1 / d.rate; P.kick = 4; P.flash = 0.06; G.cam.shake = Math.max(G.cam.shake, 2 + d.recoil * 20);
   AUDIO.S.shot(it.id); noise(P.x, P.y, d.noise * 1.5); SURV.shotCall(d.noise); if (typeof NET !== 'undefined') NET.shot(it.id);
   const mx = P.x + Math.cos(P.a) * 22, my = P.y + Math.sin(P.a) * 22;
@@ -198,23 +201,24 @@ function fire() {
   P.a += R.range(-d.recoil, d.recoil) * (1 - perk('schuetze') * 0.1);
 }
 function shootRay(ox, oy, a, d) {
-  const dx = Math.cos(a), dy = Math.sin(a); let maxT = d.range; let pierce = d.pierce || 1;
+  const dx = Math.cos(a), dy = Math.sin(a); let maxT = d.range; let pierce = d.pierce || 1; let wallT = null;
   // Wände
   if (G.scene === 'world') { if (!d.air) {
     for (const b of WORLD.bhash.query(Math.min(ox, ox + dx * maxT) - 10, Math.min(oy, oy + dy * maxT) - 10, Math.max(ox, ox + dx * maxT) + 10, Math.max(oy, oy + dy * maxT) + 10)) { const t = rayOBB(ox, oy, dx, dy, b); if (t < maxT) maxT = t; }
     if (!d.noCars) for (const c of WORLD.cars) { if (Math.abs(c.x - ox) > maxT + 60 || Math.abs(c.y - oy) > maxT + 60) continue; const t = rayOBB(ox, oy, dx, dy, c); if (t < maxT) { maxT = t; } }
-  } } else { for (let t = 0; t < maxT; t += 8) { const x = ox + dx * t, y = oy + dy * t; const tx = Math.floor(x / T), ty = Math.floor(y / T); if (tx < 0 || ty < 0 || tx >= G.I.W || ty >= G.I.H || G.I.grid[ty][tx] === 1) { maxT = t; break; } } }
+  } } else { for (let t = 0; t < maxT; t += 8) { const x = ox + dx * t, y = oy + dy * t; const tx = Math.floor(x / T), ty = Math.floor(y / T); if (tx < 0 || ty < 0 || tx >= G.I.W || ty >= G.I.H || G.I.grid[ty][tx] === 1 || DET.doorAt(G.I, tx, ty)) { maxT = t; wallT = [tx, ty]; break; } } }
   const list = G.scene === 'interior' ? G.I.zombies : G.zombies;
   const hits = [];
   for (const z of list) { if (!z.alive) continue; const rr = 9 * z.T.scale; const fx = z.x - ox, fy = z.y - oy; const t = fx * dx + fy * dy; if (t < 0 || t > maxT) continue; const px = fx - dx * t, py = fy - dy * t; if (px * px + py * py < rr * rr) hits.push([t, z]); }
   hits.sort((a, b) => a[0] - b[0]);
   let end = maxT;
   for (const [t, z] of hits) { const fall = clamp(1 - t / d.range * 0.4, 0.5, 1); hitZombie(z, d.dmg * fall * R.range(0.9, 1.1), dx, dy, 60, list); if (--pierce <= 0) { end = t; break; } }
+  if (end === maxT && wallT) DET.rayWall(wallT[0], wallT[1]);
   if (end === maxT) for (let i = 0; i < 4; i++) G.parts.push({ t: 'spark', x: ox + dx * maxT, y: oy + dy * maxT, vx: R.range(-80, 80) - dx * 60, vy: R.range(-80, 80) - dy * 60, life: R.range(0.1, 0.3) });
   G.tracers.push({ x0: ox, y0: oy, x1: ox + dx * end, y1: oy + dy * end, life: 0.07 });
 }
 function reload() {
-  const it = P.weapon; if (!it) return; const d = XTR.w(it); if (d.type !== 'gun' || P.reloadT > 0) return;
+  const it = P.weapon; if (!it) return; const d = XTR.w(it); if (d.type !== 'gun' || P.reloadT > 0) return; if (DET.unjam(it)) return;
   const need = d.mag - it.ammo; if (need <= 0) return; if (it.horde) { P.reloadT = d.reload * 0.6; AUDIO.S.reload(); P.reloadDone = () => { it.ammo = d.mag; }; return; } const have = invCount(d.ammo); if (!have) { msg('Keine ' + ITEMS[d.ammo].n, 'warn'); return; }
   P.reloadT = d.reload; AUDIO.S.reload(); noise(P.x, P.y, 120);
   P.reloadDone = () => { const got = invTake(d.ammo, need); it.ammo += got; };
@@ -239,10 +243,11 @@ function findInteract() {
     let best = null, bd = 48;
     for (const f of I.furn) { const cx = clamp(P.x, f.x * T, (f.x + f.w) * T), cy = clamp(P.y, f.y * T, (f.y + f.h) * T); const d = dist(P.x, P.y, cx, cy); if (d < bd) { if (f.type === 'trader') { best = { t: 'shop', label: '[E] Mit Kalle handeln' }; bd = d; } else if (f.type === 'radio') { best = { t: 'talk', label: MIS.canDeliver().length ? '[E] Jana: Lieferung abgeben' : '[E] Mit Jana sprechen (Aufträge)' }; bd = d; } else if (f.type === 'terminal') { best = { t: 'terminal', label: '[E] Terminal: Menü, Rangliste & Aufträge' }; bd = d; } else if (f.type === 'cot' && I.safe) { best = { t: 'sleep', label: '[E] Schlafen bis zum Morgen (speichert)' }; bd = d; } else if (f.type === 'train' || f.type === 'switch') { best = W2.furnIt(f); bd = d; } else if (f.type === 'dossier') { best = { t: 'lore', f, label: (WILD.read().includes(f.ch) ? '[E] Geheimakte nochmal lesen' : '[E] Geheimakte lesen') }; bd = d; } else if (f.type === 'stash') { best = { t: 'stash', f, label: `[E] Lager öffnen (${(G.storage || []).length}/${STORE_MAX})` }; bd = d; } else if (f.loot && isLocked(f, f.type)) { best = lockedIt(f, f.n, { t: 'search', f }); bd = d; } else if (f.loot) { best = { t: 'search', f, label: f.searched ? `[E] ${f.n} (durchsucht${f.loot.length ? ', ' + f.loot.length + ' übrig' : ''})` : `[E halten] ${f.n} durchsuchen`, dur: f.searched ? 0 : 1.3 }; bd = d; } } }
     for (const c of (I.corpses || [])) { const d = dist(P.x, P.y, c.x, c.y); if (d < 30 && d < bd) { best = { t: 'corpse', c, label: c.searched ? '[E] Leiche (durchsucht)' : '[E halten] Leiche durchsuchen', dur: c.searched ? 0 : 1.5 }; bd = d; } }
+    { const di = DET.interactI(best ? bd : 48); if (di) { best = di; bd = 0; } }
     for (const g of I.items) { const d = dist(P.x, P.y, g.x, g.y); if (d < 30 && d < bd + 10) { best = { t: 'pickup', g, label: (ITEMS[g.item.id].cat === 'weapon' && P.weapon ? '[E] Tauschen: ' + ITEMS[P.weapon.id].n + ' → ' : '[E] Aufheben: ') + ITEMS[g.item.id].n + (g.item.q > 1 ? ' ×' + g.item.q : '') }; bd = d; } }
     return best;
   }
-  { const w = QST.interact() || WILD.interact() || VEH.interact() || XTR.interact() || FAC.interact(); if (w) return w; }
+  { const w = QST.interact() || WILD.interact() || VEH.interact() || XTR.interact() || FAC.interact() || DET.interact(); if (w) return w; }
   let best = null, bd = 55;
   for (const g of WORLD.ihash.query(P.x - 60, P.y - 60, P.x + 60, P.y + 60)) { const d = dist(P.x, P.y, g.x, g.y); if (d < bd) { best = { t: 'pickup', g, label: (ITEMS[g.item.id].cat === 'weapon' && P.weapon ? '[E] Tauschen: ' + ITEMS[P.weapon.id].n + ' → ' : '[E] Aufheben: ') + ITEMS[g.item.id].n + (g.item.q > 1 ? ' ×' + g.item.q : '') }; bd = d; } }
   if (best) return best;
@@ -285,6 +290,7 @@ function interact(it, hold) {
     case 'subway': W2.subwayMenu(); break;
     case 'trailer': VEH.openTrailer(); break;
     case 'xtr': XTR.act(it); break;
+    case 'det': if (it.tap) it.tap(); break;
     case 'fac': FAC.act(it); break;
     case 'power': W2.repairPower(); break;
     case 'sleep': goSleep(it.bed); break;
@@ -292,6 +298,7 @@ function interact(it, hold) {
   }
 }
 function startSearch(it) {
+  if (it.fin) { G.search = { target: {}, t: 0, dur: it.dur, title: it.title || '', verb: it.verb || '', fin: it.fin, pry: !!it.pry }; if (it.pry) AUDIO.S.hit(); else AUDIO.S.search(); return; }
   if (it.t === 'quest') { G.search = { target: {}, t: 0, dur: it.dur, title: it.title, verb: it.verb, pry: !!it.pry, quest: it }; if (it.pry) AUDIO.S.hit(); else AUDIO.S.search(); return; }
   if (it.pry && it.b) { G.search = { target: it.b, t: 0, dur: 3 * (1 - perk('einbrecher') * 0.15), title: 'Tür', pry: true, door: true }; AUDIO.S.hit(); msg('Brechstange an der Tür angesetzt …'); return; }
   const target = it.f || it.c; const title = it.t === 'corpse' ? 'Leiche' : it.t === 'carloot' || it.t === 'car' ? 'Auto' : it.f.n;
@@ -309,7 +316,7 @@ function pryLure() {
     G.zombies.push(z); n++; }
   if (n) msg('Der Lärm lockt Zombies an!', 'warn');
 }
-function finishSearch() { const s = G.search; G.search = null; if (s.pry) pryLure(); if (s.quest) { QST.finish(s.quest); return; } if (s.door) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 600); G.cam.shake = 4; msg('Tür aufgebrochen!', 'good'); enterBuilding(s.target); return; } if (s.pry) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 420); G.cam.shake = Math.max(G.cam.shake, 3); msg('Aufgebrochen! Verschlossene Behälter haben mehr Beute.', 'good'); } s.target.searched = true; G.stats.looted++; MIS.onSearch(); noise(P.x, P.y, 120); if (G.I && G.I.furn.includes(s.target)) G.I.cv = null; if (s.target.loot && R() < perk('pluenderer') * 0.08) s.target.loot.push(...rollLoot(s.target.table || 'car', R, 1)); SURV.nightBonus(s); UI.openLoot(s.target.loot, s.title); }
+function finishSearch() { const s = G.search; G.search = null; if (s.pry) pryLure(); if (s.fin) { s.fin(); return; } if (s.quest) { QST.finish(s.quest); return; } if (s.door) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 600); G.cam.shake = 4; msg('Tür aufgebrochen!', 'good'); enterBuilding(s.target); return; } if (s.pry) { s.target.locked = false; AUDIO.S.crash(); noise(P.x, P.y, 420); G.cam.shake = Math.max(G.cam.shake, 3); msg('Aufgebrochen! Verschlossene Behälter haben mehr Beute.', 'good'); } s.target.searched = true; G.stats.looted++; MIS.onSearch(); noise(P.x, P.y, 120); if (G.I && G.I.furn.includes(s.target)) G.I.cv = null; if (s.target.loot && R() < perk('pluenderer') * 0.08) s.target.loot.push(...rollLoot(s.target.table || 'car', R, 1)); SURV.nightBonus(s); UI.openLoot(s.target.loot, s.title); }
 
 // ---------- Gebäude ----------
 function enterBuilding(b) {
@@ -445,7 +452,7 @@ function updateZombies(list, dt, interior) {
     z.flash = Math.max(0, z.flash - dt * 5); z.atk -= dt;
     const d = dist(z.x, z.y, px, py);
     z.losT = (z.losT || 0) - dt;
-    if (z.losT <= 0) { z.losT = 0.25 + R() * 0.2; const sight = z.T.sight * (1 - perk('leise') * 0.06) * (night ? (P.lamp ? 1.6 : 0.65) : 1) * (interior ? 1 : SURV.sightMul()) * (P.car ? 1.5 : 1) * (P.sneak && !P.car ? 0.45 * LIFE.sneakK() : 1) * ZB.sightMul(z) * LIFE.sightK(); if (d < (z.beh === 'sleep' ? 22 : 45) || (d < sight && (interior || losClear(z.x, z.y, px, py)))) { if (z.state !== 'chase') { if (d < 1200) AUDIO.S.groan(panOf(z.x, z.y), 0.3); } z.state = 'chase'; z.lost = 0; ZB.wake(z); } else if (z.state === 'chase') { z.lost = (z.lost || 0) + 0.3; if (z.lost > 4) { z.state = 'investigate'; z.tx = px; z.ty = py; z.inv = 8; } } }
+    if (z.losT <= 0) { z.losT = 0.25 + R() * 0.2; const sight = z.T.sight * (1 - perk('leise') * 0.06) * (night ? (P.lamp ? 1.6 : 0.65) : 1) * (interior ? 1 : SURV.sightMul()) * (P.car ? 1.5 : 1) * (P.sneak && !P.car ? 0.45 * LIFE.sneakK() : 1) * ZB.sightMul(z) * LIFE.sightK() * DET.sightK(); if (d < (z.beh === 'sleep' ? 22 : 45) || (d < sight && (interior || losClear(z.x, z.y, px, py)))) { if (z.state !== 'chase') { if (d < 1200) AUDIO.S.groan(panOf(z.x, z.y), 0.3); } z.state = 'chase'; z.lost = 0; ZB.wake(z); } else if (z.state === 'chase') { z.lost = (z.lost || 0) + 0.3; if (z.lost > 4) { z.state = 'investigate'; z.tx = px; z.ty = py; z.inv = 8; } } }
     if (z.lurk) { if (d < 140 && !z.ghost) { z.lurk = false; z.lunge = 1.3; z.state = 'chase'; AUDIO.S.groan(panOf(z.x, z.y), 0.9); G.cam.shake = Math.max(G.cam.shake, 3); hintOnce('crawl', 'Ein Kriecher hat am Boden gelauert!'); } else continue; }
     let tx = z.x, ty = z.y, spd = z.spd, zs = null; if (z.lunge > 0) { z.lunge -= dt; spd *= 4.5; }
     if (z.horde) { z.state = 'chase'; z.see = true; }
@@ -807,13 +814,15 @@ function keyAction(k, down) {
   if (down && k === 'n' && NET.admin) { adminFly(); return; }
   if (down && k === 'o' && NET.admin) { UI.open('admin'); return; }
   if (down && (k === ' ' || k === 'jump') && !P.car && !(P.jz > 0) && !G.search) { P.jv = 290; P.jz = 0.01; AUDIO.S.step(); return; }
-  if (!down) { if (k === 'e' && eHold) { const it = eHold; eHold = null; if (G.search) { G.search = null; } else { const tg = it.f || it.c; if (tg && tg.searched) UI.openLoot(tg.loot, it.t === 'corpse' ? 'Leiche' : it.f ? it.f.n : 'Auto'); } } return; }
+  if (!down) { if (k === 'e' && eHold) { const it = eHold; eHold = null; if (G.search) { G.search = null; } else if (it.tap) { it.tap(); } else { const tg = it.f || it.c; if (tg && tg.searched) UI.openLoot(tg.loot, it.t === 'corpse' ? 'Leiche' : it.f ? it.f.n : 'Auto'); } } return; }
   switch (k) {
     case 'e': { const it = findInteract(); if (!it) break; if (it.dur !== undefined) { eHold = it; eHold.time = performance.now(); } else interact(it); break; }
     case 'f': { if (P.car) exitCar(); else if (P.ride) SOC.unride(); else if (G.scene === 'world') { const h = nearHeli(); if (h) { enterCar(h); msg('Heli: Stick = fliegen · Springen/Leertaste = steigen · Schleichen/C = sinken · Feuer = MG · R = Rakete', 'good'); break; } const c = nearestCar(45) || VEH.nearBoat(); if (c && !c.wreck) enterCar(c); } break; }
     case 'r': if (P.car && P.car.heli) heliRocket(); else reload(); break;
     case 'tab': case 'i': UI.open('inv'); break;
     case 'm': UI.open('map'); break;
+    case 't': DET.throwKey(); break;
+    case 'z': DET.togglePose(); break;
     case 'k': UI.open('rank'); break;
     case 'u': UI.open('perks'); break;
     case 'b': BUILD.open(); break;
@@ -861,13 +870,14 @@ function update(dt) {
     const sprint = (KEY['shift'] || TOUCH.sprint || TOUCH.stickSprint) && !hasBreak() && !P.aiming && !P.sneak && P.stam > 1 && ml > 0.1; P.sprinting = sprint;
     const spd = (sprint ? 175 : 105) * SURV.moveMul() * (P.hp < 25 ? 0.8 : 1) * (hasBreak() ? 0.62 : 1) * (G.sleeping ? 0 : 1) * (G.search ? 0 : 1) * (P.aiming ? 0.55 : 1) * (P.sneak ? 0.5 : 1) * (1 + perk('flink') * 0.04) * (P.armor && ITEMS[P.armor.id].slow ? 1 - ITEMS[P.armor.id].slow : 1) * (P.weapon && ITEMS[P.weapon.id].w && ITEMS[P.weapon.id].w.heavy ? 1 - ITEMS[P.weapon.id].w.heavy * 0.5 : 1);
     if (sprint) { P.stam -= dt * 18 * (1 - perk('ausdauer') * 0.12); noise(P.x, P.y, 260); } else P.stam = Math.min(100, P.stam + dt * (1 + perk('ausdauer') * 0.1) * (ml > 0.1 ? 9 : 16));
+    if (P.pose) { if (ml > 0.3 || P.jz > 0) DET.stand(); else { mx = my = 0; } }
     if (P.ride) SOC.rideMove(dt); else if (P.fly && G.scene === 'world') { const fs = (KEY['shift'] || TOUCH.sprint) ? 3.2 : 1.8; P.x += mx * 175 * fs * dt; P.y += my * 175 * fs * dt; const up = (KEY[' '] || KEY['jump'] ? 1 : 0) - (KEY['c'] ? 1 : 0); P.bz = clamp((P.bz || 0) + up * 260 * dt, 0, 1400); }
     else if (G.scene === 'world') moveWorld(P, mx * spd * dt, my * spd * dt, 7, true);
     else { P.x += mx * spd * dt; P.y += my * spd * dt; const [qx, qy] = interiorSolid(G.I, P.x, P.y, 7); P.x += qx; P.y += qy; }
     P.moving = ml > 0.1 && !G.search; P.phase += ml * spd * dt * 0.16;
     if (P.moving && !P.sneak) { G.stepT -= dt * (sprint ? 1.6 : 1); if (G.stepT <= 0) { G.stepT = 0.38; AUDIO.S.step(); } }
   }
-  BUILD.updatePlayer(dt); FLEET.update(dt); VEH.update(dt); XTR.update(dt); FAC.update(dt); WILD.update(dt); QST.update(dt);
+  BUILD.updatePlayer(dt); FLEET.update(dt); VEH.update(dt); XTR.update(dt); FAC.update(dt); DET.update(dt); WILD.update(dt); QST.update(dt);
   if (G.build && !G.build.idle) { const pl = plotOf(P.x, P.y); if (G.scene !== 'world' || P.car || !pl || pl.id !== G.build.pid || !isMine(pl.id)) BUILD.exit(); else { const press = !panelOpen && (MOUSE.down || TOUCH.fire || TOUCH.fireTap); if (press && !G.build.held) BUILD.click(); G.build.held = press; } }
   if (P.jz > 0) { P.jv -= 1100 * dt; P.jz += P.jv * dt; if (P.jz <= 0) { P.jz = 0; P.jv = 0; AUDIO.S.step(); G.cam.shake = Math.max(G.cam.shake || 0, 1.5); } }
   // Zielen (rechte Maustaste / Touch-Knopf)
@@ -968,10 +978,10 @@ function overlay() {
 function save(silent) {
   if (G.mode !== 'play') return;
   try {
-    const ser = it => it && !it.horde ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel, tr: it.tr, lg: it.lg } : null;
+    const ser = it => it && !it.horde ? { id: it.id, q: it.q, ammo: it.ammo, fuel: it.fuel, tr: it.tr, lg: it.lg, dr: it.dr ? +it.dr.toFixed(3) : undefined, jam: it.jam || undefined } : null;
     const ints = {}; for (const [id, I] of INTERIORS) ints[id] = { f: I.furn.map(f => [f.searched ? 1 : 0, f.loot ? f.loot.map(ser) : null]), it: I.items.map(g => [g.x | 0, g.y | 0, ser(g.item)]), z: I.zombies.filter(z => z.alive).map(z => [z.x | 0, z.y | 0, z.type, z.hp | 0]) };
     const data = { v: 1, time: G.time, day: G.day, stats: G.stats, missions: G.missions || [], offers: G.offers || [], tj: !!G.talkedJana, storage: (G.storage || []).map(ser), tune: tune(), spawnSafe: G.spawnSafe || 0, sleepDay: G.sleepDay || G.day, perks: G.perks || {}, mats: G.mats || {}, god: !!G.god, npcs: (WORLD.npcs || []).filter(n => n.mode !== 'free').map(n => [n.id, n.mode, n.hp | 0, n.w]), heli: WORLD.heli ? [WORLD.heli.x | 0, WORLD.heli.y | 0, +WORLD.heli.a.toFixed(3), +WORLD.heli.fuel.toFixed(1), WORLD.heli.hp | 0, WORLD.heli.rockets, WORLD.heli.dead ? 1 : 0, G.heliOwned ? 1 : 0] : null, heliHome: G.heliHome || 'bunker', eb: [G.ebDay || 0, G.ebKilled || 0], mTrack: G.mTrack || 0, P: { x: P.x, y: P.y, hp: P.hp, food: P.food, water: P.water, stam: P.stam, rad: P.rad, bleed: P.bleed, wounds: (P.wounds || []).map(w => [w.k, w.t | 0, w.b ? 1 : 0]), infect: +(P.infect || 0).toFixed(1), caps: P.caps, battery: P.battery, inv: P.inv.map(ser), backpack: ser(P.backpack), armor: ser(P.armor), weapon: P.inv.indexOf(P.weapon), scene: G.scene, bid: G.I ? G.I.b.id : null, wp: G.worldPos },
-      surv: SURV.save(), wild: WILD.save(), farm: FARM.save(), life: LIFE.save(), qst: QST.save(), w2: W2.save(), veh: VEH.save(), xtr: XTR.save(), fac: FAC.save(), fleet: (FLEET.store(), fleet()), mainCar: G.mainCar || 0, spots: G.spots || {},
+      surv: SURV.save(), wild: WILD.save(), farm: FARM.save(), life: LIFE.save(), qst: QST.save(), w2: W2.save(), veh: VEH.save(), xtr: XTR.save(), fac: FAC.save(), det: DET.save(), fleet: (FLEET.store(), fleet()), mainCar: G.mainCar || 0, spots: G.spots || {},
       cars: WORLD.cars.filter(c => !c.spotCar && !c.evCar && !c.xCar).map(c => [c.x | 0, c.y | 0, +c.a.toFixed(3), +c.fuel.toFixed(2), c.hp | 0, c.searched ? 1 : 0, c.loot.map(ser)]),
       corpses: WORLD.corpses.map(c => [c.x | 0, c.y | 0, +c.a.toFixed(2), c.kind, c.searched ? 1 : 0, c.loot.map(ser), c.zt || 0, c.seed || 0, c.rot === undefined ? -1 : Math.round(c.rot)]),
       items: WORLD.items.map(g => [g.x | 0, g.y | 0, ser(g.item)]), ints };
@@ -981,8 +991,8 @@ function save(silent) {
 function load() {
   G.horde = null; G.hordePend = null;
   let data; try { data = JSON.parse(localStorage.getItem('fallout-empire-3d')); } catch (e) { return false; } if (!data) return false;
-  const de = o => o ? Object.assign({ id: o.id, q: o.q }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}, XTR.ex(o)) : null;
-  G.time = data.time; G.day = data.day; G.stats = data.stats || G.stats; G.missions = data.missions || null; G.offers = data.offers || null; G.talkedJana = !!data.tj; G.storage = (data.storage || []).map(de); G.tune = data.tune || null; G.spawnSafe = data.spawnSafe || 0; G.perks = data.perks || {}; G.mats = data.mats || {}; G.god = !!data.god; WILD.load(data.wild); FARM.load(data.farm); LIFE.load(data.life); QST.load(data.qst); W2.load(data.w2); XTR.load(data.xtr); FAC.load(data.fac); npcReset(); for (const [id, mode, hp, w] of data.npcs || []) { const n = WORLD.npcs.find(o => o.id === id); if (!n) continue; n.mode = mode; if (w && ITEMS[w] && ITEMS[w].w) n.w = w; n.hp = hp || 100; if (mode === 'bunker' || mode === 'base') { const [x, y] = npcHomeSpot(n); n.x = x; n.y = y; } else n.hidden = true; } G.heliOwned = false; if (data.heli && WORLD.heli) { const h = WORLD.heli; [h.x, h.y, h.a, h.fuel, h.hp, h.rockets] = data.heli; h.dead = !!data.heli[6]; G.heliOwned = !!data.heli[7]; G.heliHome = data.heliHome || 'bunker'; h.alt = 0; h.vz = 0; h.spd = 0; h.rot = 0; } [G.ebDay, G.ebKilled] = data.eb || [0, 0]; G.ebUp = false; G.mTrack = data.mTrack || 0;
+  const de = o => o ? Object.assign({ id: o.id, q: o.q }, o.ammo !== undefined ? { ammo: o.ammo } : {}, o.fuel !== undefined ? { fuel: o.fuel } : {}, XTR.ex(o), o.dr > 0 ? { dr: Math.min(1, +o.dr) } : {}, o.jam ? { jam: 1 } : {}) : null;
+  G.time = data.time; G.day = data.day; G.stats = data.stats || G.stats; G.missions = data.missions || null; G.offers = data.offers || null; G.talkedJana = !!data.tj; G.storage = (data.storage || []).map(de); G.tune = data.tune || null; G.spawnSafe = data.spawnSafe || 0; G.perks = data.perks || {}; G.mats = data.mats || {}; G.god = !!data.god; WILD.load(data.wild); FARM.load(data.farm); LIFE.load(data.life); QST.load(data.qst); W2.load(data.w2); XTR.load(data.xtr); FAC.load(data.fac); DET.load(data.det); npcReset(); for (const [id, mode, hp, w] of data.npcs || []) { const n = WORLD.npcs.find(o => o.id === id); if (!n) continue; n.mode = mode; if (w && ITEMS[w] && ITEMS[w].w) n.w = w; n.hp = hp || 100; if (mode === 'bunker' || mode === 'base') { const [x, y] = npcHomeSpot(n); n.x = x; n.y = y; } else n.hidden = true; } G.heliOwned = false; if (data.heli && WORLD.heli) { const h = WORLD.heli; [h.x, h.y, h.a, h.fuel, h.hp, h.rockets] = data.heli; h.dead = !!data.heli[6]; G.heliOwned = !!data.heli[7]; G.heliHome = data.heliHome || 'bunker'; h.alt = 0; h.vz = 0; h.spd = 0; h.rot = 0; } [G.ebDay, G.ebKilled] = data.eb || [0, 0]; G.ebUp = false; G.mTrack = data.mTrack || 0;
   const p = data.P; Object.assign(P, { x: p.x, y: p.y, hp: p.hp, food: p.food, water: p.water, stam: p.stam, rad: p.rad, bleed: 0, caps: p.caps, battery: p.battery }); P.wounds = (p.wounds || []).filter(w => WOUNDS[w[0]]).map(w => ({ k: w[0], t: w[1], b: !!w[2] })); if (!p.wounds && p.bleed) P.wounds.push({ k: 'kratz', t: 0, b: false }); P.infect = p.infect || 0; G.sleepDay = data.sleepDay || G.day; G.sleeping = null;
   P.inv = p.inv.map(de); P.backpack = de(p.backpack); P.armor = de(p.armor); P.weapon = p.weapon >= 0 ? P.inv[p.weapon] : null;
   if (P.backpack) P.look.backpack = { turnbeutel: '#1565c0', schulrucksack: '#7b1fa2', wanderrucksack: '#2e7d32', militaerrucksack: '#556b2f' }[P.backpack.id]; if (P.armor) { P.look.vest = ITEMS[P.armor.id].col || '#263238'; P.look.helmet = !!ITEMS[P.armor.id].helmet; }
@@ -1011,7 +1021,7 @@ function newGame() {
   const b = WORLD.bunker; const I = genInterior(b); G.scene = 'interior'; G.I = I; P.x = 9 * T; P.y = 8 * T;
   P.inv = []; for (let i = 0; i < cap(); i++) P.inv.push(null);
   invAdd(mkItem('brechstange')); const g = mkItem('glock'); g.ammo = 12; invAdd(g); invAdd(mkItem('9mm', 14)); invAdd(mkItem('wasser', 2)); invAdd(mkItem('suppe', 1)); invAdd(mkItem('verband', 2));
-  G.missions = []; G.offers = null; G.talkedJana = false; G.rankI = undefined; G.storage = []; G.tune = null; G.perks = {}; G.mats = {}; G.build = null; P.tower = null; P.bz = 0; npcReset(); G.spawnSafe = 0; G.heliOwned = false; G.heliHome = 'bunker'; FLEET.reset(); SURV.reset(); WILD.reset(); EV.reset(); FARM.reset(); LIFE.load(null); QST.reset(); W2.reset(); VEH.reset(); XTR.reset(); FAC.reset(); if (WORLD.heliBase) WORLD.heli = mkHeli(WORLD.heliBase); G.rockets = []; G.ebKilled = 0; G.ebDay = 0; G.ebUp = false; G.zombies = []; applyTune(); G.mTrack = 0; MIS.ensure();
+  G.missions = []; G.offers = null; G.talkedJana = false; G.rankI = undefined; G.storage = []; G.tune = null; G.perks = {}; G.mats = {}; G.build = null; P.tower = null; P.bz = 0; npcReset(); G.spawnSafe = 0; G.heliOwned = false; G.heliHome = 'bunker'; FLEET.reset(); SURV.reset(); WILD.reset(); EV.reset(); FARM.reset(); LIFE.load(null); QST.reset(); W2.reset(); VEH.reset(); XTR.reset(); DET.reset(); FAC.reset(); if (WORLD.heliBase) WORLD.heli = mkHeli(WORLD.heliBase); G.rockets = []; G.ebKilled = 0; G.ebDay = 0; G.ebUp = false; G.zombies = []; applyTune(); G.mTrack = 0; MIS.ensure();
   P.weapon = P.inv[0]; msg('Du bist im Bunker Volkardey. Kalle handelt, Jana am Funkgerät hat Aufträge für dich.', 'good');
 }
 let last = 0;

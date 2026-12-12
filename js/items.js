@@ -74,6 +74,8 @@ const ITEMS = {
   bp_turret: { n: 'Bauplan: Selbstschussanlage', cat: 'misc', stack: 1, v: 200, bp: 'turret' },
   bp_efence: { n: 'Bauplan: Elektrozaun', cat: 'misc', stack: 1, v: 150, bp: 'efence' },
   goldplatte: { n: 'Goldene Schallplatte', cat: 'misc', stack: 1, v: 2000 },
+  rohfleisch: { n: 'Rohes Wildfleisch', cat: 'food', stack: 5, v: 4, food: 9, raw: 1 }, bratkartoffel: { n: 'Bratkartoffeln', cat: 'food', stack: 6, v: 6, food: 32 },
+  kofferradio: { n: 'Kofferradio', cat: 'misc', stack: 1, v: 25, radio: 1 }, putzzeug: { n: 'Waffen-Reinigungsset', cat: 'misc', stack: 4, v: 12, clean: 1 },
   medkoffer: { n: 'Quarantäne-Medizinkoffer', cat: 'misc', stack: 1, v: 0 },
   // Ausrüstung
   turnbeutel: { n: 'Turnbeutel', cat: 'backpack', stack: 1, v: 12, slots: 4 },
@@ -139,25 +141,25 @@ const LOOT = {
   kitchen: [['suppe', 8], ['ravioli', 7], ['eintopf', 4], ['thunfisch', 6], ['knaecke', 5], ['brot', 4], ['wasser', 6], ['saft', 4], ['cola', 4], ['bier', 3], ['messer', 3], ['hundefutter', 2], ['schoko', 3]],
   fridge: [['wasser', 6], ['cola', 5], ['bier', 6], ['saft', 4], ['apfel', 4], ['dreckwasser', 2], ['energy', 2]],
   wardrobe: [['lederjacke', 1.5], ['motorrad', 0.3], ['turnbeutel', 3], ['schulrucksack', 2], ['zigaretten', 4], ['uhr', 2], ['schmuck', 1], ['batterie', 3], ['baseball', 2], ['verband', 2]],
-  night: [['schmerz', 5], ['handy', 4], ['uhr', 3], ['schmuck', 2], ['zigaretten', 4], ['batterie', 3], ['glock', 0.6], ['9mm', 1.5, 5, 15], ['schoko', 3]],
+  night: [['kofferradio', 0.5], ['schmerz', 5], ['handy', 4], ['uhr', 3], ['schmuck', 2], ['zigaretten', 4], ['batterie', 3], ['glock', 0.6], ['9mm', 1.5, 5, 15], ['schoko', 3]],
   bath: [['antibio', 1], ['verband', 6], ['schmerz', 6], ['jod', 2], ['medkit', 1]],
-  desk: [['handy', 4], ['batterie', 4], ['zigaretten', 3], ['schoko', 3], ['klebeband', 2], ['uhr', 1]],
+  desk: [['kofferradio', 0.6], ['handy', 4], ['batterie', 4], ['zigaretten', 3], ['schoko', 3], ['klebeband', 2], ['uhr', 1]],
   shelf_food: [['suppe', 8], ['ravioli', 8], ['eintopf', 6], ['thunfisch', 7], ['chips', 8], ['schoko', 7], ['knaecke', 6], ['hundefutter', 3]],
   shelf_drink: [['wasser', 9], ['cola', 6], ['energy', 4], ['bier', 6], ['saft', 6]],
   shelf_drug: [['antibio', 2], ['schiene', 1], ['verband', 7], ['schmerz', 6], ['jod', 3], ['medkit', 1.5], ['batterie', 4], ['wasser', 2]],
   register: [['zigaretten', 5], ['batterie', 3], ['schoko', 3], ['handy', 1]],
   pharmacy: [['antibio', 4], ['schiene', 2], ['verband', 6], ['medkit', 3], ['schmerz', 6], ['jod', 5], ['radaway', 1.5]],
   hospital: [['antibio', 4], ['schiene', 3], ['abc', 0.5], ['verband', 6], ['medkit', 4], ['schmerz', 4], ['jod', 3], ['radaway', 2], ['wasser', 2]],
-  locker_police: [['sek', 0.25], ['glock', 3], ['p99', 3], ['mp5', 1], ['usp', 1], ['ump', 0.5], ['45acp', 2, 8, 24], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
-  gunsafe: [['revolver', 3], ['k98', 2], ['shotgun', 3], ['glock', 2], ['357', 4, 6, 18], ['8mm', 4, 5, 15], ['12g', 4, 6, 14], ['9mm', 4, 10, 30]],
-  military: [['bp_turret', 0.08], ['bp_efence', 0.1], ['bp_solar', 0.1], ['exo', 0.12], ['abc', 0.6], ['sek', 0.2], ['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
+  locker_police: [['putzzeug', 1.5], ['sek', 0.25], ['glock', 3], ['p99', 3], ['mp5', 1], ['usp', 1], ['ump', 0.5], ['45acp', 2, 8, 24], ['shotgun', 1.2], ['9mm', 6, 10, 30], ['12g', 3, 4, 10], ['weste', 1.2], ['verband', 2], ['batterie', 2]],
+  gunsafe: [['putzzeug', 2], ['revolver', 3], ['k98', 2], ['shotgun', 3], ['glock', 2], ['357', 4, 6, 18], ['8mm', 4, 5, 15], ['12g', 4, 6, 14], ['9mm', 4, 10, 30]],
+  military: [['putzzeug', 2], ['bp_turret', 0.08], ['bp_efence', 0.1], ['bp_solar', 0.1], ['exo', 0.12], ['abc', 0.6], ['sek', 0.2], ['g36', 3], ['ak', 1], ['p8', 1.5], ['g3', 0.8], ['mg3', 0.3], ['762n', 2, 20, 60], ['556', 6, 15, 45], ['762', 2, 15, 30], ['bwweste', 1.5], ['militaerrucksack', 1.5], ['medkit', 3], ['eintopf', 3], ['wasser', 3], ['radaway', 1]],
   ebunker: [['keycard', 0.8], ['rpg', 0.5], ['rakete', 1.2, 1, 3], ['m249', 0.6], ['scar', 0.8], ['hk416', 0.8], ['barrett', 0.3], ['awm', 0.3], ['sek', 0.5], ['exo', 0.2], ['abc', 0.5], ['762n', 2, 30, 90], ['50bmg', 0.6, 5, 15], ['medkit', 2], ['radaway', 1]],
   tools: [['brechstange', 4], ['axt', 1.5], ['werkzeug', 3], ['klebeband', 5], ['kanister', 2], ['leerkanister', 3], ['batterie', 3], ['machete', 1.5]],
-  garage: [['reifen', 3], ['motoroel', 3], ['bretter', 3, 1, 3], ['motorrad', 0.6], ['lederjacke', 0.6], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
+  garage: [['putzzeug', 0.8], ['reifen', 3], ['motoroel', 3], ['bretter', 3, 1, 3], ['motorrad', 0.6], ['lederjacke', 0.6], ['kanister', 5], ['leerkanister', 3], ['werkzeug', 3], ['klebeband', 4], ['brechstange', 2], ['baseball', 1]],
   fire: [['schiene', 2], ['feuerwehr', 2], ['abc', 0.4], ['axt', 4], ['medkit', 3], ['verband', 4], ['wasser', 4], ['wanderrucksack', 1]],
   fastfood: [['cola', 6], ['chips', 4], ['wasser', 3], ['brot', 3], ['messer', 1]],
   bakery: [['brot', 8], ['knaecke', 4], ['wasser', 2], ['saft', 2]],
-  electronics: [['batterie', 8], ['handy', 6], ['uhr', 2]],
+  electronics: [['kofferradio', 2], ['batterie', 8], ['handy', 6], ['uhr', 2]],
   corpse_civ: [['wasser', 3], ['schoko', 3], ['zigaretten', 3], ['verband', 2], ['handy', 2], ['uhr', 1], ['9mm', 1, 3, 10], ['glock', 0.4], ['messer', 1], ['brot', 2]],
   corpse_police: [['sek', 0.1], ['glock', 4], ['p99', 2], ['9mm', 6, 8, 24], ['verband', 2], ['weste', 0.8]],
   corpse_soldier: [['exo', 0.04], ['g36', 2], ['556', 6, 10, 40], ['medkit', 2], ['eintopf', 3], ['wasser', 2], ['militaerrucksack', 0.6], ['bwweste', 0.5]],
@@ -175,13 +177,15 @@ const LOOT = {
   airport: [['bp_turret', 0.3], ['bp_solar', 0.3], ['exo', 0.4], ['abc', 1], ['barrett', 0.5], ['awm', 0.6], ['rpg', 0.25], ['rakete', 0.8, 1, 3], ['50bmg', 1, 5, 15], ['militaerrucksack', 1], ['bwweste', 1], ['medkit', 2], ['radaway', 1]],
   cult: [['revolver', 0.8], ['357', 2, 4, 10], ['12g', 2, 3, 8], ['8mm', 1, 3, 8], ['radaway', 1.5], ['jod', 1], ['schmerz', 1], ['verband', 1.5], ['zigaretten', 1], ['schmuck', 0.6]],
   cultboss: [['ak', 1], ['762', 2, 15, 30], ['medkit', 1.2], ['radaway', 1], ['bp_solar', 0.35], ['bp_efence', 0.35], ['bp_turret', 0.2], ['schmuck', 2], ['uhr', 1], ['abc', 0.3]],
-  hunt: [['k98', 1], ['8mm', 3, 4, 12], ['shotgun', 0.8], ['12g', 2, 3, 8], ['fleisch', 3], ['fell', 2], ['messer', 1], ['wasser', 2]],
+  hunt: [['putzzeug', 1.5], ['k98', 1], ['8mm', 3, 4, 12], ['shotgun', 0.8], ['12g', 2, 3, 8], ['fleisch', 3], ['fell', 2], ['messer', 1], ['wasser', 2]],
   stash: [['bp_solar', 0.15], ['bp_turret', 0.08], ['g36', 1], ['ak', 1], ['556', 3, 15, 40], ['762', 2, 10, 30], ['medkit', 2], ['eintopf', 3], ['bwweste', 0.8], ['kanister', 1.5], ['radaway', 1], ['keycard', 0.4]],
   lab: [['medkit', 3], ['radaway', 3], ['antibio', 2], ['schmerz', 2], ['jod', 1], ['verband', 3], ['abc', 0.4], ['keycard', 0.3]],
   farm: [['saat_kartoffel', 3, 2, 5], ['saat_karotte', 3, 2, 5], ['saat_kohl', 2, 1, 4], ['saat_tomate', 2, 2, 5], ['kartoffel', 2, 1, 4], ['ei', 2, 2, 6], ['apfel', 8], ['brot', 3], ['k98', 0.6], ['8mm', 1, 3, 8], ['shotgun', 0.6], ['12g', 1, 3, 8], ['wasser', 2], ['kanister', 1]],
 };
 // Später hinzugefügte Einträge verbrauchen keine Welt-Zufallszahlen (sonst verschiebt sich die Weltgenerierung, z. B. Grundstücksgrößen)
 const LOOT_LATE = { biome_ind: ['reifen', 'motoroel'], garage: ['reifen', 'motoroel'], car: ['reifen', 'motoroel'], military: ['bp_turret', 'bp_efence', 'bp_solar'], stash: ['bp_solar', 'bp_turret'] };
+// Etappe 4: weitere späte Einträge (verbrauchen keine Welt-Zufallszahlen)
+for (const [t, l] of Object.entries({"night": ["kofferradio"], "desk": ["kofferradio"], "electronics": ["kofferradio"], "military": ["putzzeug"], "hunt": ["putzzeug"], "garage": ["putzzeug"], "locker_police": ["putzzeug"], "gunsafe": ["putzzeug"]})) LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l);
 function rollLoot(table, rng, n) {
   const all = LOOT[table]; if (!all) return []; const late = LOOT_LATE[table];
   const t = late ? all.filter(e => !late.includes(e[0])) : all; const x = late ? all.filter(e => late.includes(e[0])) : [];
@@ -417,6 +421,10 @@ const ICON = (() => {
       case 'akte': c.fillStyle = '#c8a86a'; c.fillRect(12, 14, 40, 40); c.fillStyle = '#e8d8b0'; c.fillRect(16, 18, 32, 32); c.fillStyle = '#b71c1c'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('GEHEIM', 32, 32); c.fillStyle = '#555'; c.fillRect(20, 38, 24, 2); c.fillRect(20, 43, 18, 2); break;
       case 'reifen': c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(32, 32, 24, 0, TAU); c.fill(); c.fillStyle = '#9e9e9e'; c.beginPath(); c.arc(32, 32, 12, 0, TAU); c.fill(); c.fillStyle = '#424242'; c.beginPath(); c.arc(32, 32, 5, 0, TAU); c.fill(); c.strokeStyle = '#333'; c.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.moveTo(32 + Math.cos(a) * 18, 32 + Math.sin(a) * 18); c.lineTo(32 + Math.cos(a) * 24, 32 + Math.sin(a) * 24); c.stroke(); } break;
       case 'motoroel': c.fillStyle = '#f9a825'; c.beginPath(); c.roundRect(16, 18, 30, 38, 4); c.fill(); c.fillStyle = '#212121'; c.fillRect(38, 10, 8, 10); c.fillRect(20, 30, 22, 14); c.fillStyle = '#f9a825'; c.font = 'bold 8px sans-serif'; c.fillText('ÖL', 24, 41); break;
+      case 'rohfleisch': c.fillStyle = '#b0413e'; c.beginPath(); c.ellipse(30, 34, 18, 13, -0.4, 0, 7); c.fill(); c.fillStyle = '#e57373'; c.beginPath(); c.ellipse(28, 33, 11, 7, -0.4, 0, 7); c.fill(); c.fillStyle = '#f5f5f5'; c.fillRect(44, 20, 12, 5); break;
+      case 'bratkartoffel': c.fillStyle = '#5d4037'; c.beginPath(); c.ellipse(32, 40, 24, 9, 0, 0, 7); c.fill(); c.fillStyle = '#d4a017'; for (let i = 0; i < 7; i++) { c.beginPath(); c.ellipse(16 + (i % 4) * 10, 32 + (i > 3 ? 6 : 0), 6, 4, i, 0, 7); c.fill(); } break;
+      case 'kofferradio': c.fillStyle = '#37474f'; c.fillRect(8, 22, 48, 30); c.fillStyle = '#90a4ae'; c.beginPath(); c.arc(22, 37, 10, 0, 7); c.fill(); c.fillStyle = '#263238'; c.beginPath(); c.arc(22, 37, 6, 0, 7); c.fill(); c.fillStyle = '#ffd54f'; c.fillRect(36, 28, 16, 6); c.fillStyle = '#b0bec5'; c.fillRect(38, 40, 4, 8); c.fillRect(46, 40, 4, 8); c.fillStyle = '#212121'; c.fillRect(14, 14, 36, 4); c.fillRect(14, 14, 3, 9); c.fillRect(47, 14, 3, 9); break;
+      case 'putzzeug': c.fillStyle = '#4b5320'; c.fillRect(8, 26, 48, 24); c.fillStyle = '#3a3f22'; c.fillRect(8, 22, 48, 6); c.fillStyle = '#c9a227'; c.fillRect(14, 32, 30, 3); c.fillStyle = '#9e9e9e'; c.fillRect(14, 40, 36, 2); c.fillStyle = '#eeeeee'; c.fillRect(46, 32, 6, 12); break;
       case 'bretter': c.fillStyle = '#8d6e4a'; for (let i = 0; i < 3; i++) { c.fillRect(8, 16 + i * 12, 48, 9); } c.fillStyle = '#5d4630'; for (let i = 0; i < 3; i++) c.fillRect(8, 23 + i * 12, 48, 2); break;
       case 'bp_solar': case 'bp_turret': case 'bp_efence': c.fillStyle = '#1e4a8a'; c.fillRect(8, 12, 48, 40); c.strokeStyle = '#bbdefb'; c.lineWidth = 0.6; for (let i = 0; i <= 8; i++) { c.beginPath(); c.moveTo(8 + i * 6, 12); c.lineTo(8 + i * 6, 52); c.stroke(); c.beginPath(); c.moveTo(8, 12 + i * 5); c.lineTo(56, 12 + i * 5); c.stroke(); } c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); if (id === 'bp_solar') { c.rect(16, 22, 32, 16); c.moveTo(16, 30); c.lineTo(48, 30); c.moveTo(32, 22); c.lineTo(32, 38); } else if (id === 'bp_turret') { c.rect(24, 30, 16, 14); c.moveTo(32, 30); c.lineTo(48, 20); } else { for (let i = 0; i < 4; i++) { c.moveTo(14 + i * 12, 20); c.lineTo(14 + i * 12, 46); } c.moveTo(12, 26); c.lineTo(52, 26); c.moveTo(12, 38); c.lineTo(52, 38); } c.stroke(); break;
       case 'goldplatte': { const g = c.createRadialGradient(28, 28, 2, 32, 32, 26); g.addColorStop(0, '#fff59d'); g.addColorStop(0.6, '#d4a017'); g.addColorStop(1, '#8a6a10'); c.fillStyle = g; c.beginPath(); c.arc(32, 32, 24, 0, TAU); c.fill(); c.strokeStyle = 'rgba(90,60,0,0.4)'; c.lineWidth = 0.8; for (let r = 10; r < 23; r += 3) { c.beginPath(); c.arc(32, 32, r, 0, TAU); c.stroke(); } c.fillStyle = '#b71c1c'; c.beginPath(); c.arc(32, 32, 7, 0, TAU); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.arc(32, 32, 1.5, 0, TAU); c.fill(); break; }
