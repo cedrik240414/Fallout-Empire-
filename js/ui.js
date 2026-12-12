@@ -84,7 +84,8 @@ const UI = {
       const mk = (txt, fn, dis) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = txt; b.disabled = !!dis; b.onclick = () => { fn(); UI.renderBuild(); }; el.appendChild(b); };
       mk('Kaufen', () => BUILD.buy(t, 1), lock || P.caps < D.p); mk('5×', () => BUILD.buy(t, 5), lock || P.caps < D.p * 5); mk('Bauen ▸', () => BUILD.start(t), !(M[t] > 0)); box.appendChild(el); }
   },
-  confirm(text, yes, label = 'Ja') { $('ctext').textContent = text; $('cyes').textContent = label; $('confirm').classList.remove('hidden'); $('cyes').onclick = () => { $('confirm').classList.add('hidden'); yes(); }; $('cno').onclick = () => $('confirm').classList.add('hidden'); },
+  // Bestätigen: „Ja“ ist kurz gesperrt, damit derselbe Fingertipp (iPad) nicht sofort bestätigt
+  confirm(text, yes, label = 'Ja') { const y = $('cyes'); $('ctext').textContent = text; y.textContent = label; y.disabled = true; $('confirm').classList.remove('hidden'); clearTimeout(UI.cT); UI.cT = setTimeout(() => { y.disabled = false; }, 1000); y.onclick = (e) => { e.stopPropagation(); if (y.disabled) return; $('confirm').classList.add('hidden'); yes(); }; $('cno').onclick = (e) => { e.stopPropagation(); $('confirm').classList.add('hidden'); }; },
   renderPerks() {
     $('perkcaps').textContent = P.caps + ' D-Mark'; const box = $('perklist'); box.innerHTML = '';
     for (const k in PERKS) { const D = PERKS[k], lv = perk(k); const el = document.createElement('div'); el.className = 'mis';
@@ -287,7 +288,7 @@ document.querySelectorAll('[data-me]').forEach(b => b.onclick = () => admMe(+b.d
 $('admban').onclick = () => { const n = $('admname').value.trim(); if (!n) return; UI.confirm(`${n} wirklich bannen?`, () => NET.adminApi('ban', { name: n, on: 1 }).then(r => { if (r && r.ok) { msg(n + ' wurde gebannt.', 'good'); $('admname').value = ''; } else msg((r && r.error) || 'Fehler', 'warn'); UI.renderAdmin(); }), 'Ja, bannen'); };
 for (const id of ['admmeamt', 'admgift', 'admname']) $(id).addEventListener('keydown', e => e.stopPropagation());
 $('brestore').onclick = () => { if (myPlot()) UI.confirm('Den größten gesicherten Stand deiner Basis wiederherstellen? (Nur nötig, falls Bauteile verschwunden sind.)', () => BUILD.restore(), 'Wiederherstellen'); };
-$('babandon').onclick = () => { const pl = myPlot(); if (pl) UI.confirm(`Bist du sicher, dass du deine Basis „${pl.n}“ aufgeben willst? Sie gehört dann nicht mehr dir. (Deine Bauteile werden gesichert – wenn du dieses Grundstück später wieder nimmst, ist alles zurück.)`, () => BUILD.abandon(), 'Ja, aufgeben'); };
+$('babandon').onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } const pl = myPlot(); if (pl) UI.confirm(`Bist du sicher, dass du deine Basis „${pl.n}“ aufgeben willst? Sie gehört dann nicht mehr dir. (Deine Bauteile werden gesichert – wenn du dieses Grundstück später wieder nimmst, ist alles zurück.)`, () => BUILD.abandon(), 'Ja, aufgeben'); };
 document.querySelectorAll('#buildbar [data-b]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); const k = b.dataset.b;
   if (k === 'place') BUILD.click(); else if (k === 'rot') BUILD.rotate(); else if (k === 'lv') BUILD.level(); else if (k === 'menu') UI.open('build'); else if (k === 'exit') BUILD.exit(); else if (k === 'del') { G.build.del = !G.build.del; if (!G.build.del && !G.build.t) BUILD.exit(); BUILD.bar(); } }));
 document.querySelectorAll('#panel-terminal .ttile').forEach(b => b.onclick = () => { const t = b.dataset.t; if (t === 'rank' || t === 'missions' || t === 'perks' || t === 'crew') UI.open(t); else if (t === 'save') save(); else if (t === 'home') BUILD.teleportHome(); else if (t === 'menu') toMenu(); });
