@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Fallout Empire: ein 3D-Endzeit-Überlebensspiel, das in einer verstrahlten Stadt spielt. Man plündert Häuser, Geschäfte und Leichen, kämpft gegen verschiedene Zombies, fährt alte Autos mit wenig Benzin und achtet auf Hunger und Durst. Düstere, detailreiche Grafik mit Tag-Nacht-Wechsel, Taschenlampe und radioaktiver Sperrzone; ähnlich wie Top-Down-Survival-Spiele.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Roboto+Condensed:wght@400;700&family=Caveat:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -37,7 +37,7 @@
   <div id="prompt" class="hidden"></div>
   <div id="progress" class="hidden"><div class="lbl"></div><div class="bar"><i></i></div></div>
   <div id="msgs"></div>
-  <div id="hint">WASD Bewegen · Maus Umsehen/Schießen · Rechte Maustaste Zielen · V Ego-/Draufsicht · E Interagieren (halten = durchsuchen) · F Auto · Leertaste Springen · R Nachladen · Tab Inventar · M Karte · L Lampe · Shift Sprinten · C Schleichen · J Aufträge · K Rangliste · U Upgrades · G Team · X Akten · P Gruppe, Markt &amp; Fraktionen</div>
+  <div id="hint">WASD Bewegen · Maus Umsehen/Schießen · Rechte Maustaste Zielen · V Ego-/Draufsicht · E Interagieren (halten = durchsuchen) · F Auto · Leertaste Springen · R Nachladen · Tab Inventar · M Karte · L Lampe · Shift Sprinten · C Schleichen · J Aufträge · K Rangliste · U Upgrades · G Team · X Akten · P Gruppe, Markt &amp; Fraktionen · F2 Charakter · F3 Gesten · F4 Tagebuch</div>
 </div>
 
 <div id="touch" class="hidden">
@@ -48,10 +48,10 @@
   <div id="tbtns">
     <button data-k="shift">Sprint</button><button data-k="r">R</button><button data-k="tab">Inv</button>
     <button data-k="l">Lampe</button><button data-k="h">Hupe</button><button data-k="v">Ansicht</button>
-    <button data-k="t">Werfen</button><button data-k="z">Liegen</button>
+    <button data-k="t">Werfen</button><button data-k="z">Liegen</button><button data-k="f3">Gesten</button>
   </div>
   <div id="tbtns2" class="tbtns2">
-    <button data-k="m">Karte</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="x">Akten</button><button data-k="p">Gruppe</button><button data-k="b">Bauen</button><button data-k="y">Basis</button><button data-k="k" class="onl">Rang</button><button data-k="n" class="adm">Fliegen</button><button data-k="o" class="adm">Admin</button>
+    <button data-k="m">Karte</button><button data-k="j">Aufträge</button><button data-k="u">Upgr.</button><button data-k="g">Team</button><button data-k="x">Akten</button><button data-k="f4">Tagebuch</button><button data-k="f2">Ich</button><button data-k="p">Gruppe</button><button data-k="b">Bauen</button><button data-k="y">Basis</button><button data-k="k" class="onl">Rang</button><button data-k="n" class="adm">Fliegen</button><button data-k="o" class="adm">Admin</button>
   </div>
 </div>
 
@@ -59,7 +59,7 @@
   <div class="phead"><h2>Inventar</h2><span id="invcap"></span><button class="x" data-close>✕</button></div>
   <div class="pbody inv-layout">
     <div>
-      <div class="equip"><div class="eq" id="eq-backpack"><small>Rucksack</small></div><div class="eq" id="eq-armor"><small>Weste</small></div></div>
+      <div class="equip"><div class="eq" id="eq-backpack"><small>Rucksack</small></div><div class="eq" id="eq-armor"><small>Weste</small></div><div class="eq" id="eq-shirt"><small>Oberteil</small></div><div class="eq" id="eq-jacket"><small>Jacke</small></div><div class="eq" id="eq-pants"><small>Hose</small></div><div class="eq" id="eq-shoes"><small>Schuhe</small></div><div class="eq" id="eq-gloves"><small>Handschuhe</small></div></div>
       <div id="invgrid" class="grid"></div>
     </div>
     <div id="details"><p class="muted">Wähle einen Gegenstand.</p></div>
@@ -219,6 +219,7 @@
 <script src="js/factions.js"></script>
 <script src="js/social.js"></script>
 <script src="js/detail.js"></script>
+<script src="js/char.js"></script>
 <script src="js/online.js"></script>
 <script src="js/ui.js"></script>
 </body>

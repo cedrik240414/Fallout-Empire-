@@ -44,17 +44,17 @@ DET.interactI = (maxD) => {
   const take = (d, it) => { if (d < bd) { bd = d; best = it; } };
   if (!I.safe && !['bunker', 'ebunker'].includes(I.b.kind)) { const [sx, sy] = DET.swPos(I); take(dist(P.x, P.y, sx, sy) - 8, { t: 'det', label: `[E] Lichtschalter (${I.lit ? 'an' : 'aus'})`, tap: () => DET.toggleLight(I) }); }
   for (const d of I.doors) { if (d.broken) continue; const b = DET.dbox(d); const dd = dist(P.x, P.y, b.x, b.y) - 8; if (dd > 44) continue;
-    if (d.locked && !d.own) take(dd, hasBar() ? { t: 'det', label: '[E halten] 🔒 Tür aufbrechen (Brechstange)', dur: 2.4, verb: 'Breche', title: 'Tür auf', pry: true, fin: () => { d.locked = false; d.open = true; DET.mark(I); AUDIO.S.crash(); noise(P.x, P.y, 420); msg('Tür aufgebrochen!', 'good'); } } : { t: 'locked', label: '🔒 Die Tür ist abgeschlossen – du brauchst eine Brechstange' });
+    if (d.locked && !d.own) take(dd, hasBar() ? { t: 'det', label: '[E halten] 🔒 Tür aufbrechen (Brechstange)', dur: CHR.has('schreiner') ? 1.4 : 2.4, verb: 'Breche', title: 'Tür auf', pry: true, fin: () => { d.locked = false; d.open = true; DET.mark(I); AUDIO.S.crash(); noise(P.x, P.y, 420); msg('Tür aufgebrochen!', 'good'); } } : { t: 'locked', label: '🔒 Die Tür ist abgeschlossen – du brauchst eine Brechstange' });
     else if (d.locked) take(dd, { t: 'det', label: '[E] Tür aufschließen', tap: () => { d.locked = false; d.own = false; d.open = true; DET.mark(I); DSND.creak(); msg('Tür aufgeschlossen.'); } });
     else if (!d.open) take(dd, { t: 'det', label: '[E] Tür öffnen · [E halten] vorsichtig öffnen (leise)', dur: 1.1, verb: 'Öffne', title: 'Tür leise', tap: () => DET.setDoor(I, d, true, false), fin: () => DET.setDoor(I, d, true, true) });
     else take(dd, { t: 'det', label: '[E] Tür schließen · [E halten] schließen & abschließen', dur: 1.1, verb: 'Schließe', title: 'Tür ab', tap: () => DET.setDoor(I, d, false, false), fin: () => { if (DET.setDoor(I, d, false, true)) { d.locked = true; d.own = true; DET.mark(I); msg('🔒 Tür abgeschlossen – Zombies müssen sie erst einschlagen.', 'good'); } } }); }
   I.windows.forEach(([x, y], i) => { const [wx, wy] = winIn(I, x, y); const dd = dist(P.x, P.y, wx, wy) + 12; if (dd > 42) return; const s = I.wst[i];
-    const board = { dur: 2.2, verb: 'Vernagle', title: 'Fenster', fin: () => { if (invCount('bretter') < 2) { msg('Du brauchst 2 Bretter (Baumarkt, Lagerhallen, Werkstätten).', 'warn'); return; } invTake('bretter', 2); I.wst[i] = 2; DET.mark(I); AUDIO.S.hit(); noise(P.x, P.y, 300); msg('Fenster verbarrikadiert – hier kommt kein Zombie mehr durch.', 'good'); } };
+    const board = { dur: 2.2, verb: 'Vernagle', title: 'Fenster', fin: () => { const nb = CHR.boards(); if (invCount('bretter') < nb) { msg(`Du brauchst ${nb} Bretter (Baumarkt, Lagerhallen, Werkstätten).`, 'warn'); return; } invTake('bretter', nb); I.wst[i] = 2; DET.mark(I); AUDIO.S.hit(); noise(P.x, P.y, 300); msg('Fenster verbarrikadiert – hier kommt kein Zombie mehr durch.', 'good'); } };
     const cur = () => { I.cur = !I.cur; DET.mark(I); AUDIO.S.search(); msg(I.cur ? 'Vorhänge zugezogen – Licht sieht man draußen nicht mehr.' : 'Vorhänge offen.'); };
     if (s === 2) take(dd, { t: 'det', label: '[E] Vorhänge ' + (I.cur ? 'öffnen' : 'zuziehen') + ' · [E halten] Bretter abnehmen', dur: 1.6, verb: 'Entferne', title: 'Bretter', tap: cur, fin: () => { I.wst[i] = 1; DET.mark(I); invAdd(mkItem('bretter', 1)) || 0; AUDIO.S.hit(); msg('Bretter abgenommen (1 Brett ist heil geblieben).'); } });
     else take(dd, Object.assign({ t: 'det', label: (s === 1 ? '🪟 Fenster kaputt · ' : '[E] Vorhänge ' + (I.cur ? 'öffnen' : 'zuziehen') + ' · ') + '[E halten] verbarrikadieren (2 Bretter)', tap: s === 1 ? () => msg('Das Fenster ist eingeschlagen. Halte E mit 2 Brettern, um es zu vernageln.', 'warn') : cur }, board)); });
   for (const f of I.furn) { const cx = clamp(P.x, f.x * T, (f.x + f.w) * T), cy = clamp(P.y, f.y * T, (f.y + f.h) * T); const dd = dist(P.x, P.y, cx, cy); if (dd > 36) continue;
-    if (SEAT[f.type] && !(f.type === 'cot' && I.safe)) take(dd + 4, { t: 'det', label: SEAT[f.type] === 'lie' ? '[E] Hinlegen' : '[E] Hinsetzen', tap: () => DET.setPose(SEAT[f.type], f) });
+    if (SEAT[f.type] && !(f.type === 'cot' && I.safe)) { const night = G.time / 60 >= 19 || G.time / 60 < 7; const sl = night && (f.type === 'bed' || f.type === 'hbed' || f.type === 'cot' || f.type === 'sofa'); take(dd + 4, { t: 'det', label: (SEAT[f.type] === 'lie' ? '[E] Hinlegen' : '[E] Hinsetzen') + (sl ? ` · [E halten] ${f.type === 'sofa' ? 'Auf dem Sofa schlafen' : 'Schlafen'} (Gefahr ${Math.round(CHR.risk() * 100)} %)` : ''), tap: () => DET.setPose(SEAT[f.type], f), ...(sl ? { dur: 1.2, verb: 'Lege', title: 'mich schlafen', fin: () => { DET.setPose(SEAT[f.type] === 'lie' ? 'lie' : 'sit', f); CHR.sleepHere(f.type === 'sofa' ? 'sofa' : 'bed'); } } : {}) }); }
     if (f.type === 'sink' || f.type === 'tub') take(dd + 2, { t: 'det', label: `[E] Waschen${P.dirt > 5 ? ` (Schmutz ${P.dirt | 0} %)` : ''}`, tap: () => DET.wash('Du wäschst dich am ' + (f.type === 'tub' ? 'Badewannenrand' : 'Waschbecken') + '.') }); }
   return best;
 };
@@ -102,7 +102,7 @@ DET.raw = () => { if (R() < 0.35) { P.infect = Math.min(100, (P.infect || 0) + 6
 DET.jam = (it, d) => {
   if (d.type !== 'gun' || it.horde) return false;
   if (it.jam) { AUDIO.S.empty(); P.fireT = 0.3; hintOnce('jam' + ((G.time / 30) | 0), '⚠ Ladehemmung! Drück R zum Durchladen. Ein Reinigungsset hilft gegen Schmutz.', 'warn'); return true; }
-  const wet = (G.scene === 'world' && (G.weather.rain > 0.3 || G.weather.snow > 0.3)) ? 2 : 1; it.dr = Math.min(1, (it.dr || 0) + 0.0035 * wet + (d.auto ? 0 : 0.002));
+  const wet = (G.scene === 'world' && (G.weather.rain > 0.3 || G.weather.snow > 0.3)) ? 2 : 1; it.dr = Math.min(1, (it.dr || 0) + (0.0035 * wet + (d.auto ? 0 : 0.002)) * CHR.dirtK());
   if (it.dr > 0.35 && R() < (it.dr - 0.35) * 0.12) { it.jam = 1; AUDIO.S.empty(); P.fireT = 0.3; msg('⚠ Ladehemmung! Die Waffe ist verdreckt – R = durchladen, Reinigungsset benutzen.', 'warn'); return true; }
   return false;
 };
@@ -146,7 +146,7 @@ const offRoad = (x, y) => typeof roadDist === 'function' ? roadDist(x, y, 200)[0
 function tracks(dt) {
   const w = G.weather; const wetG = G.scene === 'world' && (w.rain > 0.3 || w.snow > 0.2);
   if (!P.car) { if (lastP) { trD += dist(lastP[0], lastP[1], P.x, P.y); } lastP = [P.x, P.y];
-    if (G.scene === 'world' && wetG && offRoad(P.x, P.y) && P.moving) P.mudS = 30;
+    if (G.scene === 'world' && wetG && offRoad(P.x, P.y) && P.moving && !CHR.mudFree()) P.mudS = 30;
     if (trD > 26 && P.moving && !P.fly && !(P.bz > 2)) { trD = 0; const side = (P.stepSide = -(P.stepSide || 1)); const ox = Math.cos(P.a + Math.PI / 2) * 4 * side, oy = Math.sin(P.a + Math.PI / 2) * 4 * side;
       if ((G.scene === 'world' && wetG) || (P.mudS > 0)) { addTrack(P.x + ox, P.y + oy, P.a, 'foot', w.snow > 0.2 && G.scene === 'world' ? '#5a6068' : '#2e2418'); if (G.scene === 'interior') P.mudS--; } } }
   else { lastP = null; const c = P.car; if (!c.heli && !c.boat) { if (lastC && lastC.c === c) tireD += dist(lastC.x, lastC.y, c.x, c.y); lastC = { c, x: c.x, y: c.y }; const off = offRoad(c.x, c.y);
@@ -162,9 +162,9 @@ const DRY = { feuerwehr: 0.5, abc: 0.1, motorrad: 0.6, exo: 0.5 };
 function body(dt) {
   const w = G.weather; const out = G.scene === 'world' && !P.car; const fire = DET.fireNear(110); const arm = P.armor ? P.armor.id : null;
   P.wet = P.wet || 0; P.temp = P.temp || 37; P.dirt = P.dirt || 0;
-  if (fire) P.wet = Math.max(0, P.wet - dt * 3); else if (out && (w.rain > 0.2 || w.snow > 0.2)) P.wet = Math.min(100, P.wet + (w.rain * 2 + w.snow * 1.4) * dt * (DRY[arm] ?? 1) * (fire ? 0.3 : 1)); else P.wet = Math.max(0, P.wet - dt * (fire ? 6 : !out ? 1.2 : 0.35));
+  if (fire) P.wet = Math.max(0, P.wet - dt * 3); else if (out && (w.rain > 0.2 || w.snow > 0.2)) P.wet = Math.min(100, P.wet + (w.rain * 2 + w.snow * 1.4) * dt * (DRY[arm] ?? 1) * CHR.dry() * CHR.coldK() * (fire ? 0.3 : 1)); else P.wet = Math.max(0, P.wet - dt * (fire ? 6 : !out ? 1.2 : 0.35));
   if (out && P.moving && w.rain > 0.3 && offRoad(P.x, P.y)) P.dirt = Math.min(100, P.dirt + dt * 0.22); if (out && w.rain > 0.5 && !P.moving) P.dirt = Math.max(0, P.dirt - dt * 0.2);
-  let tg = 37; if (out) { if (isNight()) tg -= 1.3; tg -= w.snow * 2 + w.rain * 0.4; } tg -= (P.wet / 100) * (out ? 1.5 : 0.7); if (fire) tg += 3.6; if (G.scene === 'interior') tg += G.I && DET.light(G.I) ? 0.6 : 0.3; if (P.car) tg += 0.8; tg += (WARM[arm] || 0) * (tg < 37 ? 1 : 0.3); if (P.sprinting) tg += 0.6; if (P.pose === 'lie' && out) tg -= 0.4; if (G.sleeping) tg += 0.5;
+  let tg = 37; if (out) { if (isNight()) tg -= 1.3; tg -= w.snow * 2 + w.rain * 0.4; } tg -= (P.wet / 100) * (out ? 1.5 : 0.7); if (fire) tg += 3.6; if (G.scene === 'interior') tg += G.I && DET.light(G.I) ? 0.6 : 0.3; if (P.car) tg += 0.8; tg += ((WARM[arm] || 0) + CHR.warm()) * (tg < 37 ? 1 : 0.3); if (tg < 37 && CHR.coldK() < 1) tg = 37 - (37 - tg) * CHR.coldK(); if (P.sprinting) tg += 0.6; if (P.pose === 'lie' && out) tg -= 0.4; if (G.sleeping) tg += 0.5;
   if (out && !isNight() && w.rain < 0.1 && w.snow < 0.1 && w.fog < 0.2 && (arm === 'exo' || arm === 'abc' || arm === 'sek') && P.sprinting) tg += 2.2;
   tg = clamp(tg, 32, 40); P.temp += (tg - P.temp) * Math.min(1, dt * (tg > P.temp ? 0.012 : 0.005));
   if (P.temp < 35.2 && !G.god) { P.hp = Math.max(1, P.hp - dt * (P.temp < 34 ? 0.12 : 0.04)); P.stam = Math.max(0, P.stam - dt * 1.5); hintOnce('kalt' + G.day, '🥶 Du bist unterkühlt! Geh ins Warme, zum Feuer oder zieh dir eine Jacke an.', 'warn'); }

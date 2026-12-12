@@ -494,27 +494,50 @@ const R3 = (() => {
     const bx = (p, w, h, d, col, x, y, z, fl = true) => { if (!col || (typeof col === 'string' && col.startsWith('rgba'))) return null; const m = new THREE.Mesh(BOX, typeof col === 'string' ? lam(col) : col); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; p.add(m); if (fl) { parts.push(m); m.userData.m = m.material; } return m; };
     const skin = look.glow ? GLOWM : lam(look.skin);
     const legL = new THREE.Group(), legR = new THREE.Group(); legL.position.set(0, 26, 4.6); legR.position.set(0, 26, -4.6);
-    for (const L of [legL, legR]) { body.add(L); bx(L, 7, 24, 7.4, look.pants, 0, -12, 0); bx(L, 10.5, 4, 7.6, '#1e1a16', 1.6, -24, 0, false); }
+    const shoe = look.shoes || '#1e1a16', hand = look.gloves || null, hcol = look.hair;
+    for (const L of [legL, legR]) { body.add(L); bx(L, 7, 24, 7.4, look.pants, 0, -12, 0); bx(L, 10.5, 4, 7.6, shoe, 1.6, -24, 0, false); }
     bx(body, 9.5, 20, 17, look.shirt, 0, 36.5, 0); bx(body, 9.8, 4, 16, look.pants, 0, 27.5, 0, false);
+    if (look.jacket) { bx(body, 10.6, 20.5, 17.6, look.jacket, -0.3, 36.8, 0, false); bx(body, 10.8, 18, 3.4, look.shirt, 0.1, 36, 0, false); bx(body, 4, 3, 18.6, look.jacket, -2, 46.4, 0, false); }
+    if (look.dirt) for (let i = 0; i < look.dirt * 3; i++) { const L = i % 3 === 2 ? (i % 2 ? legL : legR) : body; bx(L, L === body ? 10.2 : 7.8, 2 + (i % 2), 2.6 + (i * 1.7) % 3, '#3e3020', i % 2 ? 0.1 : -0.1, L === body ? 30 + (i * 5.3) % 14 : -6 - (i * 4.1) % 14, L === body ? ((i * 6.7) % 13) - 6.5 : 0, false); }
     if (look.blood) look.blood.forEach(([x, y, r], i) => bx(body, 9.8, r * 1.6, r * 1.6, '#4a0606', 0.1 + (i % 2 ? -0.2 : 0.2), 36 + y * 0.6, x, false));
     const head = new THREE.Group(); head.position.set(0, 46.5, 0); body.add(head);
-    bx(head, 4.5, 3, 4.5, skin, 0, 0.5, 0); bx(head, 9, 10, 9, skin, 0.4, 6.5, 0);
-    if (!look.helmet) { bx(head, 10, 3, 10, look.hair, -0.2, 12, 0, false); bx(head, 3.4, 8, 10, look.hair, -4.4, 8, 0, false); }
-    const eye = o.zombie ? (look.glow ? EYEG : EYEZ) : EYE; bx(head, 1, 1.7, 1.8, eye, 5.0, 7.5, 2.2, false); bx(head, 1, 1.7, 1.8, eye, 5.0, 7.5, -2.2, false);
+    const fw = look.face === 'schmal' ? 8.2 : look.face === 'rund' ? 9.8 : 9, fx = (fw - 9) / 2;
+    bx(head, 4.5, 3, 4.5, skin, 0, 0.5, 0); bx(head, 9 + (look.face === 'rund' ? 0.6 : 0), look.face === 'schmal' ? 10.8 : 10, fw, skin, 0.4, 6.5, 0);
+    if (look.face === 'kantig') bx(head, 8, 2.6, 9.6, skin, 0.9, 2.4, 0, false);
+    if (look.tat === 'hals') { bx(head, 2.2, 2.6, 0.5, '#26365a', 0.6, 0.6, 2.4, false); bx(head, 1.2, 1.2, 0.5, '#26365a', 1.6, 2.2, 2.45, false); }
+    if (!look.helmet) { const hs = look.hs || 'kurz'; const fr = 5 + fx;
+      if (hs === 'irokese') bx(head, 8, 4.2, 2.4, hcol, -0.6, 13.2, 0, false);
+      else if (hs !== 'glatze') { const big = hs === 'locken' ? 1.2 : 0; bx(head, 10 + big, 3 + big, fw + 1 + big, hcol, -0.2, 12 + big * 0.3, 0, false); bx(head, 3.4 + big, 8 + big, fw + 1 + big, hcol, -4.4 - big * 0.4, 8, 0, false);
+        if (hs === 'scheitel') { bx(head, 7, 1.6, 4.4, hcol, 0.6, 13.8, -2.2, false); bx(head, 2.4, 2.6, fw * 0.55, hcol, 4.4, 11, -fw * 0.18, false); }
+        if (hs === 'lang') { bx(head, 3, 15, fw + 1, hcol, -4.8, 3.5, 0, false); bx(head, 6, 9, 1.2, hcol, -1.6, 6.5, fw / 2 + 0.4, false); bx(head, 6, 9, 1.2, hcol, -1.6, 6.5, -fw / 2 - 0.4, false); }
+        if (hs === 'zopf') { bx(head, 2.6, 2.6, 2.6, hcol, -6.4, 9, 0, false); bx(head, 2.4, 10, 2.4, hcol, -7.2, 3, 0, false); }
+        if (hs === 'locken') for (let i = 0; i < 5; i++) bx(head, 2.6, 2.6, 2.6, hcol, -4 + i * 1.8, 14, ((i * 3.7) % 7) - 3.5, false);
+        if (hs === 'kurz') bx(head, 2.2, 1.6, fw * 0.8, hcol, 4.2, 11, 0, false); }
+      void fr; }
+    const ex = 5.0 + (look.face === 'rund' ? 0.3 : 0); const eye = o.zombie ? (look.glow ? EYEG : EYEZ) : (look.eye && /^#[0-9a-fA-F]{6}$/.test(look.eye) ? eyeMat(look.eye) : EYE); bx(head, 1, 1.7, 1.8, eye, ex, 7.5, 2.2, false); bx(head, 1, 1.7, 1.8, eye, ex, 7.5, -2.2, false);
+    if (!o.zombie) { if (look.beard === 'stoppeln') bx(head, 0.5, 3.2, fw * 0.8, mixCol(look.skin, hcol, 0.3), ex - 0.1, 3.0, 0, false);
+      else if (look.beard === 'schnurr') bx(head, 0.9, 1.1, 4.4, hcol, ex + 0.05, 4.9, 0, false);
+      else if (look.beard === 'kinn') { bx(head, 1.2, 3.2, 3.2, hcol, ex - 0.1, 2.4, 0, false); bx(head, 0.9, 1, 4, hcol, ex + 0.05, 4.9, 0, false); }
+      else if (look.beard === 'voll') { bx(head, 2, 5.4, fw + 0.4, hcol, ex - 0.7, 3.6, 0, false); bx(head, 0.9, 1.1, 4.4, hcol, ex + 0.1, 5.4, 0, false); }
+      const sc = '#b0645a'; if (look.scar === 'wange') bx(head, 0.4, 3.4, 0.8, sc, ex + 0.02, 5.2, 3.2, false); else if (look.scar === 'auge') bx(head, 0.4, 5, 0.8, sc, ex + 0.03, 7.6, -2.2, false); else if (look.scar === 'stirn') bx(head, 0.4, 0.8, 5, sc, ex + 0.02, 10.2, 0.6, false);
+      if (look.tat === 'gesicht') { bx(head, 0.4, 1.3, 0.8, '#1a2a4a', ex + 0.02, 5.6, -2.4, false); bx(head, 0.4, 0.8, 0.8, '#1a2a4a', ex + 0.02, 9.6, 3, false); } }
     if (o.zombie) bx(head, 0.8, look.scream ? 4.5 : 2.2, 4, look.spit ? '#9ac020' : '#4a0808', 4.9, look.scream ? 2.6 : 3.5, 0, false);
     if (look.mutant) { for (let i = 0; i < 4; i++) bx(body, 4, 6 + i, 4, '#c8b8a0', -6, 40 + i * 4 - 4, (i % 2 ? 1 : -1) * (3 + i), false); }
     if (look.helmet) { bx(head, 11.5, 5, 11.5, '#3d4422', -0.2, 12, 0, false); bx(head, 12, 1.4, 12, '#353b1d', -0.2, 9.8, 0, false); }
     else if (look.cap) { const cc = look.capC || '#1f3e5a'; bx(head, 10.4, 3.4, 10.4, cc, -0.2, 12.4, 0, false); bx(head, 5, 1, 9, cc, 6.4, 11, 0, false); }
     const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(0, 44, 11.2); armR.position.set(0, 44, -11.2);
-    for (const A of [armL, armR]) { body.add(A); bx(A, 5.6, 18, 5.6, look.shirt, 0, -8.5, 0); bx(A, 4.6, 5, 4.6, skin, 0, -19.5, 0); }
+    for (const A of [armL, armR]) { body.add(A); bx(A, 5.6, 18, 5.6, look.jacket || look.shirt, 0, -8.5, 0); bx(A, 4.6, 5, 4.6, hand ? lam(hand) : skin, 0, -19.5, 0); if (look.tat === 'arm' && A === armL && !look.jacket) bx(A, 5.8, 4, 5.8, '#26365a', 0, -14, 0, false); }
     if (look.vest) bx(body, 11.2, 16, 18.6, look.vest, 0, 37.5, 0, false);
-    if (look.backpack) { bx(body, 7, 16, 13, look.backpack, -8.8, 37.5, 0, false); bx(body, 5, 4.5, 11, shade(look.backpack, -0.25), -8.4, 29.5, 0, false); }
+    let bp = null; if (look.backpack) { bp = new THREE.Group(); bp.position.set(-6, 45, 0); body.add(bp); bx(bp, 7, 16, 13, look.backpack, -2.8, -7.5, 0, false); bx(bp, 5, 4.5, 11, shadeDark(look.backpack), -2.4, -15.5, 0, false); bx(bp, 1.4, 14, 2, '#2a2a2a', 3.4, -6, 4.8, false); bx(bp, 1.4, 14, 2, '#2a2a2a', 3.4, -6, -4.8, false); }
     const wpn = new THREE.Group(); wpn.position.set(0, -21, 0); wpn.rotation.z = -Math.PI / 2; armR.add(wpn);
-    root.userData = { body, legL, legR, armL, armR, head, parts, wpn, wid: null, flashed: false };
+    root.userData = { body, legL, legR, armL, armR, head, parts, wpn, bp, wid: null, flashed: false };
     if (o.scale) root.scale.setScalar(o.scale);
     root.traverse(m => { if (m.isMesh) m.layers.enable(1); });
     return root;
   }
+  const EYEM = new Map(); function eyeMat(c) { if (!EYEM.has(c)) EYEM.set(c, new THREE.MeshBasicMaterial({ color: c })); return EYEM.get(c); }
+  function mixCol(a, b, k) { const ok = c => c && /^#[0-9a-fA-F]{6}$/.test(c); if (!ok(a) || !ok(b)) return '#555555'; const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const m = s => Math.round(((A >> s) & 255) * (1 - k) + ((B >> s) & 255) * k); return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1); }
+  function shadeDark(c) { if (!c || !/^#[0-9a-fA-F]{6}$/.test(c)) return '#222222'; const n = parseInt(c.slice(1), 16); const f = v => Math.max(0, Math.round(v * 0.62)); return '#' + ((1 << 24) | (f(n >> 16) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).slice(1); }
   function setWeapon(u, id) { if (u.wid === id) return; u.wid = id; while (u.wpn.children.length) u.wpn.remove(u.wpn.children[0]); if (id) { const w = weaponMesh(id); if (w) { w.traverse(m => m.isMesh && m.layers.enable(1)); u.wpn.add(w); } } }
   // Wildtiere: Reh, Wildschwein, Hase (lokale +x = vorne)
   function animalMesh(z) {
@@ -573,15 +596,22 @@ const R3 = (() => {
     else if (d) { u.armR.rotation.z = 0.35 + (P.moving ? Math.sin(P.phase * 0.45) * 0.3 : 0); }
     if (P.sneak && !G.search) { u.body.position.y -= 9; u.body.rotation.z -= 0.28; u.legL.rotation.z += 0.55; u.legR.rotation.z += 0.55; u.head.rotation.z += 0.2; }
     if (G.search) { u.body.rotation.z = -0.45; u.armL.rotation.z = 0.9 + Math.sin(t * 9) * 0.3; u.armR.rotation.z = 0.9 - Math.sin(t * 9) * 0.3; u.legL.rotation.z = 0.5; u.legR.rotation.z = 0.5; u.body.position.y = -5; }
+    if (P.useA) { const k = Math.sin(clamp(1 - P.useA.t / 0.7, 0, 1) * Math.PI); u.armL.rotation.set(0, 0.5 * k, 2.3 * k); u.head.rotation.z = 0.3 * k; }
+    if (P.drawT > 0 && d) { const k = P.drawT / 0.35; u.armR.rotation.z -= k * 1.4; }
+    if (P.gest) CHR.poseGest(u, P.gest.k, t);
+    if (P.carry) { u.armL.rotation.set(0, 0, 2.7); u.body.rotation.z -= 0.15; }
+    if (u.bp) u.bp.rotation.z = P.moving ? Math.sin(P.phase * 0.9) * 0.07 : 0;
   }
   const RLOOK = { skin: '#c99a74', shirt: '#4a5a6a', pants: '#2e2e34', hair: '#3a2a1a', backpack: '#5a4a2a' };
-  function remoteMesh(r) { const L = Object.assign({}, RLOOK, r.look || {}); for (const k of ['skin', 'shirt', 'pants', 'hair', 'backpack', 'vest', 'capC']) if (L[k] && !/^#[0-9a-fA-F]{3,8}$/.test(L[k])) L[k] = RLOOK[k] || null; L.glow = false; const h = hum(L); h.userData.lookKey = JSON.stringify(r.look || 0); return h; }
+  function remoteMesh(r) { const L = Object.assign({}, RLOOK, r.look || {}); for (const k of ['skin', 'shirt', 'pants', 'hair', 'backpack', 'vest', 'capC', 'jacket', 'shoes', 'gloves', 'eye']) if (L[k] && !/^#[0-9a-fA-F]{3,8}$/.test(L[k])) L[k] = RLOOK[k] || null; L.glow = false; const h = hum(L); h.userData.lookKey = JSON.stringify(r.look || 0); return h; }
   function poseRemote(u, r, t) {
     resetPose(u); const d = r.w && ITEMS[r.w] ? ITEMS[r.w].w : null; setWeapon(u, d ? r.w : null);
     poseWalk(u, r.ph * 0.45, r.mv ? (r.sp ? 1.2 : 1) : 0, !d || d.type === 'melee'); if (!r.mv) u.body.position.y = Math.sin(t * 2) * 0.4;
     if (d && d.type === 'gun') { const rifle = !isPistol(r.w); const k = r.kick * 0.2; u.armR.rotation.set(0, rifle ? -0.05 : -0.18, Math.PI / 2 - 0.05 + k); u.armL.rotation.set(0, rifle ? 0.3 : 0.5, Math.PI / 2 - (rifle ? 0.15 : 0.02) + k); }
     else if (d) u.armR.rotation.z = 0.35;
     if (r.sp) u.body.rotation.z = -0.2; if (r.sn) { u.body.position.y -= 9; u.body.rotation.z -= 0.28; u.legL.rotation.z += 0.55; u.legR.rotation.z += 0.55; }
+    if (r.ge && typeof CHR !== 'undefined') CHR.poseGest(u, r.ge, t); if (r.cr) { u.armL.rotation.set(0, 0, 2.7); u.body.rotation.z -= 0.15; }
+    if (u.bp) u.bp.rotation.z = r.mv ? Math.sin(r.ph * 0.9) * 0.07 : 0;
   }
   function poseDead(u, seed, k) { const r = RNG(seed | 0); const back = r() < 0.5; resetPose(u); u.body.rotation.z = (back ? 1 : -1) * Math.PI / 2 * k; u.body.position.y = 5 * k; u.armL.rotation.x = -r.range(0.3, 1.5) * k; u.armR.rotation.x = r.range(0.3, 1.5) * k; u.armL.rotation.z = r.range(-0.6, 0.6) * k; u.legL.rotation.x = -r.range(0.05, 0.4) * k; u.legR.rotation.x = r.range(0.05, 0.4) * k; u.head.rotation.y = r.range(-0.7, 0.7) * k; }
 
@@ -733,6 +763,7 @@ const R3 = (() => {
       case 'grave': bx(44, 6, 70, '#5a4632'); bx(40, 4, 60, '#4a3a28', 0, 6); bx(5, 46, 5, '#6d4c2f', 0, 0, -32); bx(26, 5, 5, '#6d4c2f', 0, 30, -32); bx(24, 4, 10, '#3a3a3a', 0, 10, 4, 0.3); bx(10, 3, 10, '#c9a227', 10, 10, -14); for (let i = 0; i < 5; i++) bx(4, 4, 4, ['#c62828', '#fdd835', '#ffffff'][i % 3], -14 + i * 6, 10, 26); break;
       case 'c_post': bx(26, 16, 20, '#8d6e4a'); bx(3, 34, 3, '#555', 0, 16); for (let i = 0; i < 3; i++) bx(12, 8, 1, ['#4fc3f7', '#ffb74d', '#81c784'][i], (i - 1) * 6, 34 + i * 3, 2, 0, (i - 1) * 0.2); break;
       case 'c_zwerg': bx(16, 4, 16, '#6d6d6d'); bx(12, 12, 10, '#1565c0', 0, 4); bx(10, 9, 9, '#f1cfb0', 0, 16); bx(11, 6, 3, '#eeeeee', 0, 13, 4); { const h = new THREE.Mesh(new THREE.ConeGeometry(6, 14, 6), lam('#d32f2f')); h.position.y = 31; g.add(h); } break;
+      case 'note': { const st = new THREE.Mesh(BOX, lam('#6a4a2a')); st.scale.set(2.4, 34, 2.4); st.position.y = 17; g.add(st); const pa = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#efe6c8' })); pa.scale.set(1, 13, 10); pa.position.set(1.6, 28, 0); pa.rotation.x = 0.08; g.add(pa); const pin = new THREE.Mesh(BOX, lam('#c0392b')); pin.scale.set(1.6, 1.6, 1.6); pin.position.set(2.3, 33.5, 0); g.add(pin); for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#3a3a6a' })); l.scale.set(0.3, 0.6, 7 - (i % 2) * 2); l.position.set(2.15, 31 - i * 2.4, 0); g.add(l); } break; }
       case 'rbarrel': { const c = new THREE.Mesh(new THREE.CylinderGeometry(14, 13, 40, 14), lam('#2e5a3a')); c.position.y = 20; g.add(c); bx(30, 2, 30, '#1f3a28', 0, 40); bx(4, 4, 4, '#888', 10, 30, 12); const w = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 1, 14), lam('#3a6a8a')); w.position.y = 37; g.add(w); g.userData.water = w; break; }
       case 'cache': bx(34, 4, 28, '#4a3a28'); bx(30, 3, 24, '#3a2e1e', 0, 4); bx(6, 30, 2, '#6d4c2f', 20, 0, -16); bx(18, 4, 2, '#d8d8d8', 20, 22, -15); break;
       case 'c_platte': bx(26, 16, 20, '#8d6e4a'); bx(22, 22, 2, '#212121', 0, 16, 0, 0, 0.1); bx(8, 8, 2.4, '#c62828', 0, 23, 0, 0, 0.1); break;
@@ -814,9 +845,9 @@ const R3 = (() => {
   const VM = new THREE.Group(); vmScene.add(VM); let vmKey = ''; const VMP = {};
   const vmFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: '#ffd080' })); vmFlash.visible = false;
   function buildVM() {
-    while (VM.children.length) VM.remove(VM.children[0]); VMP.H = null; VMP.grip = null;
+    while (VM.children.length) VM.remove(VM.children[0]); VMP.H = null; VMP.grip = null; VMP.use = null;
     const it = P.weapon; const id = it ? it.id : null; const d = id ? ITEMS[id].w : null; const gun = d && d.type === 'gun'; const rifle = gun && !isPistol(id);
-    const sleeve = lam(P.look.shirt), skin = lam(P.look.skin);
+    const sleeve = lam(P.look.jacket || P.look.shirt), skin = lam(P.look.gloves || P.look.skin);
     const bx = (par, w, h, dd, m, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(BOX, m); o.scale.set(w, h, dd); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); par.add(o); return o; };
     const right = new THREE.Group(), left = new THREE.Group(), hold = new THREE.Group(); VM.add(right, left); VMP.right = right; VMP.left = left; VMP.hold = hold;
     if (gun) {
@@ -835,7 +866,7 @@ const R3 = (() => {
     VM.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   }
   function updateVM(t, day, interior) {
-    const it = P.weapon; const key = (it ? it.id : '') + '|' + P.look.shirt + '|' + P.look.skin; if (key !== vmKey) { vmKey = key; buildVM(); }
+    const it = P.weapon; const key = (it ? it.id : '') + '|' + P.look.shirt + '|' + P.look.skin + '|' + P.look.jacket + '|' + P.look.gloves; if (key !== vmKey) { vmKey = key; buildVM(); }
     const d = it ? ITEMS[it.id].w : null; const mov = P.moving ? 1 : 0; const ph = P.phase * 0.45;
     VM.position.set(Math.sin(ph) * 0.9 * mov, -Math.abs(Math.cos(ph)) * 0.9 * mov + Math.sin(t * 1.8) * 0.25 - (G.search ? 14 : 0), P.kick * 0.9);
     VM.rotation.set(P.kick * 0.035 + (P.reloadT > 0 ? -0.55 : 0), 0, (P.reloadT > 0 ? 0.35 : 0));
@@ -844,6 +875,9 @@ const R3 = (() => {
     if (VMP.H && ak > 0.001) { VM.position.x = VM.position.x * (1 - ak) - VMP.H.x * ak; VM.position.y = VM.position.y * (1 - ak * 0.8) + (-(VMP.rifle ? 3.0 : 3.3) - VMP.H.y) * ak; VM.position.z += (VMP.rifle ? 3 : 4) * ak; VMP.hold.rotation.y = VMP.rot * (1 - ak); } else if (VMP.H) VMP.hold.rotation.y = VMP.rot;
     if (sk > 0.001) { VM.rotation.y += 0.55 * sk; VM.rotation.x -= 0.35 * sk; VM.position.y -= 2.5 * sk; VM.position.x += 1.5 * sk; }
     if (P.swingT > 0) { const s = 1 - P.swingT / 0.28; if (d && VMP.grip) { VMP.right.rotation.set(-0.3 + Math.sin(s * Math.PI) * 0.5, lerp(-0.5, 0.7, s), lerp(-0.7, 1.0, s)); VMP.right.position.set(lerp(4, -10, s), lerp(4, -2, s), -Math.sin(s * Math.PI) * 8); } else if (!d) { VMP.right.position.z = -Math.sin(s * Math.PI) * 14; VMP.right.position.x = -Math.sin(s * Math.PI) * 4; } }
+    if (P.drawT > 0) { const k = P.drawT / 0.35; VM.position.y -= k * 14; VM.rotation.x += k * 0.9; }
+    if (P.useA) { const k = Math.sin(clamp(1 - P.useA.t / 0.7, 0, 1) * Math.PI); if (!VMP.use || VMP.useId !== P.useA.id) { if (VMP.use) VM.remove(VMP.use); const cat = ITEMS[P.useA.id] ? ITEMS[P.useA.id].cat : 'food'; VMP.use = new THREE.Mesh(BOX, lam(cat === 'drink' ? '#4a90c0' : cat === 'med' ? '#e8e8e8' : '#c9a227')); VMP.use.scale.set(3.4, 5, 3.4); VMP.use.frustumCulled = false; VMP.useId = P.useA.id; VM.add(VMP.use); } VMP.use.visible = true; VMP.use.position.set(-6 + k * 4, -14 + k * 9, -18 + k * 4); VMP.use.rotation.set(k * 0.8, 0, 0.3); VMP.left.position.set(k * 3, k * 6, k * 3); }
+    else if (VMP.use) VMP.use.visible = false;
     vmFlash.visible = P.flash > 0 && !!(d && d.type === 'gun'); if (vmFlash.visible) { const k = (4.5 + Math.random() * 3) * (VMP.flashS || 1); vmFlash.scale.set(k, k, 1); vmFlash.material.rotation = Math.random() * 3; }
     const lampB = P.lamp ? 0.25 : 0; const base = interior ? (G.I.safe ? 0.6 : 0.2 + day * 0.35) : 0.18 + day * 0.6; vmHemi.intensity = base + lampB + (P.flash > 0 ? 0.6 : 0); vmDir.intensity = base * 0.8;
   }
@@ -856,7 +890,7 @@ const R3 = (() => {
   function init() {
     buildTex(); buildMats(); buildStatic(); FXW = mkFX(scene); FXI = mkFX(iscene); inited = true;
   }
-  function playerMesh(parent) { const key = JSON.stringify([P.look.backpack, P.look.vest, P.look.helmet]); if (!PM || PMkey !== key) { if (PM && PM.parent) PM.parent.remove(PM); PM = hum(P.look); PMkey = key; } if (PM.parent !== parent) parent.add(PM); return PM; }
+  function playerMesh(parent) { const key = JSON.stringify(P.look); if (!PM || PMkey !== key) { if (PM && PM.parent) PM.parent.remove(PM); PM = hum(P.look); PMkey = key; } if (PM.parent !== parent) parent.add(PM); return PM; }
   const skyDay = new THREE.Color('#b8b6a0'), skyNight = new THREE.Color('#06080e'), skyDusk = new THREE.Color('#c07a4a'), radC = new THREE.Color('#7a9a2a'), sky = new THREE.Color();
   function render() {
     if (!inited) return; renderer.info.reset(); frameId++; const now = performance.now(); const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; const t = now / 1000;
@@ -917,11 +951,11 @@ const R3 = (() => {
         for (const v of FARM.visuals()) { if (Math.abs(v.x - cam.x) > 2000 || Math.abs(v.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, v.key, () => cropMesh(), wdyn); m.position.set(v.x, 8 + v.lv * 120, v.y); m.rotation.y = -v.a; const u = m.userData;
           const k = 0.15 + v.k * 0.85; u.plants.forEach(o => { o.s.scale.set(k, k * (v.crop === 'tomate' ? 1.6 : v.crop === 'kohl' ? 0.8 : 1.1), k); o.p.material = v.rot ? u.mRot : v.k >= 1 ? u.mRipe[v.crop] : u.mGrow; }); }
         { const T = VEH.tr(); if (T && Math.abs(T.x - cam.x) < 2600 && Math.abs(T.y - cam.y) < 2600) { const m = touch(MAPS.q, T, trailerMesh, wdyn); m.position.set(T.x, 0, T.y); m.rotation.y = -T.a; } }
-        for (const o of QST.objs().concat(XTR.objs(), DET.objs())) { if (Math.abs(o.x - cam.x) > 2600 || Math.abs(o.y - cam.y) > 2600) continue; const m = touch(MAPS.q, o.key, () => questMesh(o.k), wdyn); m.position.set(o.x, 0, o.y); if (o.a) m.rotation.y = -o.a; }
+        for (const o of QST.objs().concat(XTR.objs(), DET.objs(), CHR.objs())) { if (Math.abs(o.x - cam.x) > 2600 || Math.abs(o.y - cam.y) > 2600) continue; const m = touch(MAPS.q, o.key, () => questMesh(o.k), wdyn); m.position.set(o.x, 0, o.y); if (o.a) m.rotation.y = -o.a; }
         for (const c of FARM.chickens()) { if (Math.abs(c.x - cam.x) > 2000 || Math.abs(c.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, c.key + 'h', () => henMesh(), wdyn); m.position.set(c.x, 0, c.y); m.rotation.y = -c.a; m.userData.hens.forEach((h, i) => { const ph = t * 0.4 + i * 2.1; h.position.set(-80 + Math.sin(ph) * 14, 0, Math.cos(ph * 1.3) * 26); h.rotation.y = ph * 2; h.children[1].position.y = 10 + Math.abs(Math.sin(t * 6 + i)) * 1.5; }); } }
       for (const n of WILD.walkers()) { if (Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); }
       for (const n of WORLD.npcs || []) { if (n.hidden || Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, n.inCar ? (n.alt || 0) + 4 : 0, n.y); m.rotation.y = -n.a; m.rotation.z = n.sleep ? 1.5 : 0; if (n.sleep) m.position.y = 14; poseRemote(m.userData, n, t); if (n.inCar) { const u = m.userData; u.legL.rotation.z = -1.5; u.legR.rotation.z = -1.5; u.body.position.y = -14; } }
-      if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.rd || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, r.z || 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); }
+      if (typeof NET !== 'undefined') for (const r of NET.players.values()) { if (r.in || r.car >= 0 || r.rd || r.x === undefined || Math.abs(r.x - cam.x) > 2600 || Math.abs(r.y - cam.y) > 2600) continue; { const o = MAPS.rp.get(r); if (o && o.userData.lookKey !== JSON.stringify(r.look || 0)) { if (o.parent) o.parent.remove(o); MAPS.rp.delete(r); } } const m = touch(MAPS.rp, r, remoteMesh, wdyn); if (!m) continue; m.position.set(r.x, r.z || 0, r.y); m.rotation.y = -r.a; poseRemote(m.userData, r, t); m.rotation.z = 0; { const cb = CHR.carriedBy(r.id); if (cb) { const c = cb === 'me' ? P : cb; m.position.set(c.x + Math.cos(c.a) * 2, 40, c.y + Math.sin(c.a) * 2); m.rotation.y = -c.a + Math.PI / 2; m.rotation.z = 1.5; } m.visible = !(cb === 'me' && fp); } }
     } else {
       const I = G.I; if (I !== curI || curFp !== G.fp || (I.doors && I.rev !== curRev)) buildInterior(I);
       if (!I.cv) { I.cv = renderInteriorBase(I); }
@@ -939,7 +973,7 @@ const R3 = (() => {
       for (const z of I.zombies) syncZombie(z, wdyn, t);
     }
     // Spieler
-    if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, (P.jz || 0) + (P.bz || 0) + (P.ride ? 22 : 0), P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); pm.rotation.z = 0; if (P.pose === 'lie') { pm.rotation.z = 1.45; pm.position.y += 7; } else if (P.pose === 'sit') { const u = pm.userData; u.legL.rotation.z = -1.5; u.legR.rotation.z = -1.5; u.body.position.y = -14; } setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
+    if (!P.car) { const pm = playerMesh(wdyn); pm.visible = !fp; pm.position.set(P.x, (P.jz || 0) + (P.bz || 0) + (P.ride ? 22 : 0), P.y); pm.rotation.y = -P.a; posePlayer(pm.userData, t); pm.rotation.z = 0; if (P.carried) { const c = NET.players.get(P.carried); if (c) { pm.position.set(c.x + Math.cos(c.a) * 2, 40, c.y + Math.sin(c.a) * 2); pm.rotation.y = -c.a + Math.PI / 2; pm.rotation.z = 1.5; } } if (P.pose === 'lie') { pm.rotation.z = 1.45; pm.position.y += 7; } else if (P.pose === 'sit') { const u = pm.userData; u.legL.rotation.z = -1.5; u.legR.rotation.z = -1.5; u.body.position.y = -14; } setFlash(pm.userData, (G.hurtT || 0) > 0.3); }
     else if (PM) PM.visible = false;
     sweep(MAPS.z); sweep(MAPS.c); sweep(MAPS.car); sweep(MAPS.it); sweep(MAPS.rp); sweep(MAPS.farm); sweep(MAPS.q);
     updateFX(fx, world ? DET.decals(G.decals) : (G.I.decals2 || []), t);
@@ -963,5 +997,19 @@ const R3 = (() => {
   function toScreen(x, y, h) { _v.set(x, h, y).project(camera); if (_v.z > 1) return null; return [(_v.x + 1) / 2 * innerWidth, (1 - _v.y) / 2 * innerHeight]; }
   function mouseWorld(mx, my, h = 36) { ray.setFromCamera({ x: mx / innerWidth * 2 - 1, y: -(my / innerHeight * 2 - 1) }, camera); plane.constant = -h; const p = ray.ray.intersectPlane(plane, _w); return p ? { x: p.x, y: p.z } : null; }
   function stats() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, regions: REG.size, chunks: GCH.size, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }
-  return { init, render, toScreen, mouseWorld, stats, renderer, scene };
+  // Charakter-Vorschau (Editor): eigene kleine Szene, in ein 2D-Canvas kopiert
+  let pv = null;
+  function preview(cv, look, t) {
+    if (!renderer || !cv) return; const w = cv.width, h = cv.height;
+    if (!pv) { pv = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(30, w / h, 1, 2000), key: '', mesh: null }; pv.scene.background = new THREE.Color('#23241d'); const hl = new THREE.HemisphereLight('#ffffff', '#4a4a40', 0.75), dl = new THREE.DirectionalLight('#fff2e0', 0.7); dl.position.set(80, 120, 90); pv.scene.add(hl, dl); const fl = new THREE.Mesh(new THREE.CylinderGeometry(34, 34, 2, 24), lam('#3a3b30')); fl.position.y = -1; pv.scene.add(fl); }
+    if (!pv.rt || pv.rt.width !== w || pv.rt.height !== h) { if (pv.rt) pv.rt.dispose(); pv.rt = new THREE.WebGLRenderTarget(w, h); pv.buf = new Uint8Array(w * h * 4); pv.img = new ImageData(w, h); }
+    const k = JSON.stringify(look); if (k !== pv.key) { if (pv.mesh) pv.scene.remove(pv.mesh); pv.mesh = hum(look); pv.scene.add(pv.mesh); pv.key = k; }
+    const u = pv.mesh.userData; resetPose(u); u.body.position.y = Math.sin(t * 2) * 0.4; u.armL.rotation.z = Math.sin(t * 1.3) * 0.08; pv.mesh.rotation.y = Math.sin(t * 0.6) * 0.9 - Math.PI / 2 + 0.3 + (pv.rotY || 0);
+    if (P.gest) (typeof CHR !== 'undefined') && CHR.poseGest(u, P.gest.k, t);
+    pv.cam.aspect = w / h; pv.cam.position.set(0, 36, 150); pv.cam.lookAt(0, 31, 0); pv.cam.updateProjectionMatrix();
+    const old = renderer.getRenderTarget(); renderer.setRenderTarget(pv.rt); renderer.clear(); renderer.render(pv.scene, pv.cam); renderer.readRenderTargetPixels(pv.rt, 0, 0, w, h, pv.buf); renderer.setRenderTarget(old);
+    const d = pv.img.data, row = w * 4; for (let y = 0; y < h; y++) d.set(pv.buf.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+    cv.getContext('2d').putImageData(pv.img, 0, 0);
+  }
+  return { init, render, toScreen, mouseWorld, stats, renderer, scene, preview };
 })();

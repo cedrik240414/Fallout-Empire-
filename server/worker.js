@@ -47,6 +47,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ginvites (nlc TEXT, gid INTEGER, ts INTEGER, PRIMARY KEY (nlc, gid))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS market (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, item TEXT, price INTEGER, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS payouts (nlc TEXT PRIMARY KEY, caps INTEGER, sold INTEGER DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, x INTEGER, y INTEGER, txt TEXT, ts INTEGER)`);
     for (const c of ['missions', 'enemies', 'bases']) { try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch (e) { } }
   }
   async fetch(req) {
@@ -121,7 +122,7 @@ export class Lobby extends DurableObject {
       }
       return json({ error: 'unbekannt' }, 404);
     }
-    if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/market')) return this.social(url, req);
+    if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/market') || url.pathname.startsWith('/api/notes')) return this.social(url, req);
     if (url.pathname === '/api/leaderboard') {
       const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };
       const col = CAT[url.searchParams.get('cat')] || 'score';
@@ -190,7 +191,19 @@ export class Lobby extends DurableObject {
       return json({ ok: true, mine, list, inv }); }
     if (p === '/api/market/list') { const rows = this.sql.exec(`SELECT id, nlc, name, item, price, ts FROM market ORDER BY ts DESC LIMIT 300`).toArray().map(r => ({ id: r.id, name: r.name, item: JSON.parse(r.item), price: r.price, ts: r.ts, mine: r.nlc === who.nlc, online: onl.has(r.nlc) }));
       const po = this.sql.exec(`SELECT caps, sold FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; return json({ ok: true, rows, payout: po ? po.caps : 0, sold: po ? po.sold : 0 }); }
+    // ----- Handgeschriebene Zettel in der Welt -----
+    if (p === '/api/notes') return json({ ok: true, notes: this.sql.exec(`SELECT id, nlc, name, x, y, txt FROM notes WHERE nlc NOT IN (SELECT nlc FROM bans) ORDER BY ts DESC LIMIT 400`).toArray().map(r => ({ id: r.id, name: r.name, x: r.x, y: r.y, txt: r.txt, mine: r.nlc === who.nlc ? 1 : 0 })) });
     if (req.method !== 'POST') return json({ error: 'POST erwartet' }, 405);
+    if (p === '/api/notes/add') {
+      const txt = String(b.txt || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 160); if (!txt) return json({ error: 'Leerer Zettel.' });
+      const last = this.sql.exec(`SELECT MAX(ts) AS t, COUNT(*) AS n FROM notes WHERE nlc = ?`, who.nlc).toArray()[0];
+      if (last && last.t && now - last.t < 10000) return json({ error: 'Nicht so schnell – warte ein paar Sekunden.' });
+      if (last && last.n >= 15) return json({ error: 'Du hast schon 15 Zettel verteilt. Nimm erst einen weg.' });
+      this.sql.exec(`INSERT INTO notes (nlc, name, x, y, txt, ts) VALUES (?, ?, ?, ?, ?, ?)`, who.nlc, who.name, Math.round(num(b.x, -1e5, 1e5)), Math.round(num(b.y, -1e5, 1e5)), txt, now); return json({ ok: true }); }
+    if (p === '/api/notes/del') {
+      const r = this.sql.exec(`SELECT nlc FROM notes WHERE id = ?`, Math.floor(num(b.id, 0, 1e12))).toArray()[0]; if (!r) return json({ error: 'Zettel gibt es nicht mehr.' });
+      if (r.nlc !== who.nlc && !ADMINS.has(who.nlc)) return json({ error: 'Das ist nicht dein Zettel.' });
+      this.sql.exec(`DELETE FROM notes WHERE id = ?`, Math.floor(num(b.id, 0, 1e12))); return json({ ok: true }); }
     if (p === '/api/group/create') {
       if (this.gOf(who.nlc)) return json({ error: 'Du bist schon in einer Gruppe.' });
       const name = cleanName(b.name).slice(0, 20), tag = String(b.tag || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '').slice(0, 4);
@@ -254,10 +267,10 @@ export class Lobby extends DurableObject {
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     const a = ws.deserializeAttachment(); if (!a) return; a.seen = Date.now();
     if (m.t === 'st') {
-      const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), z: Math.round(num(m.z, 0, 1500)), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0, rd: typeof m.rd === 'string' ? m.rd.slice(0, 8) : '' };
+      const st = { x: num(m.x, -1e5, 1e5), y: num(m.y, -1e5, 1e5), a: num(m.a, -100, 100), w: typeof m.w === 'string' ? m.w.slice(0, 16) : null, mv: m.mv ? 1 : 0, sp: m.sp ? 1 : 0, sn: m.sn ? 1 : 0, in: m.in ? 1 : 0, car: Number.isInteger(m.car) ? m.car : -1, ca: num(m.ca, -100, 100), z: Math.round(num(m.z, 0, 1500)), hp: num(m.hp, 0, 100), am: m.am ? 1 : 0, rd: typeof m.rd === 'string' ? m.rd.slice(0, 8) : '', ge: typeof m.ge === 'string' ? m.ge.slice(0, 10) : '', cr: typeof m.cr === 'string' ? m.cr.slice(0, 8) : '' };
       a.st = st; ws.serializeAttachment(a); this.broadcast({ t: 'st', id: a.id, name: a.name, gid: a.gid, gt: a.gt, ...st }, ws);
     } else if (m.t === 'hello') {
-      a.look = m.look && typeof m.look === 'object' ? Object.fromEntries(Object.entries(m.look).slice(0, 12).map(([k, v]) => [String(k).slice(0, 12), typeof v === 'string' ? v.slice(0, 20) : !!v])) : null;
+      a.look = m.look && typeof m.look === 'object' ? Object.fromEntries(Object.entries(m.look).slice(0, 24).map(([k, v]) => [String(k).slice(0, 12), typeof v === 'string' ? v.slice(0, 20) : typeof v === 'number' ? Math.max(0, Math.min(9, v | 0)) : !!v])) : null;
       ws.serializeAttachment(a); this.broadcast({ t: 'hello', id: a.id, name: a.name, look: a.look }, ws);
     } else if (m.t === 'ping') {
       ws.serializeAttachment(a); try { ws.send(JSON.stringify({ t: 'count', count: this.live().length })); } catch (e) { }
@@ -271,6 +284,8 @@ export class Lobby extends DurableObject {
       const txt = String(m.txt || '').slice(0, 160).trim(); if (txt && a.gid) this.toGroup(a.gid, { t: 'gchat', name: a.name, txt });
     } else if (m.t === 'ride') { // Mitfahren: Fahrer bekommt Bescheid
       const to = this.ctx.getWebSockets().find(w => { const b = w.deserializeAttachment(); return b && b.id === m.to; }); if (to) try { to.send(JSON.stringify({ t: 'ride', id: a.id, name: a.name, on: !!m.on })); } catch (e) { }
+    } else if (m.t === 'carry') { // verletzten Mitspieler tragen
+      const to = this.ctx.getWebSockets().find(w => { const b = w.deserializeAttachment(); return b && b.id === m.to; }); if (to) try { to.send(JSON.stringify({ t: 'carry', id: a.id, name: a.name, on: !!m.on })); } catch (e) { }
     } else if (m.t === 'kick') { // Fahrer wirft Mitfahrer raus
       const to = this.ctx.getWebSockets().find(w => { const b = w.deserializeAttachment(); return b && b.id === m.to; }); if (to) try { to.send(JSON.stringify({ t: 'kickride', name: a.name })); } catch (e) { }
     }

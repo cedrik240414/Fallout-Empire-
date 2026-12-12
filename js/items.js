@@ -81,6 +81,13 @@ const ITEMS = {
   turnbeutel: { n: 'Turnbeutel', cat: 'backpack', stack: 1, v: 12, slots: 4 },
   schulrucksack: { n: 'Schulrucksack', cat: 'backpack', stack: 1, v: 35, slots: 8 },
   wanderrucksack: { n: 'Wanderrucksack', cat: 'backpack', stack: 1, v: 80, slots: 14 },
+  // Etappe 5: Kleidungsschichten (Oberteil, Jacke, Hose, Schuhe, Handschuhe)
+  tshirt: { n: 'T-Shirt', cat: 'cloth', slot: 'shirt', stack: 1, v: 4, col: '#8a8a7a' }, bandshirt: { n: 'Bandshirt „Toxic Ratingen“', cat: 'cloth', slot: 'shirt', stack: 1, v: 9, col: '#1e1e1e' }, karohemd: { n: 'Karohemd', cat: 'cloth', slot: 'shirt', stack: 1, v: 7, col: '#8a2a2a', warm: 0.1 }, pullover: { n: 'Wollpullover', cat: 'cloth', slot: 'shirt', stack: 1, v: 12, col: '#4a5a6a', warm: 0.35 },
+  regenjacke: { n: 'Regenjacke', cat: 'cloth', slot: 'jacket', stack: 1, v: 18, col: '#d8b020', dry: 0.3 }, winterjacke: { n: 'Winterjacke', cat: 'cloth', slot: 'jacket', stack: 1, v: 30, col: '#2a3a5a', warm: 0.9, dry: 0.7, spd: -0.03 }, jeansjacke: { n: 'Jeansjacke', cat: 'cloth', slot: 'jacket', stack: 1, v: 12, col: '#3a5a8a', warm: 0.25 },
+  jeans: { n: 'Jeans', cat: 'cloth', slot: 'pants', stack: 1, v: 6, col: '#2a3a5a' }, cargohose: { n: 'Cargohose', cat: 'cloth', slot: 'pants', stack: 1, v: 20, col: '#5a5a3a', slots: 2 }, jogginghose: { n: 'Jogginghose', cat: 'cloth', slot: 'pants', stack: 1, v: 6, col: '#5a5a5a', spd: 0.03 }, thermohose: { n: 'Thermohose', cat: 'cloth', slot: 'pants', stack: 1, v: 18, col: '#2a2a2a', warm: 0.4 },
+  turnschuhe: { n: 'Turnschuhe', cat: 'cloth', slot: 'shoes', stack: 1, v: 8, col: '#e0e0e0', spd: 0.04 }, wanderstiefel: { n: 'Wanderstiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 18, col: '#5a3a1a', warm: 0.1, quiet: 0.1 }, kampfstiefel: { n: 'Kampfstiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 26, col: '#151515', spd: 0.02, warm: 0.1 }, gummistiefel: { n: 'Gummistiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 8, col: '#2e5a2e', dry: 0.8, mud: 1, spd: -0.03 },
+  arbeitshandschuhe: { n: 'Arbeitshandschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 8, col: '#b08a40', melee: 0.12 }, winterhandschuhe: { n: 'Winterhandschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 9, col: '#6a2a2a', warm: 0.2 }, taktikhandschuhe: { n: 'Taktische Handschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 24, col: '#222222', reload: 0.15, melee: 0.05 },
+  schlafsack: { n: 'Schlafsack', cat: 'misc', stack: 1, v: 22, sack: 1 },
   militaerrucksack: { n: 'Militärrucksack', cat: 'backpack', stack: 1, v: 150, slots: 20 },
   lederjacke: { n: 'Lederjacke', cat: 'armor', stack: 1, v: 30, armor: 0.12, col: '#3a2418' },
   motorrad: { n: 'Motorrad-Schutzkombi', cat: 'armor', stack: 1, v: 55, armor: 0.2, col: '#1c1c1e' },
@@ -186,6 +193,19 @@ const LOOT = {
 const LOOT_LATE = { biome_ind: ['reifen', 'motoroel'], garage: ['reifen', 'motoroel'], car: ['reifen', 'motoroel'], military: ['bp_turret', 'bp_efence', 'bp_solar'], stash: ['bp_solar', 'bp_turret'] };
 // Etappe 4: weitere späte Einträge (verbrauchen keine Welt-Zufallszahlen)
 for (const [t, l] of Object.entries({"night": ["kofferradio"], "desk": ["kofferradio"], "electronics": ["kofferradio"], "military": ["putzzeug"], "hunt": ["putzzeug"], "garage": ["putzzeug"], "locker_police": ["putzzeug"], "gunsafe": ["putzzeug"]})) LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l);
+// Etappe 5: Kleidung (späte Einträge, verbrauchen keine Welt-Zufallszahlen)
+for (const [t, l] of Object.entries({
+  wardrobe: [['tshirt', 4], ['karohemd', 3], ['pullover', 2.5], ['jeansjacke', 1.5], ['winterjacke', 1], ['regenjacke', 1.2], ['jeans', 3], ['jogginghose', 2], ['thermohose', 0.8], ['turnschuhe', 2], ['wanderstiefel', 1], ['gummistiefel', 0.8], ['winterhandschuhe', 1], ['schlafsack', 0.5]],
+  mall_clothes: [['tshirt', 4], ['bandshirt', 2], ['karohemd', 3], ['pullover', 3], ['jeansjacke', 2], ['winterjacke', 2], ['regenjacke', 2], ['jeans', 3], ['cargohose', 1.5], ['thermohose', 1.5], ['turnschuhe', 3], ['wanderstiefel', 1.5], ['winterhandschuhe', 2]],
+  mall_sport: [['jogginghose', 3], ['turnschuhe', 3], ['regenjacke', 2], ['wanderstiefel', 2], ['schlafsack', 1.5], ['thermohose', 1.5]],
+  corpse_civ: [['tshirt', 1], ['jeans', 0.8], ['turnschuhe', 0.6], ['bandshirt', 0.4]],
+  corpse_soldier: [['kampfstiefel', 1], ['taktikhandschuhe', 0.6], ['cargohose', 0.8]],
+  military: [['kampfstiefel', 1.5], ['taktikhandschuhe', 1], ['cargohose', 1.5], ['schlafsack', 1]],
+  camp: [['schlafsack', 2], ['regenjacke', 1], ['wanderstiefel', 1], ['pullover', 1]],
+  luggage: [['tshirt', 2], ['pullover', 1.5], ['jeans', 1.5], ['turnschuhe', 1], ['bandshirt', 1]],
+  garage: [['arbeitshandschuhe', 2], ['gummistiefel', 1], ['cargohose', 0.6]],
+  hunt: [['wanderstiefel', 1], ['winterjacke', 0.6], ['gummistiefel', 0.8], ['schlafsack', 1]],
+})) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
 function rollLoot(table, rng, n) {
   const all = LOOT[table]; if (!all) return []; const late = LOOT_LATE[table];
   const t = late ? all.filter(e => !late.includes(e[0])) : all; const x = late ? all.filter(e => late.includes(e[0])) : [];
@@ -434,15 +454,23 @@ const ICON = (() => {
       case 'turnbeutel': c.fillStyle = '#1565c0'; c.beginPath(); c.moveTo(14, 14); c.lineTo(50, 14); c.lineTo(52, 56); c.lineTo(12, 56); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(14, 14); c.lineTo(32, 6); c.lineTo(50, 14); c.stroke(); break;
       case 'schulrucksack': bag('#7b1fa2', 0, false); break;
       case 'wanderrucksack': bag('#2e7d32', 3, true); break;
+      case 'schlafsack': c.fillStyle = '#2e5a7a'; c.beginPath(); c.roundRect(8, 22, 48, 24, 11); c.fill(); c.fillStyle = '#1e3a52'; c.beginPath(); c.arc(44, 34, 10, 0, 7); c.fill(); c.fillStyle = '#3a7aa0'; c.beginPath(); c.arc(44, 34, 6, 0, 7); c.fill(); c.fillStyle = '#c9a227'; c.fillRect(12, 32, 22, 2); break;
       case 'militaerrucksack': bag('#556b2f', 6, true); c.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 12; i++) c.fillRect(10 + (i * 7) % 44, 10 + (i * 13) % 44, 6, 4); break;
       case 'weste': case 'bwweste': case 'lederjacke': case 'motorrad': case 'feuerwehr': case 'abc': case 'sek': case 'exo': { const col = ITEMS[id].col || '#263238'; const g = c.createLinearGradient(10, 0, 54, 0); g.addColorStop(0, shade(col, -0.4)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.4)); c.fillStyle = g; c.beginPath(); c.moveTo(14, 8); c.lineTo(24, 8); c.quadraticCurveTo(32, 16, 40, 8); c.lineTo(50, 8); c.lineTo(54, 56); c.lineTo(10, 56); c.fill(); c.fillStyle = shade(col, -0.25); for (let i = 0; i < 3; i++) c.fillRect(16 + i * 11, 36, 9, 14); if (ITEMS[id].label) { c.fillStyle = '#fff'; c.font = 'bold 7px sans-serif'; c.textAlign = 'center'; c.fillText(ITEMS[id].label, 32, 30); } if (ITEMS[id].helmet) { c.fillStyle = shade(col, 0.15); c.beginPath(); c.arc(32, 9, 8, Math.PI, 0); c.fill(); } if (id === 'exo') { c.strokeStyle = '#9aa0a6'; c.lineWidth = 1.5; c.strokeRect(18, 20, 28, 12); c.fillStyle = '#e8c21a'; c.fillRect(30, 22, 4, 8); } break; }
     }
   }
   const BB = { glock: [18, 14, 96, 58], p99: [18, 14, 94, 58], revolver: [14, 13, 106, 58], messer: [8, 22, 112, 38], baseball: [4, 20, 118, 40], brechstange: [4, 16, 118, 38], machete: [2, 20, 118, 38], axt: [4, 6, 118, 52], mp5: [2, 10, 114, 60], shotgun: [0, 16, 120, 42], g36: [0, 4, 120, 58], ak: [0, 14, 118, 60], k98: [0, 14, 120, 44], minigun: [0, 2, 122, 60], rpg: [0, 16, 122, 54] };
+  function cloth(c, d) { const col = d.col, dk = shade(col, -45); c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1.2;
+    const poly = (pts) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) c.lineTo(p[0], p[1]); c.closePath(); c.fill(); c.stroke(); };
+    if (d.slot === 'shirt' || d.slot === 'jacket') { poly([[20, 10], [26, 14], [38, 14], [44, 10], [58, 20], [52, 30], [46, 26], [46, 56], [18, 56], [18, 26], [12, 30], [6, 20]]); if (d.slot === 'jacket') { c.fillStyle = dk; c.fillRect(31, 14, 2, 42); c.fillRect(22, 40, 8, 6); c.fillRect(34, 40, 8, 6); } if (d.n.startsWith('Karo')) { c.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 5; i++) { c.fillRect(18, 22 + i * 7, 28, 2); c.fillRect(20 + i * 6, 16, 2, 40); } } if (d.n.startsWith('Band')) { c.fillStyle = '#e04a20'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('TOXIC', 32, 38); } }
+    else if (d.slot === 'pants') { poly([[18, 8], [46, 8], [50, 58], [36, 58], [32, 24], [28, 58], [14, 58]]); c.fillStyle = dk; c.fillRect(18, 8, 28, 4); if (d.slots) { c.fillRect(14, 34, 8, 9); c.fillRect(42, 34, 8, 9); } }
+    else if (d.slot === 'shoes') { for (const o of [0, 26]) { c.fillStyle = col; c.beginPath(); c.moveTo(6 + o, 18); c.lineTo(18 + o, 18); c.lineTo(20 + o, 40); c.lineTo(30 + o, 46); c.lineTo(30 + o, 54); c.lineTo(6 + o, 54); c.closePath(); c.fill(); c.stroke(); c.fillStyle = dk; c.fillRect(6 + o, 50, 24, 4); } }
+    else { for (const o of [0, 28]) { c.fillStyle = col; c.beginPath(); c.roundRect(8 + o, 24, 20, 30, 5); c.fill(); c.stroke(); for (let i = 0; i < 4; i++) c.fillRect(9 + o + i * 5, 10 + (i === 0 ? 10 : 0), 4, 16); c.fillStyle = dk; c.fillRect(8 + o, 48, 20, 6); } }
+  }
   function draw(c, id, s) {
     const d = ITEMS[id]; c.save();
     if (d.cat === 'weapon') { const wid = W[id] ? id : d.base; const bb = BB[id] || BB[wid] || [0, 0, 120, 60]; const bw = bb[2] - bb[0], bh = bb[3] - bb[1]; const k = Math.min(s * 0.94 / bw, s * 0.94 / bh); c.translate(s / 2, s / 2); c.scale(k, k); c.translate(-(bb[0] + bw / 2), -(bb[1] + bh / 2)); W[wid](c); if (d.tint && !W[id]) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.45; c.fillStyle = d.tint; c.fillRect(bb[0], bb[1], bw, bh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } }
-    else { c.scale(s / 64, s / 64); if (d.cat === 'food' || d.cat === 'drink') food(c, id); else other(c, id); }
+    else { c.scale(s / 64, s / 64); if (d.cat === 'food' || d.cat === 'drink') food(c, id); else if (d.cat === 'cloth') cloth(c, d); else other(c, id); }
     c.restore();
   }
   function get(id, s = 64) {
