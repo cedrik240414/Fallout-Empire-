@@ -177,7 +177,7 @@ const UI = {
     const btn = (t, fn, acc) => { const b = document.createElement('button'); b.className = 'btn' + (acc ? ' acc' : ''); b.textContent = t; b.onclick = fn; row.appendChild(b); };
     if (s.equip === 'cloth') { btn('Ausziehen', () => { CHR.unequip(s.cloth); UI.sel = null; UI.renderInv(); }); return; }
     if (s.equip) { btn('Ablegen', () => { if (P.inv.filter(Boolean).length >= cap() - (s.equip === 'backpack' ? ITEMS[it.id].slots : 0)) { msg('Kein Platz zum Ablegen.', 'warn'); return; } P[s.equip] = null; if (s.equip === 'backpack') { P.look.backpack = null; fitInventory(); } else P.look.vest = null; invAdd(it); UI.sel = null; UI.renderInv(); }); return; }
-    const use = { weapon: P.weapon === it ? 'Wegstecken' : 'Ausrüsten', food: 'Essen', drink: 'Trinken', med: 'Benutzen', backpack: 'Anlegen', armor: 'Anlegen', fuel: 'Auto betanken', cloth: 'Anziehen' }[d.cat] || (d.sack ? 'Schlafsack ausrollen & schlafen' : d.repair ? 'Auto reparieren' : d.battery ? 'Lampe laden' : d.radio ? 'Einschalten' : d.clean ? 'Waffe reinigen' : null);
+    const use = { weapon: P.weapon === it ? 'Wegstecken' : 'Ausrüsten', food: 'Essen', drink: 'Trinken', med: 'Benutzen', backpack: 'Anlegen', armor: 'Anlegen', fuel: 'Auto betanken', cloth: 'Anziehen' }[d.cat] || (d.sack ? 'Schlafsack ausrollen & schlafen' : d.repair ? 'Auto reparieren' : d.battery ? 'Lampe laden' : d.radio ? 'Einschalten' : d.clean ? 'Waffe reinigen' : d.plan ? 'Plan studieren' : d.nv ? (P.nv ? 'Nachtsicht aus' : 'Nachtsicht an') : null);
     if (use) btn(use, () => { useItem(it); if (!P.inv.includes(it)) UI.sel = null; UI.renderInv(); }, true);
     if (d.w && d.w.type === 'gun' && it.ammo > 0) btn('Entladen', () => { const a = it.ammo; it.ammo = 0; if (!invAdd(mkItem(d.w.ammo, a))) { it.ammo = a; msg('Kein Platz', 'warn'); } UI.renderInv(); });
     if (it.q > 1) btn('Hälfte teilen', () => { const n = Math.floor(it.q / 2); if (P.inv.filter(Boolean).length >= cap()) { msg('Kein Platz', 'warn'); return; } it.q -= n; const ni = P.inv.findIndex(x => !x); P.inv[ni] = { id: it.id, q: n }; UI.renderInv(); });
@@ -191,6 +191,7 @@ const UI = {
     { const f = Math.round((d.food || 0) + Math.max(0, d.water || 0) * 0.7); if (f) parts.push(`Hunger +${f}`); } if (d.hp) parts.push(`Gesundheit +${d.hp}`); if (d.rad) parts.push(`Strahlung ${d.rad > 0 ? '+' : ''}${d.rad}`); if (d.allw) parts.push('versorgt alle Wunden + Brüche'); else if (d.bleed) parts.push('verbindet eine Wunde'); if (d.splint) parts.push('schient einen Knochenbruch'); if (d.cure) parts.push('heilt Infektionen'); if (d.stam) parts.push('füllt Ausdauer');
     if (d.slots && d.cat !== 'cloth') parts.push(`+${d.slots} Inventarplätze`); if (d.armor) parts.push(`−${d.armor * 100}% Schaden`); if (d.fuel) parts.push('10 Liter Benzin für ein Auto in der Nähe'); if (d.repair) parts.push(`repariert Autos um ${d.repair}%`); if (d.battery) parts.push('lädt die Taschenlampe'); if (d.bp) parts.push(XTR.hasBp(d.bp) ? 'Bauplan schon bekannt – verkaufen' : 'Doppelklick: Bauplan lernen (schaltet ein neues Bauteil frei)');
     if (d.cat === 'cloth') { const sl = CHR.SLOTS.find(x => x[0] === d.slot); parts.push(`Kleidung (${sl ? sl[1] : ''})` + (CHR.clDesc(d) ? ': ' + CHR.clDesc(d) : '')); } if (d.sack) parts.push('nachts überall schlafen – draußen gefährlich, in verriegelten Räumen sicherer'); if (d.rod) parts.push('am Ufer [E] halten zum Angeln – nachts und bei Regen beißen sie besser'); if (d.raw) parts.push('roh – am Feuer braten (sonst wird dir übel)'); if (d.radio) parts.push('Doppelklick: Radio einschalten – 5 Frequenzen'); if (d.clean) parts.push('reinigt deine schmutzigste Schusswaffe (keine Ladehemmungen)'); if (d.w) { const t = DET.dirtTxt(it); if (t) parts.push(t); }
+    if (d.card) parts.push(`öffnet Geheimbunker bis Sicherheitsstufe ${d.card} und schaltet dort das Sicherheitssystem ab`); if (d.plan) parts.push('Doppelklick: zeigt die Lage eines Geheimbunkers auf der Karte'); if (d.nv) parts.push('Doppelklick: Nachtsicht an/aus – braucht Batterien (eine hält ca. 5 Minuten)'); if (d.rare) parts.push('Prototyp aus einem Geheimbunker – nirgends zu kaufen'); if (it.id === 'flugschreiber') parts.push('Händler zahlen viel dafür');
     parts.push(`Wert: ${Math.max(1, Math.round(d.v))} D-Mark`); return parts.join(' · ');
   },
   openLoot(list, title, deposit, max) {
@@ -212,7 +213,8 @@ const UI = {
   SHOP_AMMO: [['9mm', 1, 30], ['45acp', 2, 25], ['57', 2, 50], ['357', 2, 12], ['50ae', 4, 14], ['12g', 2, 16], ['556', 2, 30], ['762', 2, 30], ['762n', 3, 100], ['8mm', 3, 10], ['338', 8, 10], ['50bmg', 12, 10], ['rakete', 90, 1], ['rakete', 90, 3]],
   shopTab: 'waffen',
   shopList() {
-    if (UI.shopTab === 'waffen') return Object.keys(ITEMS).filter(k => ITEMS[k].cat === 'weapon').sort((a, b) => ITEMS[a].v - ITEMS[b].v).map(k => [k, Math.max(10, Math.round(ITEMS[k].v * 1.5 / 5) * 5)]);
+    if (G.shopKind && G.shopKind.list && UI.shopTab === 'ausruestung') return G.shopKind.list;
+    if (UI.shopTab === 'waffen') return Object.keys(ITEMS).filter(k => ITEMS[k].cat === 'weapon' && !ITEMS[k].rare).sort((a, b) => ITEMS[a].v - ITEMS[b].v).map(k => [k, Math.max(10, Math.round(ITEMS[k].v * 1.5 / 5) * 5)]);
     return UI.shopTab === 'munition' ? UI.SHOP_AMMO : UI.shopTab === 'versorgung' ? UI.SHOP_SUP : UI.shopTab === 'ruestung' ? UI.SHOP_ARMOR : UI.SHOP_GEAR;
   },
 

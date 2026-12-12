@@ -781,6 +781,7 @@ const R3 = (() => {
       case 'note': { const st = new THREE.Mesh(BOX, lam('#6a4a2a')); st.scale.set(2.4, 34, 2.4); st.position.y = 17; g.add(st); const pa = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#efe6c8' })); pa.scale.set(1, 13, 10); pa.position.set(1.6, 28, 0); pa.rotation.x = 0.08; g.add(pa); const pin = new THREE.Mesh(BOX, lam('#c0392b')); pin.scale.set(1.6, 1.6, 1.6); pin.position.set(2.3, 33.5, 0); g.add(pin); for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#3a3a6a' })); l.scale.set(0.3, 0.6, 7 - (i % 2) * 2); l.position.set(2.15, 31 - i * 2.4, 0); g.add(l); } break; }
       case 'rbarrel': { const c = new THREE.Mesh(new THREE.CylinderGeometry(14, 13, 40, 14), lam('#2e5a3a')); c.position.y = 20; g.add(c); bx(30, 2, 30, '#1f3a28', 0, 40); bx(4, 4, 4, '#888', 10, 30, 12); const w = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 1, 14), lam('#3a6a8a')); w.position.y = 37; g.add(w); g.userData.water = w; break; }
       case 'cache': bx(34, 4, 28, '#4a3a28'); bx(30, 3, 24, '#3a2e1e', 0, 4); bx(6, 30, 2, '#6d4c2f', 20, 0, -16); bx(18, 4, 2, '#d8d8d8', 20, 22, -15); break;
+      default: if (typeof SEC !== 'undefined') SEC.mesh(k, bx, g, lam); break;
       case 'c_platte': bx(26, 16, 20, '#8d6e4a'); bx(22, 22, 2, '#212121', 0, 16, 0, 0, 0.1); bx(8, 8, 2.4, '#c62828', 0, 23, 0, 0, 0.1); break;
     }
     return g; }
@@ -941,7 +942,7 @@ const R3 = (() => {
       if (typeof EV !== 'undefined' && EV.is('blood') && day < 0.5) sky.lerp(new THREE.Color(0.45, 0.04, 0.03), 0.65 * (1 - day * 2));
       scene.background = sky; if (!scene.fog) scene.fog = new THREE.Fog(sky, 1000, 3000); scene.fog.color.copy(sky);
       if (fp && !P.car) { scene.fog.near = 150 + day * 450 - G.weather.rain * 150 - rn * 150; scene.fog.far = 1100 + day * 1500 - G.weather.rain * 600 - rn * 500; { const fg = Math.max(G.weather.fog || 0, (G.weather.snow || 0) * 0.8); if (fg > 0.01) { scene.fog.near *= 1 - fg * 0.75; scene.fog.far *= 1 - fg * 0.68; } } skyM.material.color.copy(sky); } else { scene.fog.near = 1150 + day * 700 - G.weather.rain * 300 - rn * 500; scene.fog.far = 2300 + day * 1500 - G.weather.rain * 600 - rn * 900; { const fg = Math.max(G.weather.fog || 0, (G.weather.snow || 0) * 0.8); if (fg > 0.01) { scene.fog.near *= 1 - fg * 0.6; scene.fog.far *= 1 - fg * 0.5; } } }
-      hemi.intensity = 0.14 + day * 0.5; hemi.color.set('#9fb0d0').lerp(new THREE.Color('#e0e4e8'), day); hemi.groundColor.set('#1a1a1a').lerp(new THREE.Color('#5a5440'), day);
+      hemi.intensity = 0.14 + day * 0.5 + (P.nv ? 0.85 * (1 - day) : 0); hemi.color.set('#9fb0d0').lerp(new THREE.Color('#e0e4e8'), day); hemi.groundColor.set('#1a1a1a').lerp(new THREE.Color('#5a5440'), day);
       const hh = (G.time / 60 - 6) / 14; const sa = clamp(hh, 0, 1) * Math.PI;
       if (day > 0.02) { sun.color.set('#ffe6c0').lerp(new THREE.Color('#fff6e6'), Math.sin(sa)); sun.intensity = 0.15 + day * 0.75 * (1 - G.weather.rain * 0.5); sun.position.set(cam.x + Math.cos(sa) * 900, 350 + Math.sin(sa) * 1300, cam.y + 700); }
       else { sun.color.set('#7088c0'); sun.intensity = 0.16; sun.position.set(cam.x - 500, 1400, cam.y + 500); }
@@ -957,7 +958,7 @@ const R3 = (() => {
       const bk = WORLD.bunker; if (bk) { bunkerL.position.set(bk.x, 380, bk.y); bunkerL.intensity = (1 - day) * 0.9; }
       // Autos
       syncHeli(wdyn, dt);
-      for (const c of WORLD.cars) { if (Math.abs(c.x - cam.x) > 2300 || Math.abs(c.y - cam.y) > 2300) continue; if (c.meshDirty) { const om = MAPS.car.get(c); if (om) { if (om.parent) om.parent.remove(om); MAPS.car.delete(c); } c.meshDirty = false; } const m = touch(MAPS.car, c, carMesh, wdyn); m.position.set(c.x, 0, c.y); m.rotation.set(0, -c.a, 0); if (m.userData.tilt) { m.rotation.x = m.userData.tilt[0]; m.rotation.z = m.userData.tilt[1]; m.position.y = -2; } m.userData.lm.material = (c === P.car && c.fuel > 0 && day < 0.7) ? LIGHTON : LIGHTOFF; }
+      for (const c of WORLD.cars) { if (c.hidden || Math.abs(c.x - cam.x) > 2300 || Math.abs(c.y - cam.y) > 2300) continue; if (c.meshDirty) { const om = MAPS.car.get(c); if (om) { if (om.parent) om.parent.remove(om); MAPS.car.delete(c); } c.meshDirty = false; } const m = touch(MAPS.car, c, carMesh, wdyn); m.position.set(c.x, 0, c.y); m.rotation.set(0, -c.a, 0); if (m.userData.tilt) { m.rotation.x = m.userData.tilt[0]; m.rotation.z = m.userData.tilt[1]; m.position.y = -2; } m.userData.lm.material = (c === P.car && c.fuel > 0 && day < 0.7) ? LIGHTON : LIGHTOFF; }
       // Leichen & Gegenstände
       for (const c of WORLD.chash.query(cam.x - 1900, cam.y - 1900, cam.x + 1900, cam.y + 1900)) syncCorpse(c, wdyn, dt, t);
       for (const g of WORLD.ihash.query(cam.x - 1700, cam.y - 1700, cam.x + 1700, cam.y + 1700)) syncItem(g, wdyn, t);
@@ -966,7 +967,7 @@ const R3 = (() => {
         for (const v of FARM.visuals()) { if (Math.abs(v.x - cam.x) > 2000 || Math.abs(v.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, v.key, () => cropMesh(), wdyn); m.position.set(v.x, 8 + v.lv * 120, v.y); m.rotation.y = -v.a; const u = m.userData;
           const k = 0.15 + v.k * 0.85; u.plants.forEach(o => { o.s.scale.set(k, k * (v.crop === 'tomate' ? 1.6 : v.crop === 'kohl' ? 0.8 : 1.1), k); o.p.material = v.rot ? u.mRot : v.k >= 1 ? u.mRipe[v.crop] : u.mGrow; }); }
         { const T = VEH.tr(); if (T && Math.abs(T.x - cam.x) < 2600 && Math.abs(T.y - cam.y) < 2600) { const m = touch(MAPS.q, T, trailerMesh, wdyn); m.position.set(T.x, 0, T.y); m.rotation.y = -T.a; } }
-        for (const o of QST.objs().concat(XTR.objs(), DET.objs(), CHR.objs(), SYS.objs())) { if (Math.abs(o.x - cam.x) > 2600 || Math.abs(o.y - cam.y) > 2600) continue; const m = touch(MAPS.q, o.key, () => questMesh(o.k), wdyn); m.position.set(o.x, 0, o.y); if (o.a) m.rotation.y = -o.a; }
+        for (const o of QST.objs().concat(XTR.objs(), DET.objs(), CHR.objs(), SYS.objs(), SEC.objs())) { if (Math.abs(o.x - cam.x) > 2600 || Math.abs(o.y - cam.y) > 2600) continue; const m = touch(MAPS.q, o.key, () => questMesh(o.k), wdyn); m.position.set(o.x, 0, o.y); if (o.a) m.rotation.y = -o.a; }
         for (const c of FARM.chickens()) { if (Math.abs(c.x - cam.x) > 2000 || Math.abs(c.y - cam.y) > 2000) continue; const m = touch(MAPS.farm, c.key + 'h', () => henMesh(), wdyn); m.position.set(c.x, 0, c.y); m.rotation.y = -c.a; m.userData.hens.forEach((h, i) => { const ph = t * 0.4 + i * 2.1; h.position.set(-80 + Math.sin(ph) * 14, 0, Math.cos(ph * 1.3) * 26); h.rotation.y = ph * 2; h.children[1].position.y = 10 + Math.abs(Math.sin(t * 6 + i)) * 1.5; }); } }
       for (const d of SYS.pets()) { if (Math.abs(d.x - cam.x) > 2400 || Math.abs(d.y - cam.y) > 2400) continue; const m = touch(MAPS.z, d, animalMesh, wdyn); m.position.set(d.x, 0, d.y); m.rotation.y = -d.a; poseAnimal(d, m.userData, t); }
       for (const n of WILD.walkers()) { if (Math.abs(n.x - cam.x) > 2600 || Math.abs(n.y - cam.y) > 2600) continue; const m = touch(MAPS.rp, n, remoteMesh, wdyn); if (!m) continue; m.position.set(n.x, 0, n.y); m.rotation.y = -n.a; poseRemote(m.userData, n, t); }
@@ -977,7 +978,7 @@ const R3 = (() => {
       if (!I.cv) { I.cv = renderInteriorBase(I); }
       if (IT._cv !== I.cv) { IT.image = I.cv; IT._cv = I.cv; IT.needsUpdate = true; }
       if (G.worldPos) { updateGround(G.I.b.door.x, G.I.b.door.y - 300, 1750, 4); updateRegions(G.I.b.door.x, G.I.b.door.y - 300, 2700, 4); }
-      const light = I.safe ? 1 : DET.light(I); ihemi.intensity = 0.1 + day * 0.22 + light * 0.25; idir.intensity = day * 0.35 + light * 0.15;
+      const light = I.safe ? 1 : DET.light(I); ihemi.intensity = 0.1 + day * 0.22 + light * 0.25 + (P.nv ? 0.7 : 0); idir.intensity = day * 0.35 + light * 0.15;
       iwin.forEach(l => l.intensity = l.userData.on ? (0.05 + day * 0.85) * (I.cur ? 0.12 : 1) : 0); ilamp.forEach((l, i) => l.intensity = light ? 0.85 + Math.sin(t * 20 + i * 3) * 0.02 : 0);
       if (fp && lamp) setSpotFP(iflash, 2.2); else setSpot(iflash, lamp, P.x, P.y, P.a, 2.2); iglow.position.set(P.x, 60, P.y); iglow.intensity = 0.25;
       imuzzle.position.set(P.x + Math.cos(P.a) * 30, 40, P.y + Math.sin(P.a) * 30); imuzzle.intensity = P.flash > 0 ? 2.5 : 0;
@@ -986,7 +987,7 @@ const R3 = (() => {
       if (IFX.jana) { const u = IFX.jana.userData; resetPose(u); u.body.position.y = Math.sin(t * 1.3 + 1) * 0.4; u.head.rotation.y = clamp(Math.atan2(P.x - 12 * T, P.y - 1.6 * T) * 0.3, -0.5, 0.5); u.armL.rotation.x = -0.6 + Math.sin(t * 2) * 0.05; }
       for (const c of (I.corpses || [])) syncCorpse(c, wdyn, dt, t);
       for (const g of I.items) syncItem(g, wdyn, t);
-      for (const o of SYS.objsI()) { const m = touch(MAPS.q, o.key, () => questMesh(o.k), wdyn); m.position.set(o.x, 0, o.y); }
+      for (const o of SYS.objsI().concat(SEC.objsI())) { const m = touch(MAPS.q, o.key, () => questMesh(o.k), wdyn); m.position.set(o.x, 0, o.y); m.rotation.y = -(o.a || 0); }
       for (const z of I.zombies) syncZombie(z, wdyn, t);
     }
     // Spieler

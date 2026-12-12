@@ -209,3 +209,12 @@ h4.trt{color:#4fc3f7} h4.leg{color:#ffd54f}
 .troph .tr.got{border-style:solid;border-color:#c9a227;opacity:1;background:rgba(201,162,39,.08)}
 .troph .tr span{display:block;font-size:30px}.troph .tr b{display:block;font-size:13px}.troph .tr small{color:var(--mute)}
 .chron{max-height:34vh;overflow:auto}.chron .dent{color:#e8e4d0;border-bottom:1px dashed #4a4a3a;padding:4px 0}.chron .dent small{color:#9a9478;margin-right:6px}
+/* Etappe 7: Nachtsicht, Bunker-Alarm, Tastenfeld */
+body.nv #gl { filter: sepia(1) hue-rotate(58deg) saturate(2.4) brightness(1.25) contrast(1.15); }
+body.nv::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,20,0,0.75) 100%), repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0 2px, transparent 2px 4px); }
+body.gb-alarm::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 3; box-shadow: inset 0 0 160px rgba(255,0,0,0.65); animation: gbal 1.2s infinite; }
+@keyframes gbal { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+.kpd { font: 700 34px monospace; letter-spacing: 10px; text-align: center; background: #0d1a0d; color: #76ff03; border: 2px solid #333; border-radius: 6px; padding: 8px; margin: 0 auto 10px; max-width: 220px; }
+.kpd.bad { color: #ff5252; }
+.kpg { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; justify-content: center; }
+.kpg .kpb { font-size: 20px; padding: 12px 0; }

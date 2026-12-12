@@ -63,10 +63,11 @@ EV.start = (k) => {
       msg('〰 ERDBEBEN! Der Boden bebt – eine Erdspalte hat einen alten Keller freigelegt (Karte). Vorsicht: Infizierte kriechen heraus!', 'warn'); break; }
     case 'mega': { const pl = WORLD.plots.find(o => BUILD.plots[o.id] && isMine(o.id)); const tg = pl || WORLD.safes[R.int(1, WORLD.safes.length - 1)] || WORLD.safes[0]; const a = R.range(0, TAU); e.x = tg.x; e.y = tg.y; e.r = 0; e.t = 600;
       e.g = migrGroup(tg.x + Math.cos(a) * 4500, tg.y + Math.sin(a) * 4500, tg.x, tg.y, R.int(80, 100), { mega: true }); msg(`☠ MEGA-HORDE! Eine riesige Horde rückt auf ${pl ? 'deine Basis' : tg.n} vor. Bereite dich vor!`, 'warn'); break; }
+    default: ok = SEC.evStart(k, e);
   }
   if (!ok) return false; EV.cur = e; AUDIO.S.empty(); return true;
 };
-EV.end = (silent) => { const e = EV.cur; if (!e) return; EV.cur = null; if (silent) return;
+EV.end = (silent) => { const e = EV.cur; if (!e) return; EV.cur = null; e.silent = silent; SEC.evEnd(e); if (silent) return;
   const M = { ritual: e.paid ? '' : '⛧ Das Ritual ist vollendet – die Kultisten feiern. Beim nächsten Mal schneller sein!', blood: '🌅 Der Blutmond ist vorbei.', blackout: '💡 Der Strom ist zurück.', strom: '💡 Der Strom ist zurück.', seuche: '☣ Die Seuche im Gebiet ist abgeklungen.', brand: '🔥 Der Waldbrand ist erloschen.', flut: '🌊 Das Wasser ist zurückgegangen.', tiere: '🐗 Die Tiere sind wieder ruhig.', alarm: '🔒 Der Forschungsalarm ist vorbei – das Labor ist wieder verschlossen.', caravan: 'Die Sonderangebote der Karawane sind vorbei.' };
   if (M[e.k]) msg(M[e.k]); };
 EV.update = (dt) => {
@@ -85,6 +86,7 @@ EV.update = (dt) => {
     if (e.k === 'seuche' && EV.inArea(P.x, P.y) && G.scene === 'world') { P.rad = Math.min(100, P.rad + dt * 0.8 * radK()); }
     if (e.k === 'siedlung' && e.g && e.g.n <= 3 && !e.paid) { e.paid = true; e.t = 0; if (dist2(P.x, P.y, e.x, e.y) < 2500 * 2500) { P.caps += 250; msg(`★ ${e.s.n} ist gerettet! Die Bewohner zahlen dir 250 D-Mark.`, 'good'); } }
     if (e.k === 'mega' && e.g && e.g.n <= 5 && !e.paid) { e.paid = true; e.t = 0; P.caps += 600; msg('★ Die Mega-Horde ist zerschlagen! +600 D-Mark.', 'good'); }
+    SEC.evTick(e, dt);
     if (e.t <= 0) EV.end();
     return;
   }
@@ -92,6 +94,6 @@ EV.update = (dt) => {
   const h = G.time / 60; const keys = Object.keys(EVDEF).filter(k => (!EVDEF[k].night || (h >= 19 && h < 23)) && !(k === 'blood' && G.day < 2) && !(k === 'mega' && G.day < 3));
   let sum = 0; for (const k of keys) sum += EVDEF[k].w; let r = R() * sum; for (const k of keys) { r -= EVDEF[k].w; if (r <= 0) { if (!EV.start(k)) EV.t = 30; break; } }
 };
-EV.mapMarks = () => { const e = EV.cur; if (!e || e.x === undefined || ['blood', 'sturm', 'nebel', 'strom', 'tiere', 'caravan', 'migration', 'vermisst'].includes(e.k)) return [];
-  const I = { drop: '📦', heli: '🚁', blackout: '🔌', seuche: '☣', brand: '🔥', beben: '〰', ritual: '⛧', flut: '🌊', signal: '📡', siedlung: '⚔', konvoi: '🚛', lieferung: '🔒', alarm: '🚨', mega: '☠' }; return [{ x: e.x, y: e.y, t: I[e.k] || '!', l: EVDEF[e.k].n, c: '#ff7043', r: e.r }]; };
+EV.mapMarks = () => { const e = EV.cur; if (!e || e.x === undefined || ['blood', 'sturm', 'nebel', 'strom', 'tiere', 'caravan', 'migration', 'vermisst'].concat(SEC.EVHIDE).includes(e.k)) return [];
+  const I = { drop: '📦', heli: '🚁', blackout: '🔌', seuche: '☣', brand: '🔥', beben: '〰', ritual: '⛧', flut: '🌊', signal: '📡', siedlung: '⚔', konvoi: '🚛', lieferung: '🔒', alarm: '🚨', mega: '☠' }; return [{ x: e.x, y: e.y, t: I[e.k] || SEC.EVI[e.k] || '!', l: EVDEF[e.k].n, c: '#ff7043', r: e.r }]; };
 EV.reset = () => { EV.cur = null; EV.t = 150; };

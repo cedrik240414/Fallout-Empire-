@@ -87,6 +87,11 @@ const ITEMS = {
   jeans: { n: 'Jeans', cat: 'cloth', slot: 'pants', stack: 1, v: 6, col: '#2a3a5a' }, cargohose: { n: 'Cargohose', cat: 'cloth', slot: 'pants', stack: 1, v: 20, col: '#5a5a3a', slots: 2 }, jogginghose: { n: 'Jogginghose', cat: 'cloth', slot: 'pants', stack: 1, v: 6, col: '#5a5a5a', spd: 0.03 }, thermohose: { n: 'Thermohose', cat: 'cloth', slot: 'pants', stack: 1, v: 18, col: '#2a2a2a', warm: 0.4 },
   turnschuhe: { n: 'Turnschuhe', cat: 'cloth', slot: 'shoes', stack: 1, v: 8, col: '#e0e0e0', spd: 0.04 }, wanderstiefel: { n: 'Wanderstiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 18, col: '#5a3a1a', warm: 0.1, quiet: 0.1 }, kampfstiefel: { n: 'Kampfstiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 26, col: '#151515', spd: 0.02, warm: 0.1 }, gummistiefel: { n: 'Gummistiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 8, col: '#2e5a2e', dry: 0.8, mud: 1, spd: -0.03 },
   arbeitshandschuhe: { n: 'Arbeitshandschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 8, col: '#b08a40', melee: 0.12 }, winterhandschuhe: { n: 'Winterhandschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 9, col: '#6a2a2a', warm: 0.2 }, taktikhandschuhe: { n: 'Taktische Handschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 24, col: '#222222', reload: 0.15, melee: 0.05 },
+  karte1: { n: 'Zugangskarte Stufe 1 (Grün)', cat: 'misc', stack: 1, v: 120, card: 1 }, karte2: { n: 'Zugangskarte Stufe 2 (Gelb)', cat: 'misc', stack: 1, v: 260, card: 2 }, karte3: { n: 'Zugangskarte Stufe 3 (Rot)', cat: 'misc', stack: 1, v: 480, card: 3 },
+  bunkerplan: { n: 'Alter Bunkerplan', cat: 'misc', stack: 1, v: 90, plan: 1 }, nachtsicht: { n: 'Nachtsichtgerät', cat: 'misc', stack: 1, v: 700, nv: 1 }, flugschreiber: { n: 'Flugschreiber', cat: 'misc', stack: 1, v: 420 },
+  tarnanzug: { n: 'Tarnanzug „Nachtfalke“', cat: 'cloth', slot: 'jacket', stack: 1, v: 520, col: '#4a5a3a', warm: 0.3, dry: 0.4, quiet: 0.45 },
+  nanomed: { n: 'Nano-Heilspray', cat: 'med', stack: 3, v: 260, hp: 100, allw: 1, cure: 1, rad: -40 },
+  ekg7: { n: 'Prototyp EKG-7 (schallgedämpft)', cat: 'weapon', stack: 1, v: 2200, base: 'g36', tint: '#2a3a4a', rare: 1, w: { type: 'gun', ammo: '762n', mag: 40, dmg: 64, rate: 9, auto: true, spread: 0.02, noise: 260, reload: 2.1, speed: 2400, range: 1200, recoil: 0.03 } },
   angel: { n: 'Angel', cat: 'misc', stack: 1, v: 15, rod: 1 }, fisch: { n: 'Roher Fisch', cat: 'food', stack: 6, v: 4, food: 8, raw: 1 }, bratfisch: { n: 'Gebratener Fisch', cat: 'food', stack: 6, v: 10, food: 34 },
   schlafsack: { n: 'Schlafsack', cat: 'misc', stack: 1, v: 22, sack: 1 },
   militaerrucksack: { n: 'Militärrucksack', cat: 'backpack', stack: 1, v: 150, slots: 20 },
@@ -209,6 +214,13 @@ for (const [t, l] of Object.entries({
   garage: [['arbeitshandschuhe', 2], ['gummistiefel', 1], ['cargohose', 0.6]],
   hunt: [['wanderstiefel', 1], ['winterjacke', 0.6], ['gummistiefel', 0.8], ['schlafsack', 1]],
 })) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
+// Etappe 7: Zugangskarten, Bunkerpläne & Tresor-Beute der Geheimbunker
+Object.assign(LOOT, {
+  gb1: [['medkit', 3], ['556', 3, 30, 60], ['762n', 2, 30, 60], ['g36', 1.5], ['hk416', 0.8], ['bwweste', 1.2], ['radaway', 2], ['nanomed', 0.6], ['bunkerplan', 1], ['nachtsicht', 0.3], ['kanister', 1]],
+  gb2: [['medkit', 3], ['762n', 3, 40, 90], ['scar', 1], ['m249', 0.6], ['sek', 0.8], ['abc', 0.8], ['nanomed', 1.2], ['bunkerplan', 1], ['tarnanzug', 0.3], ['nachtsicht', 0.4], ['rakete', 0.6, 1, 2]],
+  gb3: [['762n', 3, 60, 120], ['50bmg', 1, 5, 15], ['barrett', 0.6], ['awm', 0.6], ['exo', 0.5], ['rpg', 0.5], ['rakete', 1, 1, 3], ['nanomed', 2], ['tarnanzug', 0.5], ['ekg7', 0.25]],
+});
+for (const [t, l] of Object.entries({ military: [['karte1', 0.35], ['bunkerplan', 0.4]], ebunker: [['karte1', 1], ['karte2', 0.3], ['bunkerplan', 1]], stash: [['karte1', 0.6], ['bunkerplan', 0.8]], locker_police: [['karte1', 0.2]], corpse_soldier: [['karte1', 0.25], ['bunkerplan', 0.2]], desk: [['bunkerplan', 0.15]] })) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
 function rollLoot(table, rng, n) {
   const all = LOOT[table]; if (!all) return []; const late = LOOT_LATE[table];
   const t = late ? all.filter(e => !late.includes(e[0])) : all; const x = late ? all.filter(e => late.includes(e[0])) : [];
