@@ -22,7 +22,7 @@ function genInterior(b) {
   const rng = RNG(b.seed + 7); const kind = b.kind === 'ebunker' ? 'military' : b.kind;
   let W, H;
   const big = { gbunker: [22, 17], supermarket: [26, 18], hardware: [28, 20], hospital: [24, 18], arena: [24, 16], industrial: [22, 16], police: [20, 14], fire: [20, 14], military: [18, 14], church: [14, 22], apartment: [20, 14], electronics: [20, 14], pool: [22, 16], museum: [18, 14], office: [20, 14], school: [22, 16], garage: [16, 12], station: [16, 10], zoo: [16, 12], farm: [16, 12], huette: [12, 9], versteck: [12, 9], labor: [22, 15], eclipse: [30, 22], ...W2.SIZES };
-  [W, H] = big[kind] || (kind === 'house' ? [rng.int(12, 16), rng.int(10, 12)] : kind === 'bunker' ? [16, 12] : [14, 10]);
+  [W, H] = b.isz || big[kind] || (kind === 'house' ? [rng.int(12, 16), rng.int(10, 12)] : kind === 'bunker' ? [16, 12] : [14, 10]);
   const I = { b, W, H, grid: [], furn: [], zombies: [], items: [], decals: [], doorX: Math.floor(W / 2), floor: 'wood', light: kind === 'bunker' ? 1 : 0.2, rooms: [] };
   for (let y = 0; y < H; y++) { I.grid.push([]); for (let x = 0; x < W; x++) I.grid[y].push(x === 0 || y === 0 || x === W - 1 || y === H - 1 ? 1 : 0); }
   I.grid[H - 1][I.doorX] = 2; // Ausgang unten
@@ -73,7 +73,7 @@ function genInterior(b) {
     I.floor = 'tile'; wallH(4, 1, W - 2, 2); place(kind === 'bakery' ? 'oven' : 'counter', 2, 5); place(kind === 'bakery' ? 'oven' : 'counter', 6, 5); place('fridge', 1, 1); place('fridge', 2, 1, 0, 'fridge'); place('kitchen', 4, 1, 0, kind === 'bakery' ? 'bakery' : 'fastfood'); for (let x = 2; x < W - 2; x += 4) place('table', x, 7);
   } else if (kind === 'bunker') {
     I.floor = 'concrete'; I.safe = true; place('trader', 6, 2); place('cot', 1, 2); place('cot', 1, 6); place('stash', W - 2, 1); place('crate', W - 2, 3, 0, null); place('terminal', 9, 6); place('radio', 11, 2);
-  } else if (kind === 'gbunker') {
+  } else if (kind === 'gbunker' || kind === 'mys') {
     SEC.interior(I, rng, place, along, wallV, wallH);
   } else if (W2.has(kind)) {
     W2.interior(I, kind, rng, place, along, wallV, wallH);
@@ -95,6 +95,7 @@ function genInterior(b) {
   // Fenster (Licht von außen)
   I.windows = []; for (let x = 2; x < W - 2; x += rng.int(3, 5)) { if (I.grid[0][x] === 1) I.windows.push([x, 0]); if (I.grid[H - 1][x] === 1 && x !== I.doorX) I.windows.push([x, H - 1]); }
   for (let y = 2; y < H - 2; y += rng.int(3, 5)) { I.windows.push([0, y]); I.windows.push([W - 1, y]); }
+  if (kind === 'gbunker' || (kind === 'mys' && !b.win)) { I.windows = []; I.nosw = 1; }
   if (b.kind === 'ebunker') { // Feindbunker: bessere Beute, alles verschlossen, mehr Soldaten
     for (const f of I.furn) if (f.loot) { f.loot.push(...rollLoot('ebunker', rng, rng.int(1, 2))); f.locked = f.type === 'armory' || f.type === 'gunsafe' || rng() < 0.5; }
     for (let i = 0; i < 4; i++) { for (let k = 0; k < 20; k++) { const x = rng.int(1, W - 2), y = rng.int(1, H - 5); if (I.grid[y][x] === 0 && !I.furn.some(f => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h)) { I.zombies.push(mkZombie(x * T + T / 2, y * T + T / 2, rng() < 0.25 ? 'brute' : 'soldier', rng)); break; } } }
@@ -121,6 +122,7 @@ function renderInteriorBase(I) {
     if (f === 'wood' || f === 'laminate') { const base = f === 'wood' ? '#6b4a2c' : '#9a7a54'; for (let yy = y; yy < y + h; yy += 8) { for (let xx = x - rng.int(0, 40); xx < x + w; xx += 44) { g.fillStyle = shade(base, rng.range(-0.15, 0.12)); g.fillRect(Math.max(x, xx), yy, Math.min(44, x + w - xx), 8); } g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, yy, w, 1); } }
     else if (f === 'tile' || f === 'tile2' || f === 'shop') { const c1 = f === 'tile' ? '#b8b4aa' : f === 'shop' ? '#c9c6bd' : '#a8c4c8', c2 = shade(c1, -0.1); const s = f === 'shop' ? 32 : 16; for (let yy = y; yy < y + h; yy += s) for (let xx = x; xx < x + w; xx += s) { g.fillStyle = ((xx + yy) / s) % 2 ? c1 : c2; g.fillRect(xx, yy, s, s); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.strokeRect(xx, yy, s, s); } }
     else if (f === 'carpet') { g.fillStyle = rng.pick(['#5a3a3a', '#3a4a5a', '#5a5a3a', '#4a3a5a']); g.fillRect(x, y, w, h); for (let i = 0; i < w * h / 30; i++) { g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(x + rng() * w, y + rng() * h, 2, 2); } }
+    else if (f === 'grass') { g.fillStyle = '#3f6a32'; g.fillRect(x, y, w, h); for (let i = 0; i < w * h / 12; i++) { g.fillStyle = shade('#4a7a3a', rng.range(-0.2, 0.15)); g.fillRect(x + rng() * w, y + rng() * h, 3, 3); } }
     else if (f === 'stone') { for (let yy = y; yy < y + h; yy += 24) for (let xx = x + ((yy / 24) % 2) * 12; xx < x + w; xx += 24) { g.fillStyle = shade('#8a8478', rng.range(-0.15, 0.1)); g.fillRect(xx, yy, 23, 23); } }
     else { g.fillStyle = '#7f7d76'; g.fillRect(x, y, w, h); for (let i = 0; i < w * h / 20; i++) { g.fillStyle = rng() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)'; g.fillRect(x + rng() * w, y + rng() * h, 2, 2); } }
   };

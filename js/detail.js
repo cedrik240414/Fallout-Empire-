@@ -42,7 +42,7 @@ const SEAT = { sofa: 'sit', pew: 'sit', bed: 'lie', hbed: 'lie', cot: 'lie', toi
 DET.interactI = (maxD) => {
   const I = G.I; if (!I) return null; if (!I.doors) DET.prep(I); let best = null, bd = maxD;
   const take = (d, it) => { if (d < bd) { bd = d; best = it; } };
-  if (!I.safe && !['bunker', 'ebunker'].includes(I.b.kind)) { const [sx, sy] = DET.swPos(I); take(dist(P.x, P.y, sx, sy) - 8, { t: 'det', label: `[E] Lichtschalter (${I.lit ? 'an' : 'aus'})`, tap: () => DET.toggleLight(I) }); }
+  if (!I.safe && !I.nosw && !['bunker', 'ebunker'].includes(I.b.kind)) { const [sx, sy] = DET.swPos(I); take(dist(P.x, P.y, sx, sy) - 8, { t: 'det', label: `[E] Lichtschalter (${I.lit ? 'an' : 'aus'})`, tap: () => DET.toggleLight(I) }); }
   for (const d of I.doors) { if (d.broken) continue; const b = DET.dbox(d); const dd = dist(P.x, P.y, b.x, b.y) - 8; if (dd > 44) continue;
     if (d.locked && !d.own) take(dd, hasBar() ? { t: 'det', label: '[E halten] 🔒 Tür aufbrechen (Brechstange)', dur: CHR.has('schreiner') ? 1.4 : 2.4, verb: 'Breche', title: 'Tür auf', pry: true, fin: () => { d.locked = false; d.open = true; DET.mark(I); AUDIO.S.crash(); noise(P.x, P.y, 420); msg('Tür aufgebrochen!', 'good'); } } : { t: 'locked', label: '🔒 Die Tür ist abgeschlossen – du brauchst eine Brechstange' });
     else if (d.locked) take(dd, { t: 'det', label: '[E] Tür aufschließen', tap: () => { d.locked = false; d.own = false; d.open = true; DET.mark(I); DSND.creak(); msg('Tür aufgeschlossen.'); } });

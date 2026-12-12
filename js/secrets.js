@@ -2,7 +2,11 @@
 // und 10 neue Welt-Events (Geheimtransport, Flugzeugabsturz, Nuklearalarm, Notruf, Zombie-Ausbruch, Geisterstadt,
 // Händlerfest, Wintereinbruch, Bunkeröffnung, Mega-Konvoi) =====
 'use strict';
-const SEC = { list: [], fx: [], walk: [], sirT: 0, dogT: 0 };
+const SEC = { list: [], fx: [], walk: [], sirT: 0, dogT: 0, mods: [] };
+SEC.mod = (m) => { SEC.mods.push(m); return m; };
+const modAll = (f, ...a) => { for (const m of SEC.mods) if (m[f]) m[f](...a); };
+const modAny = (f, ...a) => { for (const m of SEC.mods) { const r = m[f] && m[f](...a); if (r) return r; } return null; };
+const modCat = (f, ...a) => { const out = []; for (const m of SEC.mods) if (m[f]) out.push(...m[f](...a)); return out; };
 const QM = {}; // zusätzliche 3D-Modelle für questMesh (Name[:Zahl])
 const secS = () => G.sec || (G.sec = SEC.fresh());
 SEC.fresh = () => ({ found: {}, known: {}, acc: {}, off: {}, tur: {}, vault: {}, open: {}, nvc: 0, sniff: {} });
@@ -39,11 +43,13 @@ SEC.gen = (seed) => {
     const a = rng.range(0, TAU);
     SEC.list.push({ gi: i, id: GB_ID + i, kind: 'gbunker', ent, lv: GB_LV[i], name: GB_NAMES[i], x: pos[0], y: pos[1], a, w: 40, h: 40, seed: rng.int(1, 1e9), door: { x: pos[0], y: pos[1], nx: Math.cos(a), ny: Math.sin(a) } });
   }
+  modAll('gen', seed);
 };
-SEC.bld = (id) => SEC.list.find(b => b.id === id) || null;
+SEC.bld = (id) => SEC.list.find(b => b.id === id) || modAny('bld', id) || null;
 
 // ---------- Innenraum eines Geheimbunkers ----------
 SEC.interior = (I, rng, place, along, wallV, wallH) => {
+  if (I.b.kind === 'mys') return I.b.build(I, rng, place, along, wallV, wallH);
   const { W, H } = I; const lv = I.b.lv; I.floor = 'concrete'; I.light = 0.3;
   wallH(11, 1, W - 2, 10); wallV(7, 1, 10, 6); wallV(15, 1, 10, 3); I.grid[3][15] = 1; I.grid[4][15] = 1;
   place('crate', 1, 12, 0, 'tools'); place('crate', W - 2, 15, 0, 'military'); place('cot', 19, 12);
@@ -117,6 +123,7 @@ SEC.key = (k) => {
   el.textContent = (SEC.kp + '····').slice(0, 4); AUDIO.tone && AUDIO.ok && AUDIO.tone(900 + (+k || 0) * 40, 900, 0.05, 0.05, 'square');
 };
 SEC.interactI = (maxD) => {
+  { const r = modAny('interactI', maxD); if (r) return r; }
   if (!inGB()) return null; const I = G.I, sec = I.sec, S = secS(), i = I.b.gi; if (!sec) return null; const nr = (o, r) => dist(o.x, o.y, P.x, P.y) < r;
   if (nr(sec.term, 46)) return { t: 'det', label: '[E] Sicherheitsterminal', tap: SEC.term };
   if (nr(sec.fuse, 44)) { if (secOff(I)) return { t: 'det', label: 'Sicherungskasten (abgeschaltet)', tap: () => { } };
@@ -127,7 +134,7 @@ SEC.interactI = (maxD) => {
   return null;
 };
 SEC.objsI = () => {
-  if (!inGB()) return []; const I = G.I, sec = I.sec, S = secS(), i = I.b.gi; if (!sec) return []; const off = secOff(I), out = [];
+  if (!inGB()) return modCat('objsI'); const I = G.I, sec = I.sec, S = secS(), i = I.b.gi; if (!sec) return []; const off = secOff(I), out = [];
   if (!off) sec.lasers.forEach((L, j) => { const len = Math.hypot(L.x1 - L.x0, L.y1 - L.y0); out.push({ key: 'gbl' + i + j, k: 'laser:' + Math.round(len) + (L.hi ? 'h' : ''), x: (L.x0 + L.x1) / 2, y: (L.y0 + L.y1) / 2, a: Math.atan2(L.y1 - L.y0, L.x1 - L.x0) }); });
   sec.turrets.forEach((tu, j) => out.push({ key: 'gbt' + i + j + (turOn(I, j) ? '' : 'x'), k: turOn(I, j) ? 'turret' : 'turretx', x: tu.x, y: tu.y, a: tu.a }));
   sec.cams.forEach((c, j) => out.push({ key: 'gbc' + i + j, k: 'cam', x: c.x, y: c.y, a: off ? c.b : c.a }));
@@ -154,22 +161,22 @@ SEC.interact = () => {
     if (b.lv === 1 && hasBar()) return { t: 'det', label: `[E halten] ${b.name}: Panzerluke aufbrechen (löst Alarm aus!)`, dur: 7, pry: true, verb: 'Hebele', title: 'die Panzerluke', tap: () => { }, fin: () => gbEnter(b, true) };
     return { t: 'locked', label: `🔒 ${b.name}: Zugangskarte Stufe ${b.lv} (${CARDN[b.lv]}) nötig` + (b.lv === 1 ? ' – oder mit einer Brechstange aufbrechen' : '') };
   }
-  return SEC.evInteract();
+  return SEC.evInteract() || modAny('interact');
 };
 SEC.objs = () => {
   const out = []; if (G.scene !== 'world') return out; const S = secS();
   for (const b of SEC.list) out.push({ key: 'gbe' + b.gi + (S.found[b.gi] ? 'o' : ''), k: 'gbe_' + b.ent + (S.found[b.gi] ? '_o' : ''), x: b.x, y: b.y, a: b.a });
   for (const o of SEC.fx) out.push(o);
-  return out;
+  return out.concat(modCat('objs'));
 };
-SEC.mapMarks = () => { const S = secS(), out = []; for (const b of SEC.list) if (S.known[b.gi] || S.found[b.gi]) out.push({ x: b.x, y: b.y, t: '⛨', l: b.name + (S.found[b.gi] ? ` (Stufe ${b.lv})` : ' (vermutet)'), c: '#b0bec5' }); return out; };
+SEC.mapMarks = () => { const S = secS(), out = []; for (const b of SEC.list) if (S.known[b.gi] || S.found[b.gi]) out.push({ x: b.x, y: b.y, t: '⛨', l: b.name + (S.found[b.gi] ? ` (Stufe ${b.lv})` : ' (vermutet)'), c: '#b0bec5' }); return out.concat(modCat('mapMarks')); };
 SEC.reveal = (why) => { const S = secS(); const c = SEC.list.filter(b => !S.known[b.gi] && !S.found[b.gi]).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0]; if (!c) return null; S.known[c.gi] = 1;
   const ang = Math.atan2(c.y - P.y, c.x - P.x); const dir = ['Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten', 'Norden', 'Nordosten'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
   msg(`🗺 ${why || 'Ein Hinweis'}: ${c.name} liegt etwa ${Math.round(dist(c.x, c.y, P.x, P.y) / 100) * 10} m im ${dir} (Karte: ⛨). Halte Ausschau nach: ${GB_HINT[c.ent].replace(/^Das |^Der |^Die |^Unter dem |^Zwischen den /, '')}.`, 'good'); return c; };
 
 // ---------- Gegenstände ----------
 SEC.use = (it) => {
-  const id = it.id;
+  const id = it.id; if (modAny('use', it)) return true;
   if (id === 'bunkerplan') { if (SEC.reveal('Bunkerplan')) { invRemove(it); save(true); } else msg('Alle Bunker auf diesem Plan kennst du schon.', 'warn'); return true; }
   if (id === 'nachtsicht') { const S = secS(); if (!P.nv && S.nvc <= 0) { if (!invCount('batterie')) { msg('Das Nachtsichtgerät braucht eine Batterie.', 'warn'); return true; } invTake('batterie', 1); S.nvc = 1; }
     P.nv = !P.nv; msg(P.nv ? '🟢 Nachtsicht an' : 'Nachtsicht aus'); AUDIO.tone && AUDIO.ok && AUDIO.tone(P.nv ? 400 : 900, P.nv ? 1400 : 300, 0.25, 0.05, 'sine'); return true; }
@@ -309,7 +316,7 @@ SEC.evInteract = () => {
   if (e.k === 'gbopen') return null;
   return null;
 };
-SEC.walkers = () => SEC.walk;
+SEC.walkers = () => SEC.walk.concat(modCat('walkers'));
 SEC.ghost = (si) => EV.is('geist') && EV.cur.si === si;
 SEC.carBusy = (c) => !!c.convoy;
 
@@ -321,13 +328,13 @@ function sniffTick(dt) {
 
 // ---------- Lebenszyklus ----------
 SEC.update = (dt) => {
-  nvTick(dt); sniffTick(dt);
+  nvTick(dt); sniffTick(dt); modAll('update', dt);
   if (inGB()) gbTick(dt); else document.body.classList.remove('gb-alarm');
   for (const w of SEC.walk) { w.kick = Math.max(0, (w.kick || 0) - dt * 6); if (!w.mv) { const d = dist2(w.x, w.y, P.x, P.y); if (d < 300 * 300) w.a = Math.atan2(P.y - w.y, P.x - w.x); } }
 };
-SEC.save = () => { const S = secS(); return { found: S.found, known: S.known, acc: S.acc, off: S.off, tur: S.tur, vault: S.vault, nvc: +(S.nvc || 0).toFixed(3), sniff: S.sniff }; };
-SEC.load = (d) => { G.sec = Object.assign(SEC.fresh(), d && typeof d === 'object' ? d : {}); G.sec.open = {}; P.nv = false; SEC.fx = []; SEC.walk = []; };
-SEC.reset = () => { G.sec = SEC.fresh(); P.nv = false; SEC.fx = []; SEC.walk = []; document.body.classList.remove('nv', 'gb-alarm'); };
+SEC.save = () => { const S = secS(); return { found: S.found, known: S.known, acc: S.acc, off: S.off, tur: S.tur, vault: S.vault, nvc: +(S.nvc || 0).toFixed(3), sniff: S.sniff, mods: Object.fromEntries(SEC.mods.filter(m => m.save).map(m => [m.name, m.save()])) }; };
+SEC.load = (d) => { G.sec = Object.assign(SEC.fresh(), d && typeof d === 'object' ? d : {}); G.sec.open = {}; P.nv = false; SEC.fx = []; SEC.walk = []; const md = (d && d.mods) || {}; for (const m of SEC.mods) if (m.load) m.load(md[m.name]); };
+SEC.reset = () => { G.sec = SEC.fresh(); P.nv = false; SEC.fx = []; SEC.walk = []; document.body.classList.remove('nv', 'gb-alarm'); modAll('reset'); };
 
 // ---------- 3D-Modelle ----------
 QM.gbe_busch = (bx, g, lam, n, o) => { const sp = (r, x, y, z, c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), lam(c)); m.position.set(x, y, z); m.scale.y = 0.75; g.add(m); };

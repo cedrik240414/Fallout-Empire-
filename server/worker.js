@@ -13,6 +13,16 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 const rnd = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); };
 async function pwHash(pw, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, k, 256)); }
 const ADMINS = new Set(['crim']); // Konten mit Admin-Rechten (kleingeschrieben)
+// ---------- Etappe 9: gemeinsame Online-Aktionen (gleiche Auswahl wie im Spiel: js/coop.js) ----------
+const OP_SLOT = 40 * 60 * 1000;
+const OP_KINDS = ['expedition', 'klinik', 'konvoi', 'rennen', 'boss', 'verteidigung', 'versorgung', 'forschung'];
+const OP_GOAL = { expedition: 4, klinik: 12, konvoi: 50, boss: 5000, versorgung: 40, forschung: 25 };
+const OP_STEP = { expedition: 1, klinik: 1, konvoi: 5, boss: 900, versorgung: 15, forschung: 5 };
+const OP_REC = { rennen: 1, verteidigung: -1 }; // 1: kleiner ist besser (Zeit), -1: größer ist besser (Punkte)
+const opHash = (n) => { n = (n ^ 0x9e3779b9) >>> 0; n = Math.imul(n ^ (n >>> 16), 0x85ebca6b) >>> 0; n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35) >>> 0; return (n ^ (n >>> 16)) >>> 0; };
+const opActive = (slot) => { const L = OP_KINDS.slice(), out = []; let h = opHash(slot); for (let i = 0; i < 4; i++) { out.push(L.splice(h % L.length, 1)[0]); h = opHash(h + i + 1); } return out; };
+const opMarkt = (slot) => slot % 3 === 0;
+const opCar = (c) => (c && typeof c === 'object' && typeof c.m === 'string' && /^[a-z]{2,16}$/.test(c.m)) ? { m: c.m, col: typeof c.col === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.col) ? c.col : '#7a2a1a', hp: Math.round(num(c.hp, 1, 100)), fuel: Math.round(num(c.fuel, 0, 200)) } : null;
 const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 export default {
@@ -49,6 +59,8 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS payouts (nlc TEXT PRIMARY KEY, caps INTEGER, sold INTEGER DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS chron (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, k TEXT, a TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, x INTEGER, y INTEGER, txt TEXT, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS ops (slot INTEGER, k TEXT, nlc TEXT, name TEXT, amt REAL, claimed INTEGER DEFAULT 0, ts INTEGER, PRIMARY KEY (slot, k, nlc))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS towns (fid TEXT PRIMARY KEY, pts INTEGER)`); this.opT = new Map();
     for (const c of ['missions', 'enemies', 'bases']) { try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch (e) { } }
   }
   async fetch(req) {
@@ -123,6 +135,7 @@ export class Lobby extends DurableObject {
       }
       return json({ error: 'unbekannt' }, 404);
     }
+    if (url.pathname === '/api/ops' || url.pathname.startsWith('/api/ops/')) return this.ops(url, req);
     if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/market') || url.pathname.startsWith('/api/notes') || url.pathname.startsWith('/api/chron')) return this.social(url, req);
     if (url.pathname === '/api/leaderboard') {
       const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };
@@ -191,7 +204,7 @@ export class Lobby extends DurableObject {
       const inv = this.sql.exec(`SELECT g.gid, g.name, g.tag FROM ginvites i JOIN groups g ON g.gid = i.gid WHERE i.nlc = ?`, who.nlc).toArray();
       return json({ ok: true, mine, list, inv }); }
     if (p === '/api/market/list') { const rows = this.sql.exec(`SELECT id, nlc, name, item, price, ts FROM market ORDER BY ts DESC LIMIT 300`).toArray().map(r => ({ id: r.id, name: r.name, item: JSON.parse(r.item), price: r.price, ts: r.ts, mine: r.nlc === who.nlc, online: onl.has(r.nlc) }));
-      const po = this.sql.exec(`SELECT caps, sold FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; return json({ ok: true, rows, payout: po ? po.caps : 0, sold: po ? po.sold : 0 }); }
+      const po = this.sql.exec(`SELECT caps, sold FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; return json({ ok: true, markt: opMarkt(Math.floor(now / OP_SLOT)), rows, payout: po ? po.caps : 0, sold: po ? po.sold : 0 }); }
     // ----- Handgeschriebene Zettel in der Welt -----
     if (p === '/api/notes') return json({ ok: true, notes: this.sql.exec(`SELECT id, nlc, name, x, y, txt FROM notes WHERE nlc NOT IN (SELECT nlc FROM bans) ORDER BY ts DESC LIMIT 400`).toArray().map(r => ({ id: r.id, name: r.name, x: r.x, y: r.y, txt: r.txt, mine: r.nlc === who.nlc ? 1 : 0 })) });
     // ----- Weltchronik -----
@@ -249,6 +262,7 @@ export class Lobby extends DurableObject {
     if (p === '/api/market/sell') { const it = b.item; const price = Math.floor(num(b.price, 1, 1000000));
       if (!it || typeof it.id !== 'string' || !/^[a-z0-9_]{2,24}$/.test(it.id)) return json({ error: 'Ungültiger Gegenstand' }, 400);
       const item = { id: it.id, q: Math.floor(num(it.q, 1, 9999)) }; if (it.ammo !== undefined) item.ammo = Math.floor(num(it.ammo, 0, 999)); if (it.fuel !== undefined) item.fuel = num(it.fuel, 0, 200);
+      if (it.car !== undefined) { const c = opCar(it.car); if (!c || it.id !== 'fahrzeug') return json({ error: 'Ungültiges Fahrzeug' }, 400); item.car = c; item.q = 1; }
       if (Array.isArray(it.tr)) item.tr = it.tr.filter(t => typeof t === 'string' && /^[a-z]{2,16}$/.test(t)).slice(0, 2); if (typeof it.lg === 'string' && /^[a-z]{2,16}$/.test(it.lg)) item.lg = it.lg;
       if (this.sql.exec(`SELECT COUNT(*) AS n FROM market WHERE nlc = ?`, who.nlc).toArray()[0].n >= 8) return json({ error: 'Du kannst höchstens 8 Angebote gleichzeitig haben.' });
       if (this.sql.exec(`SELECT COUNT(*) AS n FROM market`).toArray()[0].n >= 400) return json({ error: 'Der Markt ist gerade voll.' });
@@ -258,10 +272,52 @@ export class Lobby extends DurableObject {
       if (p === '/api/market/cancel') { if (r.nlc !== who.nlc) return json({ error: 'Nicht dein Angebot.' }, 403); this.sql.exec(`DELETE FROM market WHERE id = ?`, id); return json({ ok: true, item: JSON.parse(r.item) }); }
       if (r.nlc === who.nlc) return json({ error: 'Das ist dein eigenes Angebot.' });
       if (num(b.caps, 0, 1e9) < r.price) return json({ error: 'Nicht genug D-Mark.' });
-      this.sql.exec(`DELETE FROM market WHERE id = ?`, id); const get = Math.floor(r.price * 0.95);
+      this.sql.exec(`DELETE FROM market WHERE id = ?`, id); const get = Math.floor(r.price * (opMarkt(Math.floor(now / OP_SLOT)) ? 1 : 0.95));
       this.sql.exec(`INSERT INTO payouts (nlc, caps, sold) VALUES (?,?,1) ON CONFLICT(nlc) DO UPDATE SET caps = caps + excluded.caps, sold = sold + 1`, r.nlc, get);
       const item = JSON.parse(r.item); this.sendTo(r.nlc, { t: 'sold', id: item.id, q: item.q, caps: get, buyer: who.name }); return json({ ok: true, item, price: r.price }); }
     if (p === '/api/market/collect') { const po = this.sql.exec(`SELECT caps FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; const caps = po ? po.caps : 0; if (caps) this.sql.exec(`UPDATE payouts SET caps = 0 WHERE nlc = ?`, who.nlc); return json({ ok: true, caps }); }
+    return json({ error: 'unbekannt' }, 404);
+  }
+  // ---------- Etappe 9: gemeinsame Aktionen ----------
+  opState(slot, nlc) {
+    return opActive(slot).map(k => { const rows = this.sql.exec(`SELECT nlc, name, amt, claimed FROM ops WHERE slot = ? AND k = ?`, slot, k).toArray(); const rec = OP_REC[k];
+      const prog = rec ? rows.length : rows.reduce((a, r) => a + r.amt, 0); const mine = rows.find(r => r.nlc === nlc);
+      const top = rows.filter(r => r.amt > 0).sort((a, b) => rec ? rec * (a.amt - b.amt) : b.amt - a.amt).slice(0, 8).map(r => ({ name: r.name, v: Math.round(r.amt * 10) / 10 }));
+      return { k, goal: OP_GOAL[k] || 0, prog: Math.round(prog), done: !rec && prog >= OP_GOAL[k], n: rows.length, mine: mine ? Math.round(mine.amt * 10) / 10 : 0, claimed: mine ? !!mine.claimed : false, top }; });
+  }
+  async ops(url, req) {
+    const p = url.pathname; let b = {}; if (req.method === 'POST') { try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); } }
+    const who = this.who(req.method === 'POST' ? b.sid : url.searchParams.get('sid')); if (!who) return json({ error: 'Bitte online anmelden.' }, 401);
+    const now = Date.now(), slot = Math.floor(now / OP_SLOT);
+    if (p === '/api/ops') { const towns = Object.fromEntries(this.sql.exec(`SELECT fid, pts FROM towns`).toArray().map(r => [r.fid, r.pts]));
+      return json({ ok: true, now, slot, ends: (slot + 1) * OP_SLOT, markt: opMarkt(slot), ops: this.opState(slot, who.nlc), prev: this.opState(slot - 1, who.nlc), towns }); }
+    if (req.method !== 'POST') return json({ error: 'POST erwartet' }, 405);
+    const last = this.opT.get(who.nlc) || 0; if (now - last < 800) return json({ error: 'zu schnell', wait: true }); this.opT.set(who.nlc, now);
+    const k = String(b.k || '');
+    if (p === '/api/ops/add') { if (!opActive(slot).includes(k) || OP_REC[k] || !OP_STEP[k]) return json({ error: 'Diese Aktion läuft gerade nicht.' });
+      const amt = num(b.amt, 0, OP_STEP[k]); if (!(amt > 0)) return json({ error: 'nichts' });
+      const before = this.sql.exec(`SELECT COALESCE(SUM(amt), 0) AS s FROM ops WHERE slot = ? AND k = ?`, slot, k).toArray()[0].s;
+      this.sql.exec(`INSERT INTO ops (slot, k, nlc, name, amt, claimed, ts) VALUES (?,?,?,?,?,0,?) ON CONFLICT(slot, k, nlc) DO UPDATE SET amt = amt + excluded.amt, ts = excluded.ts`, slot, k, who.nlc, who.name, amt, now);
+      const prog = before + amt, goal = OP_GOAL[k]; const done = prog >= goal;
+      this.broadcast({ t: 'ops', k, prog: Math.round(prog), goal, by: who.name, done, fresh: done && before < goal });
+      return json({ ok: true, prog: Math.round(prog), goal, done }); }
+    if (p === '/api/ops/rec') { if (!opActive(slot).includes(k) || !OP_REC[k]) return json({ error: 'Dieser Wettbewerb läuft gerade nicht.' });
+      const v = k === 'rennen' ? num(b.val, 20, 3600) : Math.floor(num(b.val, 0, 100000)); const old = this.sql.exec(`SELECT amt FROM ops WHERE slot = ? AND k = ? AND nlc = ?`, slot, k, who.nlc).toArray()[0];
+      const better = !old || (OP_REC[k] > 0 ? v < old.amt : v > old.amt);
+      if (better) { this.sql.exec(`INSERT OR REPLACE INTO ops (slot, k, nlc, name, amt, claimed, ts) VALUES (?,?,?,?,?,0,?)`, slot, k, who.nlc, who.name, v, now); this.broadcast({ t: 'opsrec', k, name: who.name, v }); }
+      const rows = this.sql.exec(`SELECT amt FROM ops WHERE slot = ? AND k = ?`, slot, k).toArray(); const best = better ? v : old.amt; const rank = rows.filter(r => OP_REC[k] > 0 ? r.amt < best : r.amt > best).length + 1;
+      return json({ ok: true, better, best, rank }); }
+    if (p === '/api/ops/claim') { const sl = Math.floor(num(b.slot, 0, 1e9)); if (sl !== slot && sl !== slot - 1) return json({ error: 'Zu spät – diese Aktion ist schon zu lange vorbei.' });
+      if (!opActive(sl).includes(k)) return json({ error: 'unbekannt' }); const mine = this.sql.exec(`SELECT amt, claimed FROM ops WHERE slot = ? AND k = ? AND nlc = ?`, sl, k, who.nlc).toArray()[0];
+      if (!mine || !(mine.amt > 0)) return json({ error: 'Du hast hier nicht mitgemacht.' }); if (mine.claimed) return json({ error: 'Belohnung schon abgeholt.' });
+      let caps, rank = 0; const rec = OP_REC[k];
+      if (rec) { if (sl === slot) return json({ error: 'Der Wettbewerb läuft noch – die Belohnung gibt es, wenn er vorbei ist.' }); const rows = this.sql.exec(`SELECT amt FROM ops WHERE slot = ? AND k = ?`, sl, k).toArray(); rank = rows.filter(r => rec > 0 ? r.amt < mine.amt : r.amt > mine.amt).length + 1; caps = 150 + ([500, 300, 180][rank - 1] || 0); }
+      else { const sum = this.sql.exec(`SELECT COALESCE(SUM(amt), 0) AS s FROM ops WHERE slot = ? AND k = ?`, sl, k).toArray()[0].s; if (sum < OP_GOAL[k]) return json({ error: 'Das gemeinsame Ziel wurde noch nicht erreicht.' }); caps = Math.round(200 + 600 * Math.min(1, (mine.amt / OP_GOAL[k]) * 3)); }
+      this.sql.exec(`UPDATE ops SET claimed = 1 WHERE slot = ? AND k = ? AND nlc = ?`, sl, k, who.nlc); this.sql.exec(`DELETE FROM ops WHERE slot < ?`, slot - 48);
+      return json({ ok: true, caps, rank }); }
+    if (p === '/api/ops/town') { const fid = String(b.fid || ''); if (!/^[a-z0-9_]{2,16}$/.test(fid)) return json({ error: 'unbekannt' }); const amt = Math.floor(num(b.amt, 1, 2000));
+      this.sql.exec(`INSERT INTO towns (fid, pts) VALUES (?, ?) ON CONFLICT(fid) DO UPDATE SET pts = pts + excluded.pts`, fid, amt); const pts = this.sql.exec(`SELECT pts FROM towns WHERE fid = ?`, fid).toArray()[0].pts;
+      this.broadcast({ t: 'town', fid, pts, by: who.name, amt }); return json({ ok: true, pts }); }
     return json({ error: 'unbekannt' }, 404);
   }
   // Nur Verbindungen zählen, die sich in den letzten 20 s gemeldet haben; tote Verbindungen schließen

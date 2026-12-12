@@ -89,6 +89,9 @@ const ITEMS = {
   arbeitshandschuhe: { n: 'Arbeitshandschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 8, col: '#b08a40', melee: 0.12 }, winterhandschuhe: { n: 'Winterhandschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 9, col: '#6a2a2a', warm: 0.2 }, taktikhandschuhe: { n: 'Taktische Handschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 24, col: '#222222', reload: 0.15, melee: 0.05 },
   karte1: { n: 'Zugangskarte Stufe 1 (Grün)', cat: 'misc', stack: 1, v: 120, card: 1 }, karte2: { n: 'Zugangskarte Stufe 2 (Gelb)', cat: 'misc', stack: 1, v: 260, card: 2 }, karte3: { n: 'Zugangskarte Stufe 3 (Rot)', cat: 'misc', stack: 1, v: 480, card: 3 },
   bunkerplan: { n: 'Alter Bunkerplan', cat: 'misc', stack: 1, v: 90, plan: 1 }, nachtsicht: { n: 'Nachtsichtgerät', cat: 'misc', stack: 1, v: 700, nv: 1 }, flugschreiber: { n: 'Flugschreiber', cat: 'misc', stack: 1, v: 420 },
+  spieluhr: { n: 'Alte Spieluhr', cat: 'misc', stack: 1, v: 60 }, kamera: { n: 'Sofortbildkamera', cat: 'misc', stack: 1, v: 70 }, leuchtstein: { n: 'Leuchtender Stein', cat: 'misc', stack: 1, v: 300 }, pinsel: { n: 'Farbverschmierter Pinsel', cat: 'misc', stack: 1, v: 40 }, rostschluessel: { n: 'Rostiger alter Schlüssel', cat: 'misc', stack: 1, v: 30 },
+  briefe: { n: 'Unzustellbarer Brief', cat: 'misc', stack: 3, v: 1 }, symbol: { n: 'Gegenstand mit Symbol', cat: 'misc', stack: 5, v: 5 }, schachfigur: { n: 'Geschnitzte Schachfigur', cat: 'misc', stack: 1, v: 90 }, goldzwerg: { n: 'Goldener Gartenzwerg', cat: 'misc', stack: 1, v: 900 }, mondsamen: { n: 'Mondsamen', cat: 'misc', stack: 1, v: 20 }, mondblume: { n: 'Mondblume', cat: 'med', stack: 1, v: 200 },
+  probe: { n: 'Gewebeprobe', cat: 'misc', stack: 20, v: 3 }, fahrzeug: { n: 'Fahrzeug', cat: 'misc', stack: 1, v: 0 },
   tarnanzug: { n: 'Tarnanzug „Nachtfalke“', cat: 'cloth', slot: 'jacket', stack: 1, v: 520, col: '#4a5a3a', warm: 0.3, dry: 0.4, quiet: 0.45 },
   nanomed: { n: 'Nano-Heilspray', cat: 'med', stack: 3, v: 260, hp: 100, allw: 1, cure: 1, rad: -40 },
   ekg7: { n: 'Prototyp EKG-7 (schallgedämpft)', cat: 'weapon', stack: 1, v: 2200, base: 'g36', tint: '#2a3a4a', rare: 1, w: { type: 'gun', ammo: '762n', mag: 40, dmg: 64, rate: 9, auto: true, spread: 0.02, noise: 260, reload: 2.1, speed: 2400, range: 1200, recoil: 0.03 } },
@@ -199,6 +202,8 @@ const LOOT = {
 const LOOT_LATE = { biome_ind: ['reifen', 'motoroel'], garage: ['reifen', 'motoroel'], car: ['reifen', 'motoroel'], military: ['bp_turret', 'bp_efence', 'bp_solar'], stash: ['bp_solar', 'bp_turret'] };
 // Etappe 4: weitere späte Einträge (verbrauchen keine Welt-Zufallszahlen)
 for (const [t, l] of Object.entries({"night": ["kofferradio"], "desk": ["kofferradio"], "electronics": ["kofferradio"], "military": ["putzzeug"], "hunt": ["putzzeug"], "garage": ["putzzeug"], "locker_police": ["putzzeug"], "gunsafe": ["putzzeug"]})) LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l);
+// Etappe 8: Kamera
+for (const [t, l] of Object.entries({ electronics: [['kamera', 1]], desk: [['kamera', 0.4]], luggage: [['kamera', 0.6]] })) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
 // Etappe 6: Angeln
 for (const [t, l] of Object.entries({ hunt: [['angel', 2]], camp: [['angel', 2], ['fisch', 1]], garage: [['angel', 0.6]], wardrobe: [['angel', 0.3]], mall_sport: [['angel', 2]] })) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
 // Etappe 5: Kleidung (späte Einträge, verbrauchen keine Welt-Zufallszahlen)

@@ -825,6 +825,8 @@ function keyAction(k, down) {
     case 'f3': CHR.gestMenu(); break;
     case 'f4': CHR.diary(); break;
     case 'f6': SYS.chronicle(); break;
+    case 'f7': MYS.journal(); break;
+    case 'f8': OPS.panel(); break;
     case 'f': { if (P.carried) { CHR.getDown(); break; } if (SYS.onTrain()) { SYS.leaveTrain(); break; } if (P.car) exitCar(); else if (P.ride) SOC.unride(); else if (G.scene === 'world') { const h = nearHeli(); if (h) { enterCar(h); msg('Heli: Stick = fliegen · Springen/Leertaste = steigen · Schleichen/C = sinken · Feuer = MG · R = Rakete', 'good'); break; } const c = nearestCar(45) || VEH.nearBoat(); if (c && !c.wreck) enterCar(c); } break; }
     case 'r': if (P.car && P.car.heli) heliRocket(); else reload(); break;
     case 'tab': case 'i': UI.open('inv'); break;
