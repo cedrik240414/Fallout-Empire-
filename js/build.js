@@ -55,6 +55,15 @@ const PIECES = {
   akku: { n: 'Batteriebank (+4 h Strom)', c: 'strom', k: 'akku', w: 40, d: 24, h: 50, col: '#37474f', p: 140 },
   sirene: { n: 'Sirenenmast (Köder, lenkt Horden ab)', c: 'strom', k: 'sirene', w: 30, d: 30, h: 170, col: '#6d6d6d', p: 220 },
   flagge: { n: 'Flagge', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 12, nos: true },
+  flagge_rot: { n: 'Flagge Rot-Weiß', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 15, nos: true, f: ['#c62828', '#f5f5f5', '#c62828'] },
+  flagge_blau: { n: 'Flagge Blau-Gelb', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 15, nos: true, f: ['#1565c0', '#f9d71c'] },
+  flagge_gruen: { n: 'Flagge Grün-Weiß', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 15, nos: true, f: ['#2e7d32', '#f5f5f5', '#2e7d32'] },
+  flagge_pirat: { n: 'Piratenflagge', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 25, nos: true, f: ['#111111'], sym: '#f0f0f0' },
+  flagge_weiss: { n: 'Weiße Flagge (friedlich)', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 10, nos: true, f: ['#f2f2f2'] },
+  flagge_bunt: { n: 'Regenbogenflagge', c: 'moebel', k: 'flag', w: 10, d: 10, h: 150, col: '#555', p: 20, nos: true, f: ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'] },
+  flagge_gross: { n: 'Große Ratinger Fahne', c: 'moebel', k: 'flag', w: 14, d: 14, h: 260, col: '#555', p: 45, nos: true, f: ['#e8c21a', '#222222'], big: 1 },
+  alarm: { n: 'Alarmanlage (meldet Eindringlinge per Funk)', c: 'strom', k: 'alarm', w: 20, d: 20, h: 70, col: '#455a64', p: 90 },
+  wachposten: { n: 'Wachposten (NPC steht Wache, schießt weiter)', c: 'def', k: 'post', w: 60, d: 60, h: 70, col: '#6d4c2f', p: 120 },
   wachturm: { n: 'Überwachungsturm', c: 'def', k: 'tower', w: 100, d: 100, h: 170, col: '#6d4c2f', p: 250 },
   panzersperre: { n: 'Panzersperre', c: 'def', k: 'hedgehog', w: 44, d: 44, h: 44, col: '#444', p: 20 },
   bunkerwand: { n: 'Bunkerwand (Beton, hoch)', c: 'def', k: 'wall', w: 100, d: 26, h: 150, col: '#7e7d76', p: 70 },
@@ -332,7 +341,9 @@ function pieceBoxes(q) {
     case 'tv': B(0, 8, 0, W * 0.8, 16, Dd, '#5d4037'); B(0, 33, 0, W, 26, 4); B(0, 33, 2.2, W - 4, 22, 1, '#3a6a8a', 3); break;
     case 'plant': B(0, 7, 0, 14, 14, 14, '#8d5a3a'); B(0, 22, 0, 18, 18, 18, c); B(0, 34, 0, 10, 12, 10, shade(c, 15)); break;
     case 'barrel': B(0, H / 2, 0, W, H, Dd); B(0, H * 0.3, 0, W + 1, 2, Dd + 1, shade(c, -25)); B(0, H * 0.7, 0, W + 1, 2, Dd + 1, shade(c, -25)); break;
-    case 'flag': B(0, H / 2, 0, 3, H, 3, '#777'); B(18, H - 14, 0, 34, 22, 1, '#e8c21a'); B(18, H - 14, 0.6, 34, 7, 1, '#222'); break;
+    case 'flag': { B(0, H / 2, 0, 3, H, 3, '#777'); if (!D.f) { B(18, H - 14, 0, 34, 22, 1, '#e8c21a'); B(18, H - 14, 0.6, 34, 7, 1, '#222'); break; } const fw = D.big ? 70 : 34, fh = D.big ? 44 : 22, n = D.f.length; D.f.forEach((c2, i) => B(fw / 2 + 1, H - 3 - fh / n * (i + 0.5), 0, fw, fh / n, 1, c2)); if (D.sym) { B(fw / 2 + 1, H - 3 - fh * 0.42, 0.7, 9, 8, 1, D.sym); B(fw / 2 + 1, H - 3 - fh * 0.72, 0.7, 12, 2.4, 1, D.sym); } break; }
+    case 'alarm': B(0, H / 2, 0, 4, H, 4, '#666'); B(0, H - 8, 2, 14, 12, 8, c); B(0, H + 2, 2, 6, 5, 6, '#e53935', 3); B(0, H - 8, 6.5, 8, 4, 1, '#212121'); break;
+    case 'post': for (const x of [-1, 1]) for (const z of [-1, 1]) B(x * 26, 40, z * 26, 5, 80, 5); for (const z of [-1, 1]) B(0, 20, z * 29, W, 40, 3); B(-29, 20, 0, 3, 40, Dd); B(0, 84, 0, W + 10, 4, Dd + 10, '#5a3a20'); B(0, 89, 0, W - 10, 6, Dd - 10, '#4a2e18'); B(30, 30, 18, 4, 4, 4, '#ffd54f', 3); break;
     case 'tower': for (const x of [-1, 1]) for (const z of [-1, 1]) B(x * 42, H / 2, z * 42, 9, H, 9); for (const y of [45, 105]) { B(0, y, 42, 92, 5, 4); B(0, y, -42, 92, 5, 4); B(42, y, 0, 4, 5, 92); B(-42, y, 0, 4, 5, 92); }
       B(0, H - 4, 0, 100, 8, 100, shade(c, 10)); for (const [x, z, sx, sz] of [[0, 48, 100, 4], [0, -48, 100, 4], [48, 0, 4, 100], [-48, 0, 4, 100]]) B(x, H + 18, z, sx, 36, sz, shade(c, -10)); B(0, H + 62, 0, 112, 6, 112, '#4a4a3a');
       for (const x of [-1, 1]) for (const z of [-1, 1]) B(x * 46, H + 40, z * 46, 5, 44, 5); for (let i = 0; i < 9; i++) B(-30 + i * 0, 10 + i * 19, 52, 30, 3, 3, '#8a8a8a'); B(-44, H / 2, 52, 3, H, 3, '#8a8a8a'); B(-16, H / 2, 52, 3, H, 3, '#8a8a8a'); B(30, H + 44, 50, 12, 10, 10, '#f4f6ff', 3); break;

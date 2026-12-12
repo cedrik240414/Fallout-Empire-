@@ -203,3 +203,9 @@ h4.trt{color:#4fc3f7} h4.leg{color:#ffd54f}
 .paper .big{font-size:26px}.paper .sig{text-align:right;font-family:Caveat,cursive;font-size:20px;color:#5a4a30;margin-top:8px}
 #chpv{float:right;margin:0 0 8px 12px;border:1px solid #5a5a48;border-radius:6px;background:#23241d}
 @media (max-width:760px){#chpv{width:120px;height:158px}}
+/* Etappe 6: Museum, Chronik */
+.troph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.troph .tr{border:1px dashed #5a5a48;border-radius:6px;padding:8px;text-align:center;opacity:.55}
+.troph .tr.got{border-style:solid;border-color:#c9a227;opacity:1;background:rgba(201,162,39,.08)}
+.troph .tr span{display:block;font-size:30px}.troph .tr b{display:block;font-size:13px}.troph .tr small{color:var(--mute)}
+.chron{max-height:34vh;overflow:auto}.chron .dent{color:#e8e4d0;border-bottom:1px dashed #4a4a3a;padding:4px 0}.chron .dent small{color:#9a9478;margin-right:6px}

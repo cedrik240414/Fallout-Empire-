@@ -67,6 +67,8 @@ const ZTYPES = {
   reh: { n: 'Reh', hp: 40, spd: [150, 175], dmg: 0, scale: 1, sight: 150, animal: true, meat: 2, fur: 1 },
   wildschwein: { n: 'Wildschwein', hp: 110, spd: [95, 115], dmg: 14, scale: 1, sight: 110, animal: true, charge: true, meat: 3, fur: 1 },
   hase: { n: 'Hase', hp: 12, spd: [160, 190], dmg: 0, scale: 0.5, sight: 90, animal: true, meat: 1, fur: 0 },
+  seuchenhund: { n: 'Seuchenhund', hp: 45, spd: [150, 172], dmg: 10, scale: 1, sight: 360, dog: true },
+  wurzel: { n: 'Wurzelgänger', hp: 260, spd: [24, 32], dmg: 18, scale: 1.25, sight: 220, armor: 0.2 },
   enemy: { n: 'Feindsoldat', hp: 120, spd: [70, 85], dmg: 9, scale: 1, sight: 760, armor: 0.25, human: true, range: 640, guns: ['g36', 'ak', 'mp5'] },
   kultist: { n: 'Kultist', hp: 85, spd: [78, 95], dmg: 7, scale: 1, sight: 620, armor: 0.05, human: true, range: 470, acc: 0.55, guns: ['k98', 'shotgun', 'revolver', 'glock', 'doppelflinte'], loot: 'cult' },
   kultfuehrer: { n: 'Hohepriester der Glut', hp: 420, spd: [62, 72], dmg: 12, scale: 1.12, sight: 700, armor: 0.3, human: true, range: 600, acc: 0.8, guns: ['ak'], loot: 'cultboss' },
@@ -91,6 +93,8 @@ function mkZombie(x, y, type, rng = R) {
   if (type === 'haeftling') { look.shirt = '#ef6c00'; look.pants = '#e65100'; look.hair = rng.pick(['#1a1a1a', '#3a2a1a', 'rgba(0,0,0,0)']); }
   if (type === 'patient') { look.shirt = '#a8c8d8'; look.pants = '#a8c8d8'; look.hair = rng.pick(['rgba(0,0,0,0)', '#7a7a7a']); }
   if (type === 'mutant') { look.skin = '#7a4a5a'; look.shirt = '#3a1a1a'; look.pants = '#2a1a1a'; look.hair = 'rgba(0,0,0,0)'; look.glow = false; look.blood = [[0, 0, 4], [3, 5, 3], [-3, -4, 4]]; look.mutant = true; }
+  if (type === 'seuchenhund') { look.fur = rng.pick(['#4a3a2e', '#5a4a3a', '#3a302a']); look.sick = true; }
+  if (type === 'wurzel') { look.skin = '#6a5a3a'; look.shirt = '#3a4a22'; look.pants = '#4a3a22'; look.hair = '#2e4a1e'; look.root = true; look.blood = null; }
   if (type === 'glow') { look.skin = '#a8d080'; look.glow = true; look.eye = '#b6ff3a'; }
   if (type === 'brute') { look.shirt = rng.pick(['#5a4a3a', '#3a3a3a', '#7a2a1a']); }
   return { x, y, a: rng.range(0, TAU), type, T, hp: T.hp, maxhp: T.hp, spd: rng.range(T.spd[0], T.spd[1]), look, gun: T.guns ? rng.pick(T.guns) : null, state: 'idle', tx: x, ty: y, phase: rng.range(0, 10), atk: 0, flash: 0, groan: rng.range(2, 12), wander: 0, kx: 0, ky: 0, stuck: 0, alive: true };

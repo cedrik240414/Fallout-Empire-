@@ -84,7 +84,7 @@ DET.mapMarks = () => { const S = DET.st(); const out = (S.marks || []).map(m => 
 const lvl = (b) => DET.st().rb[b.i] || 0;
 
 // ---------- Interaktion draußen: Regentonne, Versteck, Kochen am Feuer, Waschen im Wasser ----------
-const COOK = { rohfleisch: 'fleisch', kartoffel: 'bratkartoffel', dreckwasser: 'wasser' };
+const COOK = { rohfleisch: 'fleisch', kartoffel: 'bratkartoffel', dreckwasser: 'wasser', fisch: 'bratfisch' };
 DET.fireNear = (r = 75) => { if (G.scene !== 'world') return false; for (const p of DET.fires) if (Math.abs(p.x - P.x) < r && Math.abs(p.y - P.y) < r && dist2(p.x, p.y, P.x, P.y) < r * r) return true; for (const l of BUILD.lamps || []) if (l.k === 'fire' && Math.abs(l.z - (P.bz || 0)) < 80 && dist2(l.x, l.y, P.x, P.y) < r * r) return true; return false; };
 DET.interact = () => {
   if (G.scene !== 'world' || P.car) return null;
@@ -171,7 +171,7 @@ function body(dt) {
   if (P.temp > 38.6 && !G.god) { P.stam = Math.max(0, P.stam - dt * 3); hintOnce('heiss' + G.day, '🥵 Dir ist zu heiß – langsamer machen.', 'warn'); }
   if ((P.dirt || 0) > 50 && (P.wounds || []).some(x => !x.b)) P.infect = Math.min(100, (P.infect || 0) + dt * 0.02);
 }
-DET.fx = (fx) => { if (P.wet > 15) fx.push(`💧 Nass ${P.wet | 0} %`); if (P.temp && P.temp < 36) fx.push(`🥶 ${P.temp < 35.2 ? 'Unterkühlt' : 'Kalt'} ${P.temp.toFixed(1)} °C`); if (P.temp > 38) fx.push(`🥵 Überhitzt ${P.temp.toFixed(1)} °C`); if (P.dirt > 30) fx.push(`🟤 Schmutzig ${P.dirt | 0} % (Zombies riechen dich)`); if (P.pose) fx.push(P.pose === 'lie' ? 'Liegt' : 'Sitzt'); };
+DET.fx = (fx) => { SYS.fx(fx); if (P.wet > 15) fx.push(`💧 Nass ${P.wet | 0} %`); if (P.temp && P.temp < 36) fx.push(`🥶 ${P.temp < 35.2 ? 'Unterkühlt' : 'Kalt'} ${P.temp.toFixed(1)} °C`); if (P.temp > 38) fx.push(`🥵 Überhitzt ${P.temp.toFixed(1)} °C`); if (P.dirt > 30) fx.push(`🟤 Schmutzig ${P.dirt | 0} % (Zombies riechen dich)`); if (P.pose) fx.push(P.pose === 'lie' ? 'Liegt' : 'Sitzt'); };
 DET.onKill = (z, melee) => { if (melee && dist2(z.x, z.y, P.x, P.y) < 60 * 60) P.dirt = Math.min(100, (P.dirt || 0) + 2.5); };
 
 // ---------- Geräusche: Generatoren, Tiere in der Nacht ----------

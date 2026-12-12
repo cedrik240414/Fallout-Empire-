@@ -87,6 +87,7 @@ const ITEMS = {
   jeans: { n: 'Jeans', cat: 'cloth', slot: 'pants', stack: 1, v: 6, col: '#2a3a5a' }, cargohose: { n: 'Cargohose', cat: 'cloth', slot: 'pants', stack: 1, v: 20, col: '#5a5a3a', slots: 2 }, jogginghose: { n: 'Jogginghose', cat: 'cloth', slot: 'pants', stack: 1, v: 6, col: '#5a5a5a', spd: 0.03 }, thermohose: { n: 'Thermohose', cat: 'cloth', slot: 'pants', stack: 1, v: 18, col: '#2a2a2a', warm: 0.4 },
   turnschuhe: { n: 'Turnschuhe', cat: 'cloth', slot: 'shoes', stack: 1, v: 8, col: '#e0e0e0', spd: 0.04 }, wanderstiefel: { n: 'Wanderstiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 18, col: '#5a3a1a', warm: 0.1, quiet: 0.1 }, kampfstiefel: { n: 'Kampfstiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 26, col: '#151515', spd: 0.02, warm: 0.1 }, gummistiefel: { n: 'Gummistiefel', cat: 'cloth', slot: 'shoes', stack: 1, v: 8, col: '#2e5a2e', dry: 0.8, mud: 1, spd: -0.03 },
   arbeitshandschuhe: { n: 'Arbeitshandschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 8, col: '#b08a40', melee: 0.12 }, winterhandschuhe: { n: 'Winterhandschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 9, col: '#6a2a2a', warm: 0.2 }, taktikhandschuhe: { n: 'Taktische Handschuhe', cat: 'cloth', slot: 'gloves', stack: 1, v: 24, col: '#222222', reload: 0.15, melee: 0.05 },
+  angel: { n: 'Angel', cat: 'misc', stack: 1, v: 15, rod: 1 }, fisch: { n: 'Roher Fisch', cat: 'food', stack: 6, v: 4, food: 8, raw: 1 }, bratfisch: { n: 'Gebratener Fisch', cat: 'food', stack: 6, v: 10, food: 34 },
   schlafsack: { n: 'Schlafsack', cat: 'misc', stack: 1, v: 22, sack: 1 },
   militaerrucksack: { n: 'Militärrucksack', cat: 'backpack', stack: 1, v: 150, slots: 20 },
   lederjacke: { n: 'Lederjacke', cat: 'armor', stack: 1, v: 30, armor: 0.12, col: '#3a2418' },
@@ -193,6 +194,8 @@ const LOOT = {
 const LOOT_LATE = { biome_ind: ['reifen', 'motoroel'], garage: ['reifen', 'motoroel'], car: ['reifen', 'motoroel'], military: ['bp_turret', 'bp_efence', 'bp_solar'], stash: ['bp_solar', 'bp_turret'] };
 // Etappe 4: weitere späte Einträge (verbrauchen keine Welt-Zufallszahlen)
 for (const [t, l] of Object.entries({"night": ["kofferradio"], "desk": ["kofferradio"], "electronics": ["kofferradio"], "military": ["putzzeug"], "hunt": ["putzzeug"], "garage": ["putzzeug"], "locker_police": ["putzzeug"], "gunsafe": ["putzzeug"]})) LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l);
+// Etappe 6: Angeln
+for (const [t, l] of Object.entries({ hunt: [['angel', 2]], camp: [['angel', 2], ['fisch', 1]], garage: [['angel', 0.6]], wardrobe: [['angel', 0.3]], mall_sport: [['angel', 2]] })) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
 // Etappe 5: Kleidung (späte Einträge, verbrauchen keine Welt-Zufallszahlen)
 for (const [t, l] of Object.entries({
   wardrobe: [['tshirt', 4], ['karohemd', 3], ['pullover', 2.5], ['jeansjacke', 1.5], ['winterjacke', 1], ['regenjacke', 1.2], ['jeans', 3], ['jogginghose', 2], ['thermohose', 0.8], ['turnschuhe', 2], ['wanderstiefel', 1], ['gummistiefel', 0.8], ['winterhandschuhe', 1], ['schlafsack', 0.5]],
@@ -221,6 +224,7 @@ function rollLoot(table, rng, n) {
 function mkItem(id, q = 1) { const it = { id, q }; const d = ITEMS[id]; if (d.w && d.w.type === 'gun') it.ammo = Math.floor(Math.random() * d.w.mag * 0.6); if (d.cat === 'fuel') it.fuel = d.fuel; return it; }
 
 // ===================== Icons (realistische Seitenansichten) =====================
+const XICON = {}; // weitere Symbole aus späteren Modulen
 const ICON = (() => {
   const cache = new Map();
   function P(c, pts, fill, stroke) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 0.8; c.stroke(); } }
@@ -470,7 +474,7 @@ const ICON = (() => {
   function draw(c, id, s) {
     const d = ITEMS[id]; c.save();
     if (d.cat === 'weapon') { const wid = W[id] ? id : d.base; const bb = BB[id] || BB[wid] || [0, 0, 120, 60]; const bw = bb[2] - bb[0], bh = bb[3] - bb[1]; const k = Math.min(s * 0.94 / bw, s * 0.94 / bh); c.translate(s / 2, s / 2); c.scale(k, k); c.translate(-(bb[0] + bw / 2), -(bb[1] + bh / 2)); W[wid](c); if (d.tint && !W[id]) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.45; c.fillStyle = d.tint; c.fillRect(bb[0], bb[1], bw, bh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } }
-    else { c.scale(s / 64, s / 64); if (d.cat === 'food' || d.cat === 'drink') food(c, id); else if (d.cat === 'cloth') cloth(c, d); else other(c, id); }
+    else { c.scale(s / 64, s / 64); if (XICON[id]) XICON[id](c); else if (d.cat === 'food' || d.cat === 'drink') food(c, id); else if (d.cat === 'cloth') cloth(c, d); else if (XICON[id]) XICON[id](c); else other(c, id); }
     c.restore();
   }
   function get(id, s = 64) {

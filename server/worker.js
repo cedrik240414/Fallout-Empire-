@@ -47,6 +47,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ginvites (nlc TEXT, gid INTEGER, ts INTEGER, PRIMARY KEY (nlc, gid))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS market (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, item TEXT, price INTEGER, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS payouts (nlc TEXT PRIMARY KEY, caps INTEGER, sold INTEGER DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS chron (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, k TEXT, a TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, x INTEGER, y INTEGER, txt TEXT, ts INTEGER)`);
     for (const c of ['missions', 'enemies', 'bases']) { try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch (e) { } }
   }
@@ -122,7 +123,7 @@ export class Lobby extends DurableObject {
       }
       return json({ error: 'unbekannt' }, 404);
     }
-    if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/market') || url.pathname.startsWith('/api/notes')) return this.social(url, req);
+    if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/market') || url.pathname.startsWith('/api/notes') || url.pathname.startsWith('/api/chron')) return this.social(url, req);
     if (url.pathname === '/api/leaderboard') {
       const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };
       const col = CAT[url.searchParams.get('cat')] || 'score';
@@ -193,7 +194,14 @@ export class Lobby extends DurableObject {
       const po = this.sql.exec(`SELECT caps, sold FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; return json({ ok: true, rows, payout: po ? po.caps : 0, sold: po ? po.sold : 0 }); }
     // ----- Handgeschriebene Zettel in der Welt -----
     if (p === '/api/notes') return json({ ok: true, notes: this.sql.exec(`SELECT id, nlc, name, x, y, txt FROM notes WHERE nlc NOT IN (SELECT nlc FROM bans) ORDER BY ts DESC LIMIT 400`).toArray().map(r => ({ id: r.id, name: r.name, x: r.x, y: r.y, txt: r.txt, mine: r.nlc === who.nlc ? 1 : 0 })) });
+    // ----- Weltchronik -----
+    if (p === '/api/chron') return json({ ok: true, rows: this.sql.exec(`SELECT name, k, a, ts FROM chron WHERE nlc NOT IN (SELECT nlc FROM bans) ORDER BY id DESC LIMIT 80`).toArray() });
     if (req.method !== 'POST') return json({ error: 'POST erwartet' }, 405);
+    if (p === '/api/chron/add') {
+      const K = ['dog', 'boat', 'train', 'ws', 'snd', 'boss', 'kills', 'death', 'day', 'lv', 'secret', 'event', 'myst', 'coop']; const k = String(b.k || ''); if (!K.includes(k)) return json({ error: 'unbekannt' });
+      const last = this.sql.exec(`SELECT MAX(ts) AS t FROM chron WHERE nlc = ?`, who.nlc).toArray()[0]; if (last && last.t && now - last.t < 15000) return json({ error: 'zu schnell' });
+      const a = String(b.a || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 40);
+      this.sql.exec(`INSERT INTO chron (nlc, name, k, a, ts) VALUES (?, ?, ?, ?, ?)`, who.nlc, who.name, k, a, now); this.sql.exec(`DELETE FROM chron WHERE id <= (SELECT MAX(id) - 500 FROM chron)`); return json({ ok: true }); }
     if (p === '/api/notes/add') {
       const txt = String(b.txt || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 160); if (!txt) return json({ error: 'Leerer Zettel.' });
       const last = this.sql.exec(`SELECT MAX(ts) AS t, COUNT(*) AS n FROM notes WHERE nlc = ?`, who.nlc).toArray()[0];
