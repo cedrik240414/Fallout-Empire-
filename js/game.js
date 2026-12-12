@@ -172,7 +172,7 @@ function updateCorpses(dt) {
   corpseT += dt; if (corpseT < 0.25) return; const st = corpseT; corpseT = 0;
   if (WORLD.corpses.length) WORLD.corpses = WORLD.corpses.filter(c => { if (!corpseRot(c, st)) return true; WORLD.chash.remove(c, c.x, c.y, c.x, c.y); return false; });
   if (G.I && G.I.corpses && G.I.corpses.length) G.I.corpses = G.I.corpses.filter(c => !corpseRot(c, st));
-  if (G.search && G.search.target && G.search.target.rot !== undefined && G.search.target.rot <= 0) G.search = null;
+  if (G.search && G.search.corpse && G.search.target.rot !== undefined && G.search.target.rot <= 0) G.search = null;
 }
 function bloodBurst(x, y, ax, ay, col, n) { for (let i = 0; i < n; i++) { const s = R.range(40, 200), a = Math.atan2(ay, ax) + R.range(-0.7, 0.7); G.parts.push({ t: 'blood', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: R.range(0.25, 0.6), col, r: R.range(1, 2.5) }); } }
 function addDecal(x, y, t, col, r) { const list = G.scene === 'interior' ? (G.I.decals2 = G.I.decals2 || []) : G.decals; list.push({ x, y, t, col, r, s: R.int(1, 1e6), a: R.range(0, TAU) }); if (list.length > 350) list.shift(); }
@@ -296,7 +296,7 @@ function startSearch(it) {
   if (it.pry && it.b) { G.search = { target: it.b, t: 0, dur: 3 * (1 - perk('einbrecher') * 0.15), title: 'Tür', pry: true, door: true }; AUDIO.S.hit(); msg('Brechstange an der Tür angesetzt …'); return; }
   const target = it.f || it.c; const title = it.t === 'corpse' ? 'Leiche' : it.t === 'carloot' || it.t === 'car' ? 'Auto' : it.f.n;
   if (target.searched) { UI.openLoot(target.loot, title); return; }
-  G.search = { target, t: 0, dur: it.dur * (1 - perk(it.pry ? 'einbrecher' : 'pluenderer') * (it.pry ? 0.15 : 0.12)) * (!it.pry && XTR.has('zwerg') ? 0.7 : 1), title, pry: !!it.pry }; if (it.pry) { AUDIO.S.hit(); msg('Brechstange angesetzt …'); } else AUDIO.S.search();
+  G.search = { target, t: 0, dur: it.dur * (1 - perk(it.pry ? 'einbrecher' : 'pluenderer') * (it.pry ? 0.15 : 0.12)) * (!it.pry && XTR.has('zwerg') ? 0.7 : 1), title, pry: !!it.pry, corpse: it.t === 'corpse' }; if (it.pry) { AUDIO.S.hit(); msg('Brechstange angesetzt …'); } else AUDIO.S.search();
 }
 // Aufbrechen ist laut: lockt Zombies aus der Umgebung an (nicht in sicheren Zonen)
 function pryLure() {
