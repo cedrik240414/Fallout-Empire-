@@ -134,17 +134,18 @@ BUILD.claim = async (pl) => {
   if (myPlot()) { msg('Du hast schon eine Basis: ' + myPlot().n + '. Gib sie erst auf, um ein anderes Grundstück zu nehmen.', 'warn'); return; }
   const r = await plotApi('/api/plot/claim', { pid: pl.id });
   if (r.error) { msg(r.error, 'warn'); if (r.owner) BUILD.setPlot(pl.id, r.owner, r.pieces || []); return; }
-  BUILD.setPlot(pl.id, r.owner, []); AUDIO.S.pickup(); msg(`★ ${pl.n} gehört jetzt dir! Drücke B (oder „Bauen“), um Bauteile zu kaufen und zu bauen.`, 'good');
+  BUILD.setPlot(pl.id, r.owner, r.pieces || []); AUDIO.S.pickup(); msg(r.restored ? `★ ${pl.n} gehört wieder dir – deine alte Basis (${r.restored} Bauteile) ist zurück!` : `★ ${pl.n} gehört jetzt dir! Drücke B (oder „Bauen“), um Bauteile zu kaufen und zu bauen.`, 'good');
 };
 BUILD.abandon = async () => {
   const pl = myPlot(); if (!pl) return; const r = await plotApi('/api/plot/abandon', { pid: pl.id });
   if (r.error) { msg(r.error, 'warn'); return; } BUILD.exit(true); BUILD.setPlot(pl.id, null); UI.close(); msg(`Du hast ${pl.n} aufgegeben. Alles darauf ist verschwunden.`, 'warn');
 };
+BUILD.restore = async () => { const pl = myPlot(); if (!pl) return; const r = await plotApi('/api/plot/restore', { pid: pl.id }); if (r.error) { msg(r.error, 'warn'); return; } BUILD.setPlot(pl.id, NET.user, r.pieces); AUDIO.S.pickup(); msg(`♻ Basis wiederhergestellt: ${r.n} Bauteile.`, 'good'); UI.renderBuild && UI.renderBuild(); };
 BUILD.save = () => { const g = G.build; if (!g) return; g.pending = true; clearTimeout(g.saveT); g.saveT = setTimeout(BUILD.flush, 1200); };
 BUILD.flush = async () => {
   const pl = myPlot(); if (!pl) return; const st = BUILD.plots[pl.id]; const g = G.build;
   const r = await plotApi('/api/plot/save', { pid: pl.id, pieces: st.pieces.map(q => [q.t, q.x, q.y, q.r, q.lv, q.o]) });
-  if (g) g.pending = false; if (r.error) msg('Basis nicht gespeichert: ' + r.error, 'warn');
+  if (g) g.pending = false; if (r.error) { msg('Basis nicht gespeichert: ' + r.error, 'warn'); if (Array.isArray(r.pieces)) BUILD.setPlot(pl.id, NET.user, r.pieces); }
 };
 
 // ---------- Zur eigenen Basis teleportieren ----------

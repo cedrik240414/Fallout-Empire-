@@ -41,6 +41,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`DELETE FROM scores WHERE tok NOT LIKE 'acc:%'`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS bans (nlc TEXT PRIMARY KEY, name TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS plots (pid INTEGER PRIMARY KEY, nlc TEXT, name TEXT, data TEXT, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS plot_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, pid INTEGER, n INTEGER, data TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS groups (gid INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT UNIQUE, name TEXT, tag TEXT, owner TEXT, open INTEGER, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS gmembers (nlc TEXT PRIMARY KEY, gid INTEGER, name TEXT, role INTEGER, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ginvites (nlc TEXT, gid INTEGER, ts INTEGER, PRIMARY KEY (nlc, gid))`);
@@ -98,14 +99,23 @@ export class Lobby extends DurableObject {
       if (act === 'claim') {
         if (row) return json({ error: row.nlc === who.nlc ? 'Das ist schon deine Basis.' : `Dieses Grundstück gehört schon ${row.name}.`, owner: row.name, pieces: JSON.parse(row.data || '[]') });
         const mine = this.sql.exec(`SELECT pid FROM plots WHERE nlc = ?`, who.nlc).toArray()[0]; if (mine) return json({ error: 'Du hast schon eine Basis. Gib sie erst auf, um ein anderes Grundstück zu nehmen.' });
-        this.sql.exec(`INSERT INTO plots VALUES (?,?,?,?,?)`, pid, who.nlc, who.name, '[]', Date.now());
-        this.broadcast({ t: 'plot', pid, owner: who.name, pieces: [] }); return json({ ok: true, owner: who.name });
+        // Schutz: hatte der Spieler hier schon einmal gebaut, kommt alles zurück
+        const old = this.sql.exec(`SELECT data FROM plot_hist WHERE nlc = ? AND pid = ? ORDER BY n DESC, ts DESC LIMIT 1`, who.nlc, pid).toArray()[0]; const data = old ? old.data : '[]';
+        this.sql.exec(`INSERT INTO plots VALUES (?,?,?,?,?)`, pid, who.nlc, who.name, data, Date.now());
+        const pcs = JSON.parse(data); this.broadcast({ t: 'plot', pid, owner: who.name, pieces: pcs }); return json({ ok: true, owner: who.name, pieces: pcs, restored: pcs.length });
       }
       if (!row || row.nlc !== who.nlc) return json({ error: 'Das ist nicht dein Grundstück.' }, 403);
-      if (act === 'abandon') { this.sql.exec(`DELETE FROM plots WHERE pid = ?`, pid); this.broadcast({ t: 'plot', pid, owner: null, pieces: [] }); return json({ ok: true }); }
+      if (act === 'abandon') { this.hist(who.nlc, pid, row.data); this.sql.exec(`DELETE FROM plots WHERE pid = ?`, pid); this.broadcast({ t: 'plot', pid, owner: null, pieces: [] }); return json({ ok: true }); }
+      if (act === 'restore') { const h = this.sql.exec(`SELECT data, n FROM plot_hist WHERE nlc = ? AND pid = ? ORDER BY n DESC, ts DESC LIMIT 1`, who.nlc, pid).toArray()[0]; const cur = JSON.parse(row.data || '[]');
+        if (!h || h.n <= cur.length) return json({ error: 'Es gibt keinen größeren gespeicherten Stand deiner Basis.' });
+        this.hist(who.nlc, pid, row.data); this.sql.exec(`UPDATE plots SET data = ?, ts = ? WHERE pid = ?`, h.data, Date.now(), pid); const pcs = JSON.parse(h.data); this.broadcast({ t: 'plot', pid, owner: who.name, pieces: pcs }); return json({ ok: true, pieces: pcs, n: pcs.length }); }
       if (act === 'save') {
         if (!Array.isArray(b.pieces) || b.pieces.length > 750) return json({ error: 'Zu viele Bauteile' }, 400);
         const pieces = []; for (const q of b.pieces) { if (!Array.isArray(q) || typeof q[0] !== 'string' || !/^[a-z_]{2,16}$/.test(q[0])) continue; pieces.push([q[0], Math.round(num(q[1], -720, 720)), Math.round(num(q[2], -720, 720)), Math.round(num(q[3], 0, 3)), q[4] ? 1 : 0, q[5] ? 1 : 0]); }
+        const oldN = JSON.parse(row.data || '[]').length;
+        // Schutz: nie viele Bauteile auf einmal verlieren (z. B. durch einen fehlerhaften Spielstand)
+        if (oldN - pieces.length > 25 && !b.force) return json({ error: `Schutz: ${oldN - pieces.length} Bauteile auf einmal entfernt – nicht gespeichert. Lade die Seite neu.`, pieces: JSON.parse(row.data || '[]') });
+        if (pieces.length < oldN) this.hist(who.nlc, pid, row.data);
         this.sql.exec(`UPDATE plots SET data = ?, ts = ? WHERE pid = ?`, JSON.stringify(pieces), Date.now(), pid);
         this.broadcast({ t: 'plot', pid, owner: who.name, pieces }); return json({ ok: true });
       }
@@ -159,6 +169,10 @@ export class Lobby extends DurableObject {
       for (const w of ws) { try { w.send(JSON.stringify({ t: 'gift', caps, from: me.name })); } catch (e) { } } return json({ ok: true, caps }); }
     return json({ error: 'unbekannt' }, 404);
   }
+  // Sicherungskopien der Basis (die 15 neuesten pro Spieler + immer die größte)
+  hist(nlc, pid, data) { const n = JSON.parse(data || '[]').length; if (n < 3) return; this.sql.exec(`INSERT INTO plot_hist (nlc, pid, n, data, ts) VALUES (?,?,?,?,?)`, nlc, pid, n, data, Date.now());
+    const keep = this.sql.exec(`SELECT id FROM plot_hist WHERE nlc = ? ORDER BY ts DESC LIMIT 15`, nlc).toArray().map(r => r.id); const big = this.sql.exec(`SELECT id FROM plot_hist WHERE nlc = ? ORDER BY n DESC LIMIT 1`, nlc).toArray()[0];
+    if (big) keep.push(big.id); this.sql.exec(`DELETE FROM plot_hist WHERE nlc = ? AND id NOT IN (${keep.map(Number).join(',')})`, nlc); }
   gOf(nlc) { return this.sql.exec(`SELECT g.gid, g.name, g.tag, g.owner, g.open, m.role FROM gmembers m JOIN groups g ON g.gid = m.gid WHERE m.nlc = ?`, nlc).toArray()[0] || null; }
   toGroup(gid, msg) { const s = JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b && b.gid === gid) try { w.send(s); } catch (e) { } } }
   // Gruppe in offenen Verbindungen aktualisieren (Tag über dem Kopf, Gruppenchat)
