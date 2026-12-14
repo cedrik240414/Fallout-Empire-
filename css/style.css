@@ -199,7 +199,7 @@ h4.trt{color:#4fc3f7} h4.leg{color:#ffd54f}
 .diary .dlist{max-height:46vh;overflow:auto;background:#efe6cc;border-radius:4px;padding:6px 12px;margin-top:8px;background-image:repeating-linear-gradient(#efe6cc 0 25px,#c9bfa4 25px 26px)}
 .diary .dent{color:#2a2418;padding:4px 0;border-bottom:1px dashed #b8ad90}.diary .dent small{color:#6a5e44}
 .diary .dent:not(.own) div{font-size:14px}
-.paper{background:#f1e8cf;border-radius:3px;padding:16px 20px;transform:rotate(-1deg);box-shadow:2px 3px 10px rgba(0,0,0,.5)}
+.paper{background:#f1e8cf;color:#2a2418;border-radius:3px;padding:16px 20px;transform:rotate(-1deg);box-shadow:2px 3px 10px rgba(0,0,0,.5)}
 .paper .big{font-size:26px}.paper .sig{text-align:right;font-family:Caveat,cursive;font-size:20px;color:#5a4a30;margin-top:8px}
 #chpv{float:right;margin:0 0 8px 12px;border:1px solid #5a5a48;border-radius:6px;background:#23241d}
 @media (max-width:760px){#chpv{width:120px;height:158px}}
@@ -233,3 +233,16 @@ body.gb-alarm::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .opbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #558b2f, #9ccc65); }
 .opbar span { position: relative; display: block; text-align: center; font-size: 12px; line-height: 22px; color: #fff; text-shadow: 0 1px 2px #000; }
 .optop { margin: 4px 0 4px 20px; font-size: 13px; }
+.pcard { display: inline-block; min-width: 38px; padding: 10px 6px; margin: 3px; background: #f5f1e6; color: #222; border-radius: 5px; font: bold 18px sans-serif; text-align: center; border: 2px solid #999; cursor: pointer; }
+.pcard.red { color: #c62828; }
+.pcard.sel { border-color: #ffb300; transform: translateY(-6px); box-shadow: 0 4px 8px rgba(0,0,0,.5); }
+.pcard.back { background: repeating-linear-gradient(45deg, #5d4037, #5d4037 4px, #795548 4px, #795548 8px); color: transparent; }
+.instr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.instr .btn { padding: 16px 4px; font-size: 16px; touch-action: none; }
+#funhud { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.65); color: #ffe082; padding: 6px 14px; border-radius: 6px; font: 600 14px sans-serif; z-index: 40; pointer-events: none; text-align: center; }
+.falb { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.falb figure { margin: 0; background: rgba(255,255,255,.05); padding: 4px; border-radius: 4px; }
+.falb img, .falb .noimg { width: 100%; aspect-ratio: 192/120; display: block; object-fit: cover; background: #222; text-align: center; font-size: 32px; line-height: 100px; }
+.falb figcaption { font-size: 12px; padding: 3px; }
+.tabs { display: flex; flex-wrap: wrap; margin-bottom: 8px; }
+#sethud { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.65); color: #90caf9; padding: 6px 14px; border-radius: 6px; font: 600 14px sans-serif; z-index: 40; pointer-events: none; text-align: center; }

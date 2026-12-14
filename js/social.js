@@ -4,7 +4,7 @@ const SOC = { tab: 'fac', log: [], g: null, mk: null, chatTo: 'all', pass: new S
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 SOC.on = () => !!(NET.ok && NET.sid && NET.user);
 SOC.api = (path, body) => (body ? fetch('/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ sid: NET.sid }, body)) })
-  : fetch('/api/' + path + '?sid=' + NET.sid, { cache: 'no-store' })).then(r => r.json()).catch(() => ({ error: 'Server nicht erreichbar' }));
+  : fetch('/api/' + path + (path.includes('?') ? '&' : '?') + 'sid=' + NET.sid, { cache: 'no-store' })).then(r => r.json()).catch(() => ({ error: 'Server nicht erreichbar' }));
 SOC.addLog = (who, txt, g) => { SOC.log.push({ who, txt, g, t: Date.now() }); if (SOC.log.length > 60) SOC.log.shift(); if (G.panel === 'info' && SOC.tab === 'grp') SOC.render(); };
 
 // ---------- Nachrichten vom Server ----------

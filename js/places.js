@@ -142,7 +142,7 @@ PLC.byId = (id) => PLC.list.find(p => p.id === id) || null;
 PLC.gen = (seed) => {
   const rng = RNG(((seed || 1) ^ 0x51ac3) >>> 0); PLC.list = [];
   PLC.DEF.forEach((d, i) => { let s = null; if (d.at) s = d.at(rng); if (d.inGB) { const gb = SEC.list.find(b => b.gi === d.inGB); if (!gb) return; s = { x: gb.x, y: gb.y, a: gb.a }; } if (!s && !d.hidden) return; s = s || { x: 0, y: 0, a: 0 };
-    const p = Object.assign({ id: d.id, d, i, n: d.n, x: s.x, y: s.y, a: s.a || 0 }, {}); p.b = { id: PL_ID + i, kind: 'mys', v: d.id, name: d.n, x: s.x, y: s.y, a: s.a || 0, w: 40, h: 40, seed: rng.int(1, 1e9), isz: d.isz, win: ['p1', 'p3', 'p7', 'p11', 'p15', 'p16', 'p18', 'p19', 'm31', 'm37'].includes(d.id), build: (...a) => d.build(...a), door: { x: s.x + Math.cos(s.a || 0) * 30, y: s.y + Math.sin(s.a || 0) * 30, nx: Math.cos(s.a || 0), ny: Math.sin(s.a || 0) } };
+    const p = Object.assign({ id: d.id, d, i, n: d.n, x: s.x, y: s.y, a: s.a || 0 }, {}); p.b = { id: PL_ID + i, kind: 'mys', v: d.id, name: d.n, x: s.x, y: s.y, a: s.a || 0, w: 40, h: 40, seed: rng.int(1, 1e9), isz: d.isz, win: !!d.fun || ['p1', 'p3', 'p7', 'p11', 'p15', 'p16', 'p18', 'p19', 'm31', 'm37'].includes(d.id), build: (...a) => d.build(...a), door: { x: s.x + Math.cos(s.a || 0) * 30, y: s.y + Math.sin(s.a || 0) * 30, nx: Math.cos(s.a || 0), ny: Math.sin(s.a || 0) } };
     if (d.carpet) { p.cx = s.x + Math.cos(s.a) * 80; p.cy = s.y + Math.sin(s.a) * 80; p.b.door = { x: p.cx, y: p.cy, nx: Math.cos(s.a), ny: Math.sin(s.a) }; }
     PLC.list.push(p); });
   const a = PLC.byId('p17'), b = PLC.byId('p17b'); if (a && b) { b.b.door = a.b.door; b.x = a.x; b.y = a.y; }
@@ -150,7 +150,7 @@ PLC.gen = (seed) => {
 PLC.bld = (id) => { const p = PLC.list.find(p => p.b.id === id); return p ? p.b : null; };
 PLC.cur = () => G.scene === 'interior' && G.I && G.I.b && G.I.b.kind === 'mys' ? PLC.byId(G.I.b.v) : null;
 PLC.know = (id) => { ms().kn[id] = 1; };
-PLC.reveal = (why) => { const S = ms(); const c = PLC.list.filter(p => !p.d.hidden && !p.d.inGB && !p.d.myst && !S.kn[p.id] && !(S.pl && S.pl[p.id] && S.pl[p.id].in)).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0]; if (!c) return null; S.kn[c.id] = 1;
+PLC.reveal = (why) => { const S = ms(); const c = PLC.list.filter(p => !p.d.hidden && !p.d.fun && !p.d.inGB && !p.d.myst && !S.kn[p.id] && !(S.pl && S.pl[p.id] && S.pl[p.id].in)).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0]; if (!c) return null; S.kn[c.id] = 1;
   msg(`🗺 ${why || 'Hinweis'}: „${c.n}“ liegt etwa ${Math.round(dist(c.x, c.y, P.x, P.y) / 100) * 10} m im ${dirName(c.x, c.y)} (Karte: ◈).`, 'good'); return c; };
 PLC.enter = (p) => { const st = pst(p.id); st.in = 1; ms().kn[p.id] = 1; enterBuilding(p.b); if (p.d.onEnter) p.d.onEnter(G.I, st); if (p.d.sync) p.d.sync(G.I, st); };
 PLC.vis = (p) => !p.d.fog || G.weather.fog > 0.45;
@@ -171,7 +171,7 @@ PLC.goInner = (q) => { const back = G.I.b; exitBuilding(); PLC.enter(q); G.I.bac
 PLC.objsI = () => { const p = PLC.cur(); if (!p) { if (G.scene === 'interior' && G.I && G.I.b && G.I.b.kind === 'gbunker' && G.I.b.gi === 2) return [{ key: 'p8w', k: 'loosewall', x: 20.75 * T, y: 14.5 * T, a: 0 }]; return []; }
   const st = pst(p.id); return (p.d.objs ? p.d.objs(G.I, st) : []).map((o, i) => Object.assign(o, { key: p.id + ':' + i + ':' + o.k + ':' + (o.key || '') })); };
 PLC.objs = () => { if (G.scene !== 'world') return []; const out = []; for (const p of PLC.list) { if (p.d.inGB || p.d.hidden || !p.d.ent || !PLC.vis(p)) continue; out.push({ key: 'pl' + p.id, k: p.d.ent, x: p.x, y: p.y, a: p.a }); if (p.d.carpet) out.push({ key: 'plc' + p.id, k: 'carpet', x: p.cx, y: p.cy, a: p.a }); } return out; };
-PLC.mapMarks = () => { const S = ms(), out = []; for (const p of PLC.list) if (!p.d.hidden && !p.d.inGB && (S.kn[p.id] || (S.pl && S.pl[p.id] && S.pl[p.id].in))) out.push({ x: p.x, y: p.y, t: '◈', l: p.n, c: '#ce93d8' }); return out; };
+PLC.mapMarks = () => { const S = ms(), out = []; for (const p of PLC.list) if (!p.d.hidden && !p.d.fun && !p.d.inGB && (S.kn[p.id] || (S.pl && S.pl[p.id] && S.pl[p.id].in))) out.push({ x: p.x, y: p.y, t: '◈', l: p.n, c: '#ce93d8' }); return out; };
 PLC.update = (dt) => { const p = PLC.cur(); if (p) { const st = pst(p.id); if (p.d.sync) p.d.sync(G.I, st); if (p.d.tick) p.d.tick(G.I, st, dt); }
   if (PLC.ride && (PLC.ride.t -= dt) <= 0) { const f = PLC.ride.f; PLC.ride = null; f(); } };
 PLC.reset = () => { PLC.ride = null; };

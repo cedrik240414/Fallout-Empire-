@@ -22,6 +22,8 @@ const OP_REC = { rennen: 1, verteidigung: -1 }; // 1: kleiner ist besser (Zeit),
 const opHash = (n) => { n = (n ^ 0x9e3779b9) >>> 0; n = Math.imul(n ^ (n >>> 16), 0x85ebca6b) >>> 0; n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35) >>> 0; return (n ^ (n >>> 16)) >>> 0; };
 const opActive = (slot) => { const L = OP_KINDS.slice(), out = []; let h = opHash(slot); for (let i = 0; i < 4; i++) { out.push(L.splice(h % L.length, 1)[0]); h = opHash(h + i + 1); } return out; };
 const opMarkt = (slot) => slot % 3 === 0;
+// Etappe 10: Freizeit-Bestenlisten (1: kleiner ist besser, -1: größer ist besser) und erlaubte Wertebereiche
+const FUN_REC = { schiessen: [-1, 0, 2000], bowling: [-1, 0, 300], billard: [1, 7, 200], dart: [1, 6, 300], armdruecken: [-1, 0, 100000], orient: [1, 30, 7200], foto: [-1, 0, 200], angeln: [-1, 0, 60], kochen: [-1, 0, 200], blackjack: [-1, 0, 1e6], schach: [-1, 0, 100000] };
 const opCar = (c) => (c && typeof c === 'object' && typeof c.m === 'string' && /^[a-z]{2,16}$/.test(c.m)) ? { m: c.m, col: typeof c.col === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.col) ? c.col : '#7a2a1a', hp: Math.round(num(c.hp, 1, 100)), fuel: Math.round(num(c.fuel, 0, 200)) } : null;
 const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
@@ -60,6 +62,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS chron (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, k TEXT, a TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, x INTEGER, y INTEGER, txt TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ops (slot INTEGER, k TEXT, nlc TEXT, name TEXT, amt REAL, claimed INTEGER DEFAULT 0, ts INTEGER, PRIMARY KEY (slot, k, nlc))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS fun_rec (k TEXT, nlc TEXT, name TEXT, val REAL, ts INTEGER, PRIMARY KEY (k, nlc))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS towns (fid TEXT PRIMARY KEY, pts INTEGER)`); this.opT = new Map();
     for (const c of ['missions', 'enemies', 'bases']) { try { this.sql.exec(`ALTER TABLE scores ADD COLUMN ${c} INTEGER DEFAULT 0`); } catch (e) { } }
   }
@@ -136,6 +139,19 @@ export class Lobby extends DurableObject {
       return json({ error: 'unbekannt' }, 404);
     }
     if (url.pathname === '/api/ops' || url.pathname.startsWith('/api/ops/')) return this.ops(url, req);
+    if (url.pathname === '/api/fun/top' || url.pathname === '/api/fun/rec') {
+      let b = {}; if (req.method === 'POST') { try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); } }
+      const who = this.who(req.method === 'POST' ? b.sid : url.searchParams.get('sid')); if (!who) return json({ error: 'Bitte online anmelden.' }, 401);
+      const k = String((req.method === 'POST' ? b.k : url.searchParams.get('k')) || ''); const D = FUN_REC[k]; if (!D) return json({ error: 'unbekannt' });
+      const ord = D[0] > 0 ? 'ASC' : 'DESC';
+      if (req.method === 'POST') { const v = num(b.val, D[1], D[2]); const old = this.sql.exec(`SELECT val FROM fun_rec WHERE k = ? AND nlc = ?`, k, who.nlc).toArray()[0];
+        const better = !old || (D[0] > 0 ? v < old.val : v > old.val); if (better) this.sql.exec(`INSERT OR REPLACE INTO fun_rec VALUES (?,?,?,?,?)`, k, who.nlc, who.name, v, Date.now());
+        const best = better ? v : old.val; const rank = this.sql.exec(`SELECT COUNT(*) AS n FROM fun_rec WHERE k = ? AND val ${D[0] > 0 ? '<' : '>'} ?`, k, best).toArray()[0].n + 1;
+        if (better && rank <= 3) this.broadcast({ t: 'funrec', k, name: who.name, v, rank });
+        return json({ ok: true, better, best, rank }); }
+      const rows = this.sql.exec(`SELECT name, val FROM fun_rec WHERE k = ? AND nlc NOT IN (SELECT nlc FROM bans) ORDER BY val ${ord} LIMIT 10`, k).toArray(); const me = this.sql.exec(`SELECT val FROM fun_rec WHERE k = ? AND nlc = ?`, k, who.nlc).toArray()[0];
+      return json({ ok: true, rows, me: me ? me.val : null });
+    }
     if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/market') || url.pathname.startsWith('/api/notes') || url.pathname.startsWith('/api/chron')) return this.social(url, req);
     if (url.pathname === '/api/leaderboard') {
       const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };

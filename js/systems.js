@@ -77,7 +77,7 @@ SYS.fish = () => {
   noise(P.x, P.y, 60);
   if (!got) { msg('🎣 Nichts gebissen. Nachts und bei Regen beißen sie besser.'); return; }
   S.fish++; if (!invAdd(got)) { const e = { x: P.x, y: P.y, a: 0, item: got }; WORLD.items.push(e); WORLD.ihash.insert(e, e.x, e.y, e.x, e.y); }
-  msg(got.id === 'fisch' ? `🎣 ${got.q > 1 ? 'Zwei Fische' : 'Ein Fisch'} gefangen! Am Feuer braten.` : `🎣 Etwas hängt am Haken: ${ITEMS[got.id].n}`, 'good'); if (S.fish === 1) CHR.log('Zum ersten Mal einen Fisch gefangen.');
+  msg(got.id === 'fisch' ? `🎣 ${got.q > 1 ? 'Zwei Fische' : 'Ein Fisch'} gefangen! Am Feuer braten.` : `🎣 Etwas hängt am Haken: ${ITEMS[got.id].n}`, 'good'); if (S.fish === 1) CHR.log('Zum ersten Mal einen Fisch gefangen.'); if (got.id === 'fisch' && typeof FUN !== 'undefined') FUN.fishCaught();
 };
 const BOATNEED = [['bretter', 8], ['klebeband', 2], ['kanister', 1]];
 SYS.boatMenu = () => {

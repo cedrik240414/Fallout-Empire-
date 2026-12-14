@@ -91,6 +91,7 @@ const ITEMS = {
   bunkerplan: { n: 'Alter Bunkerplan', cat: 'misc', stack: 1, v: 90, plan: 1 }, nachtsicht: { n: 'Nachtsichtgerät', cat: 'misc', stack: 1, v: 700, nv: 1 }, flugschreiber: { n: 'Flugschreiber', cat: 'misc', stack: 1, v: 420 },
   spieluhr: { n: 'Alte Spieluhr', cat: 'misc', stack: 1, v: 60 }, kamera: { n: 'Sofortbildkamera', cat: 'misc', stack: 1, v: 70 }, leuchtstein: { n: 'Leuchtender Stein', cat: 'misc', stack: 1, v: 300 }, pinsel: { n: 'Farbverschmierter Pinsel', cat: 'misc', stack: 1, v: 40 }, rostschluessel: { n: 'Rostiger alter Schlüssel', cat: 'misc', stack: 1, v: 30 },
   briefe: { n: 'Unzustellbarer Brief', cat: 'misc', stack: 3, v: 1 }, symbol: { n: 'Gegenstand mit Symbol', cat: 'misc', stack: 5, v: 5 }, schachfigur: { n: 'Geschnitzte Schachfigur', cat: 'misc', stack: 1, v: 90 }, goldzwerg: { n: 'Goldener Gartenzwerg', cat: 'misc', stack: 1, v: 900 }, mondsamen: { n: 'Mondsamen', cat: 'misc', stack: 1, v: 20 }, mondblume: { n: 'Mondblume', cat: 'med', stack: 1, v: 200 },
+  gitarre: { n: 'Gitarre', cat: 'misc', stack: 1, v: 60 }, mundharmonika: { n: 'Mundharmonika', cat: 'misc', stack: 1, v: 25 }, trommel: { n: 'Trommel', cat: 'misc', stack: 1, v: 45 }, gericht: { n: 'Eigenes Gericht', cat: 'food', stack: 5, v: 20, food: 55, water: 10 }, pokal: { n: 'Pokal', cat: 'misc', stack: 1, v: 50 },
   probe: { n: 'Gewebeprobe', cat: 'misc', stack: 20, v: 3 }, fahrzeug: { n: 'Fahrzeug', cat: 'misc', stack: 1, v: 0 },
   tarnanzug: { n: 'Tarnanzug „Nachtfalke“', cat: 'cloth', slot: 'jacket', stack: 1, v: 520, col: '#4a5a3a', warm: 0.3, dry: 0.4, quiet: 0.45 },
   nanomed: { n: 'Nano-Heilspray', cat: 'med', stack: 3, v: 260, hp: 100, allw: 1, cure: 1, rad: -40 },
@@ -204,6 +205,7 @@ const LOOT_LATE = { biome_ind: ['reifen', 'motoroel'], garage: ['reifen', 'motor
 for (const [t, l] of Object.entries({"night": ["kofferradio"], "desk": ["kofferradio"], "electronics": ["kofferradio"], "military": ["putzzeug"], "hunt": ["putzzeug"], "garage": ["putzzeug"], "locker_police": ["putzzeug"], "gunsafe": ["putzzeug"]})) LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l);
 // Etappe 8: Kamera
 for (const [t, l] of Object.entries({ electronics: [['kamera', 1]], desk: [['kamera', 0.4]], luggage: [['kamera', 0.6]] })) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
+for (const [t, l] of Object.entries({ wardrobe: [['mundharmonika', 0.4]], electronics: [['gitarre', 0.5]], school: [['trommel', 0.8], ['mundharmonika', 0.5]], desk: [['mundharmonika', 0.2]] })) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
 // Etappe 6: Angeln
 for (const [t, l] of Object.entries({ hunt: [['angel', 2]], camp: [['angel', 2], ['fisch', 1]], garage: [['angel', 0.6]], wardrobe: [['angel', 0.3]], mall_sport: [['angel', 2]] })) if (LOOT[t]) { for (const e of l) LOOT[t].push(e); LOOT_LATE[t] = (LOOT_LATE[t] || []).concat(l.map(e => e[0])); }
 // Etappe 5: Kleidung (späte Einträge, verbrauchen keine Welt-Zufallszahlen)

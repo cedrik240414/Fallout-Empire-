@@ -24,6 +24,7 @@ const NET = (() => {
       case 'group': case 'gtag': case 'gchat': case 'ginvite': case 'sold': case 'ride': case 'kickride': SOC.onMsg(m); break;
       case 'carry': CHR.onMsg(m); break;
       case 'ops': case 'opsrec': case 'town': OPS.onMsg(m); break;
+      case 'funrec': FUN.onMsg(m); break;
       case 'welcome': N.id = m.id; N.gid = m.gid || 0; N.gt = m.gt || ''; N.count = m.count; N.admin = !!m.admin; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
       case 'count': N.count = m.count; break;
       case 'gift': { const c = Math.floor(Number(m.caps) || 0); if (c > 0) { P.caps += c; msg(`🎁 ${m.from} (Admin) hat dir ${c} D-Mark geschenkt!`, 'good'); AUDIO.S.pickup && AUDIO.S.pickup(); } break; }

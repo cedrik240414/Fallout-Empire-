@@ -165,7 +165,7 @@ MYS.objs = () => {
   return out;
 };
 MYS.mapMarks = () => { const o = MYS.o, S = ms(), st = S.st, out = []; if (st.m24 && o.m24) out.push({ x: o.m24.x, y: o.m24.y, t: '✦', l: 'Die Stadt mit Licht', c: '#ffe082' }); if (MYS.artCache && Object.keys(S.art).length >= 9 && !st.a82c) out.push({ x: MYS.artCache.x, y: MYS.artCache.y, t: '✕', l: 'Kreuz des Künstlers', c: '#ff8a65' }); return out; };
-MYS.use = (it) => { if (it.id === 'spieluhr') { for (let i = 0; i < 8; i++) setTimeout(() => tone([1047, 988, 880, 784, 880, 988, 1047, 784][i], [1047, 988, 880, 784, 880, 988, 1047, 784][i], 0.25, 0.04, 'sine'), i * 300); msg('🎶 Die Spieluhr spielt eine traurige kleine Melodie.'); return true; } if (it.id === 'kamera') { msg('📷 Sofortbildkamera – an seltsamen Orten [E] benutzen.'); return true; } return false; };
+MYS.use = (it) => { if (it.id === 'spieluhr') { for (let i = 0; i < 8; i++) setTimeout(() => tone([1047, 988, 880, 784, 880, 988, 1047, 784][i], [1047, 988, 880, 784, 880, 988, 1047, 784][i], 0.25, 0.04, 'sine'), i * 300); msg('🎶 Die Spieluhr spielt eine traurige kleine Melodie.'); return true; } if (it.id === 'kamera') { if (typeof FUN !== 'undefined' && G.scene === 'world') { FUN.photo(); return true; } msg('📷 Sofortbildkamera – an seltsamen Orten [E] benutzen.'); return true; } return false; };
 MYS.save = () => ms(); MYS.load = (d) => { G.mys = Object.assign(MYS.fresh(), d && typeof d === 'object' ? d : {}); MYS.ghost = null; MYS.lights = 0; };
 MYS.reset = () => { G.mys = MYS.fresh(); MYS.ghost = null; MYS.lights = 0; };
 
