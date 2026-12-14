@@ -12,7 +12,7 @@ const okName = n => typeof n === 'string' && /^[\p{L}\p{N}_.\-]{3,16}$/u.test(n)
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const rnd = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); };
 async function pwHash(pw, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, k, 256)); }
-const ADMINS = new Set(['crim']); // Konten mit Admin-Rechten (kleingeschrieben)
+const ADMINS = new Set(['crim', 'entity_2806']); // Konten mit Admin-Rechten (kleingeschrieben) – können nicht gebannt werden
 // ---------- Etappe 9: gemeinsame Online-Aktionen (gleiche Auswahl wie im Spiel: js/coop.js) ----------
 const OP_SLOT = 40 * 60 * 1000;
 const OP_KINDS = ['expedition', 'klinik', 'konvoi', 'rennen', 'boss', 'verteidigung', 'versorgung', 'forschung'];
@@ -81,7 +81,7 @@ export class Lobby extends DurableObject {
         const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now); return json({ ok: true, sid, name, admin: ADMINS.has(nlc) });
       }
       if (!acc) return json({ error: 'Name oder Passwort falsch' }, 401);
-      if (this.sql.exec(`SELECT nlc FROM bans WHERE nlc = ?`, nlc).toArray()[0]) return json({ error: 'Dieses Konto wurde vom Admin gesperrt.' }, 403);
+      if (ADMINS.has(nlc)) this.sql.exec(`DELETE FROM bans WHERE nlc = ?`, nlc); else if (this.sql.exec(`SELECT nlc FROM bans WHERE nlc = ?`, nlc).toArray()[0]) return json({ error: 'Dieses Konto wurde vom Admin gesperrt.' }, 403);
       if (acc.lock > now) return json({ error: 'Zu viele Fehlversuche – bitte in ein paar Minuten nochmal' }, 429);
       if (!same(await pwHash(pw, acc.salt), acc.hash)) { const f = acc.fails + 1; this.sql.exec(`UPDATE accounts SET fails = ?, lock = ? WHERE nlc = ?`, f >= 5 ? 0 : f, f >= 5 ? now + 10 * 60000 : 0, nlc); return json({ error: 'Name oder Passwort falsch' }, 401); }
       this.sql.exec(`UPDATE accounts SET fails = 0, lock = 0 WHERE nlc = ?`, nlc);

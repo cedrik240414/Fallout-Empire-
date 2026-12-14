@@ -246,3 +246,5 @@ body.gb-alarm::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .falb figcaption { font-size: 12px; padding: 3px; }
 .tabs { display: flex; flex-wrap: wrap; margin-bottom: 8px; }
 #sethud { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.65); color: #90caf9; padding: 6px 14px; border-radius: 6px; font: 600 14px sans-serif; z-index: 40; pointer-events: none; text-align: center; }
+body.br-fall::after { content: ''; position: fixed; inset: 0; z-index: 90; pointer-events: none; animation: brfall 2.6s ease-out forwards; }
+@keyframes brfall { 0% { background: rgba(0,0,0,0); } 25% { background: rgba(0,0,0,1); } 70% { background: rgba(40,34,10,0.9); } 100% { background: rgba(200,180,90,0); } }

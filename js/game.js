@@ -384,7 +384,7 @@ function awakeDays() { return G.sleepDay ? Math.max(0, G.day - G.sleepDay) : 0; 
 const HWHISPER = ['Hast du das gehört?', 'Jemand flüstert deinen Namen …', 'Die Wände atmen.', 'Da war doch gerade jemand!', 'Du hörst Schritte hinter dir.', 'Die Schatten bewegen sich …', 'Kalle? Bist du das?', 'Etwas kriecht über deinen Arm.', 'Schlaf endlich …'];
 function updateHalluc(dt) {
   const aw = awakeDays(); G.halluc = aw >= 6 && G.mode === 'play';
-  if (aw >= 4 && G.tiredDay !== G.day) { G.tiredDay = G.day; msg(aw >= 6 ? `${aw} Tage ohne Schlaf – du fängst an zu halluzinieren! Schlaf in einem Bunker-Bett.` : `Du bist seit ${aw} Tagen wach und völlig übermüdet. Ab 6 Tagen kommen Halluzinationen.`, 'warn'); }
+  if (aw >= 4 && G.tiredDay !== G.day) { G.tiredDay = G.day; msg(aw >= 6 ? `${aw} Tage ohne Schlaf – du fängst an zu halluzinieren! Schlaf in einem Bunker-Bett, sonst brichst du nach 8 Tagen zusammen.` : `Du bist seit ${aw} Tagen wach und völlig übermüdet. Ab 6 Tagen kommen Halluzinationen.`, 'warn'); }
   if (aw >= 4) P.stam = Math.max(0, P.stam - dt * (aw >= 6 ? 3 : 1.5));
   if (!G.halluc) { for (const l of [G.zombies, G.I && G.I.zombies]) if (l) for (let i = l.length - 1; i >= 0; i--) if (l[i].ghost) l.splice(i, 1); return; }
   G.hT = (G.hT || 6) - dt;

@@ -802,7 +802,7 @@ const R3 = (() => {
     IG = new THREE.Group(); IFX.hl = []; curI = I; curFp = G.fp; if (!I.doors) DET.prep(I); curRev = I.rev; const W = I.W * T, H = I.H * T;
     if (!I.cv) I.cv = renderInteriorBase(I); IT = new THREE.CanvasTexture(I.cv); IT.anisotropy = ANISO; IT._cv = I.cv;
     const fm = new THREE.Mesh(new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial(Object.assign({ map: IT }, PH))); fm.position.set(W / 2, 0, H / 2); fm.receiveShadow = true; IG.add(fm);
-    const wallc = { house: '#d8cfc0', apartment: '#d0c8b8', bunker: '#7d7a72', church: '#cfc4b0', military: '#8a8a72', industrial: '#9a9a94', garage: '#9a9a94' }[I.b.kind] || '#d6d6cc';
+    const wallc = I.wallc || { house: '#d8cfc0', apartment: '#d0c8b8', bunker: '#7d7a72', church: '#cfc4b0', military: '#8a8a72', industrial: '#9a9a94', garage: '#9a9a94' }[I.b.kind] || '#d6d6cc';
     const g = new GB(), top = new GB(); const WH = G.fp ? 90 : 64; const win = new Set(I.windows.map(([x, y]) => x + ',' + y));
     const isW = (x, y) => x >= 0 && y >= 0 && x < I.W && y < I.H && I.grid[y][x] === 1;
     for (let y = 0; y < I.H; y++) for (let x = 0; x < I.W; x++) { if (I.grid[y][x] !== 1) continue; const wcell = win.has(x + ',' + y); const x0 = x * T, z0 = y * T, x1 = x0 + T, z1 = z0 + T; const col = mix(wallc, '#000000', hash2(x, y, 5) * 0.08);
