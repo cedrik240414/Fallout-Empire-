@@ -235,9 +235,10 @@ function rollLoot(table, rng, n) {
   for (let i = 0; i < n; i++) {
     let r = rng() * total;
     for (let e of t) { r -= e[1]; if (r <= 0) { let q = e[2] ? Math.floor(e[2] + rng() * (e[3] - e[2] + 1)) : 1;
-      if (xt && Math.random() < xt / (total + xt)) { let r2 = Math.random() * xt; for (const f of x) { r2 -= f[1]; if (r2 <= 0) { e = f; break; } } q = e[2] ? Math.floor(e[2] + Math.random() * (e[3] - e[2] + 1)) : 1; }
       const it = ITEMS[e[0]]; const ex = out.find(o => o.id === e[0] && it.stack > 1); if (ex) ex.q = Math.min(it.stack, ex.q + q); else out.push(XTR.roll(mkItem(e[0], q))); break; } }
   }
+  // Späte Funde erst danach austauschen: die Anzahl der Einträge (und damit der Welt-Zufall) bleibt immer gleich
+  if (xt) for (let k = 0; k < out.length; k++) if (Math.random() < xt / (total + xt)) { let r2 = Math.random() * xt, f = x[x.length - 1]; for (const c of x) { r2 -= c[1]; if (r2 <= 0) { f = c; break; } } out[k] = XTR.roll(mkItem(f[0], f[2] ? Math.floor(f[2] + Math.random() * (f[3] - f[2] + 1)) : 1)); }
   return out;
 }
 function mkItem(id, q = 1) { const it = { id, q }; const d = ITEMS[id]; if (d.w && d.w.type === 'gun') it.ammo = Math.floor(Math.random() * d.w.mag * 0.6); if (d.cat === 'fuel') it.fuel = d.fuel; return it; }
