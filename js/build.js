@@ -96,7 +96,15 @@ BUILD.setPlot = (pid, owner, pieces) => {
   if (!owner && G.build && G.build.pid === pid) BUILD.exit(true);
   BUILD.reindex(); BUILD.dirtyMesh(pid); if (owner && isMine(pid) && typeof FLEET !== 'undefined') FLEET.syncSpots();
 };
-BUILD.load = async () => { try { const r = await fetch('/api/plots', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); const seen = new Set(); for (const p of d.plots || []) { seen.add(p.pid); BUILD.setPlot(p.pid, p.owner, p.pieces); } for (const k of Object.keys(BUILD.plots)) if (!seen.has(+k)) BUILD.setPlot(+k, null); BUILD.loaded = true; FLEET.afterPlots(); } catch (e) { } };
+BUILD.load = async () => { try { const r = await fetch('/api/plots', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(); const seen = new Set(); for (const p of d.plots || []) { seen.add(p.pid); BUILD.setPlot(p.pid, p.owner, p.pieces); } for (const k of Object.keys(BUILD.plots)) if (!seen.has(+k)) BUILD.setPlot(+k, null); BUILD.loaded = true; FLEET.afterPlots(); BUILD.backup(); BUILD.autoRestore(); } catch (e) { } };
+// Lokale Sicherung der eigenen Basis (falls der Server seine Daten verliert)
+BUILD.BK = 'fe-base-backup';
+BUILD.backup = () => { try { const pl = myPlot(); if (!pl || !NET.user) return; const st = BUILD.plots[pl.id]; if (!st || !st.pieces.length) return; localStorage.setItem(BUILD.BK, JSON.stringify({ user: String(NET.user).toLowerCase(), pid: pl.id, t: Date.now(), pieces: st.pieces.map(q => [q.t, q.x, q.y, q.r, q.lv, q.o]) })); } catch (e) { } };
+BUILD.autoRestore = async () => {
+  if (BUILD.restoring || typeof NET === 'undefined' || !NET.sid || !NET.user || myPlot()) return; let b; try { b = JSON.parse(localStorage.getItem(BUILD.BK) || 'null'); } catch (e) { } if (!b || b.user !== String(NET.user).toLowerCase() || !b.pieces || !b.pieces.length) return;
+  const pl = WORLD.plots[b.pid]; if (!pl || (BUILD.plots[b.pid] && BUILD.plots[b.pid].owner)) return; BUILD.restoring = true;
+  try { const c = await plotApi('/api/plot/claim', { pid: pl.id }); if (c.error) return; const r = await plotApi('/api/plot/save', { pid: pl.id, pieces: b.pieces }); if (r.error) { BUILD.setPlot(pl.id, c.owner, c.pieces || []); return; }
+    BUILD.setPlot(pl.id, c.owner || NET.user, b.pieces); msg(`♻ Deine Basis ${pl.n} wurde aus der Sicherung auf diesem Gerät wiederhergestellt (${b.pieces.length} Bauteile).`, 'good'); } finally { BUILD.restoring = false; } };
 BUILD.reindex = () => {
   BUILD.hash = new SpatialHash(256); BUILD.surf = new SpatialHash(256); BUILD.lamps = [];
   for (const pid in BUILD.plots) { const pl = WORLD.plots[pid]; for (const q of BUILD.plots[pid].pieces) BUILD.indexPiece(pl, q, +pid); }
@@ -154,7 +162,7 @@ BUILD.save = () => { const g = G.build; if (!g) return; g.pending = true; clearT
 BUILD.flush = async () => {
   const pl = myPlot(); if (!pl) return; const st = BUILD.plots[pl.id]; const g = G.build;
   const r = await plotApi('/api/plot/save', { pid: pl.id, pieces: st.pieces.map(q => [q.t, q.x, q.y, q.r, q.lv, q.o]) });
-  if (g) g.pending = false; if (r.error) { msg('Basis nicht gespeichert: ' + r.error, 'warn'); if (Array.isArray(r.pieces)) BUILD.setPlot(pl.id, NET.user, r.pieces); }
+  if (g) g.pending = false; if (!r.error) BUILD.backup(); if (r.error) { msg('Basis nicht gespeichert: ' + r.error, 'warn'); if (Array.isArray(r.pieces)) BUILD.setPlot(pl.id, NET.user, r.pieces); }
 };
 
 // ---------- Zur eigenen Basis teleportieren ----------
