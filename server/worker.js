@@ -12,7 +12,7 @@ const okName = n => typeof n === 'string' && /^[\p{L}\p{N}_.\-]{3,16}$/u.test(n)
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const rnd = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return hex(b); };
 async function pwHash(pw, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']); return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, k, 256)); }
-const ADMINS = new Set(['crim', 'entity_2806']); // Konten mit Admin-Rechten (kleingeschrieben) – können nicht gebannt werden
+const ADMINS = new Set(['crim', 'entity_2806']); // Haupt-Admins (kleingeschrieben): immer Admin, können Admin-Rechte vergeben, niemals bannbar
 // ---------- Etappe 9: gemeinsame Online-Aktionen (gleiche Auswahl wie im Spiel: js/coop.js) ----------
 const OP_SLOT = 40 * 60 * 1000;
 const OP_KINDS = ['expedition', 'klinik', 'konvoi', 'rennen', 'boss', 'verteidigung', 'versorgung', 'forschung'];
@@ -52,6 +52,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (sid TEXT PRIMARY KEY, nlc TEXT, ts INTEGER)`);
     this.sql.exec(`DELETE FROM scores WHERE tok NOT LIKE 'acc:%'`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS bans (nlc TEXT PRIMARY KEY, name TEXT, ts INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS admins (nlc TEXT PRIMARY KEY, name TEXT, by TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS plots (pid INTEGER PRIMARY KEY, nlc TEXT, name TEXT, data TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS plot_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, pid INTEGER, n INTEGER, data TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS groups (gid INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT UNIQUE, name TEXT, tag TEXT, owner TEXT, open INTEGER, ts INTEGER)`);
@@ -79,18 +80,18 @@ export class Lobby extends DurableObject {
       if (url.pathname === '/api/register') {
         if (acc) return json({ error: 'Dieser Name ist schon vergeben' }, 409);
         const salt = rnd(16); this.sql.exec(`INSERT INTO accounts (nlc, name, salt, hash, created) VALUES (?,?,?,?,?)`, nlc, name, salt, await pwHash(pw, salt), now);
-        const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now); return json({ ok: true, sid, name, admin: ADMINS.has(nlc) });
+        const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now); return json({ ok: true, sid, name, admin: this.isAdm(nlc), owner: ADMINS.has(nlc) });
       }
       if (!acc) return json({ error: 'Name oder Passwort falsch' }, 401);
-      if (ADMINS.has(nlc)) this.sql.exec(`DELETE FROM bans WHERE nlc = ?`, nlc); else if (this.sql.exec(`SELECT nlc FROM bans WHERE nlc = ?`, nlc).toArray()[0]) return json({ error: 'Dieses Konto wurde vom Admin gesperrt.' }, 403);
+      if (this.isAdm(nlc)) this.sql.exec(`DELETE FROM bans WHERE nlc = ?`, nlc); else if (this.sql.exec(`SELECT nlc FROM bans WHERE nlc = ?`, nlc).toArray()[0]) return json({ error: 'Dieses Konto wurde vom Admin gesperrt.' }, 403);
       if (acc.lock > now) return json({ error: 'Zu viele Fehlversuche – bitte in ein paar Minuten nochmal' }, 429);
       if (!same(await pwHash(pw, acc.salt), acc.hash)) { const f = acc.fails + 1; this.sql.exec(`UPDATE accounts SET fails = ?, lock = ? WHERE nlc = ?`, f >= 5 ? 0 : f, f >= 5 ? now + 10 * 60000 : 0, nlc); return json({ error: 'Name oder Passwort falsch' }, 401); }
       this.sql.exec(`UPDATE accounts SET fails = 0, lock = 0 WHERE nlc = ?`, nlc);
       const sid = rnd(24); this.sql.exec(`INSERT INTO sessions VALUES (?,?,?)`, sid, nlc, now);
       this.sql.exec(`DELETE FROM sessions WHERE ts < ?`, now - 90 * 86400000);
-      return json({ ok: true, sid, name: acc.name, admin: ADMINS.has(nlc) });
+      return json({ ok: true, sid, name: acc.name, admin: this.isAdm(nlc), owner: ADMINS.has(nlc) });
     }
-    if (url.pathname === '/api/me') { const a = this.who(url.searchParams.get('sid')); return a ? json({ ok: true, name: a.name, admin: ADMINS.has(a.nlc) }) : json({ ok: false }, 401); }
+    if (url.pathname === '/api/me') { const a = this.who(url.searchParams.get('sid')); return a ? json({ ok: true, name: a.name, admin: this.isAdm(a.nlc), owner: ADMINS.has(a.nlc) }) : json({ ok: false }, 401); }
     if (url.pathname.startsWith('/api/admin/') && req.method === 'POST') return this.admin(url.pathname.slice(11), req);
     if (url.pathname === '/api/logout') { const sid = url.searchParams.get('sid'); if (sid) this.sql.exec(`DELETE FROM sessions WHERE sid = ?`, sid); return json({ ok: true }); }
     if (url.pathname === '/api/ws') {
@@ -102,7 +103,7 @@ export class Lobby extends DurableObject {
       this.ctx.acceptWebSocket(server);
       const gm = this.gOf(who.nlc); server.serializeAttachment({ id, name: who.name, nlc: who.nlc, gid: gm ? gm.gid : 0, gt: gm ? gm.tag : '', look: null, st: null, seen: Date.now() });
       const others = this.live().filter(w => w !== server).map(w => w.deserializeAttachment()).filter(a => a && a.st).map(a => ({ id: a.id, name: a.name, gid: a.gid, gt: a.gt, look: a.look, ...a.st }));
-      server.send(JSON.stringify({ t: 'welcome', id, gid: gm ? gm.gid : 0, gt: gm ? gm.tag : '', players: others, count: this.live().length, admin: ADMINS.has(who.nlc) }));
+      server.send(JSON.stringify({ t: 'welcome', id, gid: gm ? gm.gid : 0, gt: gm ? gm.tag : '', players: others, count: this.live().length, admin: this.isAdm(who.nlc), owner: ADMINS.has(who.nlc) }));
       this.broadcast({ t: 'count', count: this.live().length });
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -185,13 +186,18 @@ export class Lobby extends DurableObject {
   // Admin: Spieler sperren/entsperren, D-Mark verschenken
   async admin(act, req) {
     let b; try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
-    const me = this.who(b.sid); if (!me || !ADMINS.has(me.nlc)) return json({ error: 'Keine Admin-Rechte' }, 403);
+    const me = this.who(b.sid); if (!me || !this.isAdm(me.nlc)) return json({ error: 'Keine Admin-Rechte' }, 403);
     const sockOf = nlc => this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); return a && a.name && a.name.toLowerCase() === nlc; });
-    if (act === 'list') { const online = [...new Set(this.live().map(w => w.deserializeAttachment()).filter(a => a && a.name).map(a => a.name))]; const banned = this.sql.exec(`SELECT name FROM bans ORDER BY ts DESC`).toArray().map(r => r.name); return json({ ok: true, online, banned }); }
+    if (act === 'list') { const online = [...new Set(this.live().map(w => w.deserializeAttachment()).filter(a => a && a.name).map(a => a.name))]; const adm = this.sql.exec(`SELECT name FROM admins ORDER BY ts`).toArray().map(r => r.name); const flag = online.map(n => ({ name: n, admin: this.isAdm(n.toLowerCase()), owner: ADMINS.has(n.toLowerCase()) })); const banned = this.sql.exec(`SELECT name FROM bans ORDER BY ts DESC`).toArray().map(r => r.name); return json({ ok: true, online, banned, admins: adm, flag, owner: ADMINS.has(me.nlc) }); }
     const name = String(b.name || '').trim(); const nlc = name.toLowerCase(); const acc = this.sql.exec(`SELECT nlc, name FROM accounts WHERE nlc = ?`, nlc).toArray()[0];
     if (!acc) return json({ error: `Kein Konto „${name.slice(0, 20)}“ gefunden` });
+    if (act === 'grant') { if (!ADMINS.has(me.nlc)) return json({ error: 'Nur Haupt-Admins dürfen Admin-Rechte vergeben.' }, 403);
+      if (ADMINS.has(nlc)) return json({ error: `${acc.name} ist Haupt-Admin – das lässt sich nicht ändern.` });
+      if (b.on) { this.sql.exec(`INSERT OR REPLACE INTO admins VALUES (?,?,?,?)`, nlc, acc.name, me.name, Date.now()); this.sql.exec(`DELETE FROM bans WHERE nlc = ?`, nlc); }
+      else this.sql.exec(`DELETE FROM admins WHERE nlc = ?`, nlc);
+      this.sendTo(nlc, { t: 'adminset', on: b.on ? 1 : 0, by: me.name }); return json({ ok: true }); }
     if (act === 'ban') {
-      if (b.on) { if (ADMINS.has(nlc)) return json({ error: 'Admins kann man nicht bannen' });
+      if (b.on) { if (this.isAdm(nlc)) return json({ error: `${acc.name} ist Admin und kann nicht gebannt werden.` });
         this.sql.exec(`INSERT OR REPLACE INTO bans VALUES (?,?,?)`, nlc, acc.name, Date.now()); this.sql.exec(`DELETE FROM sessions WHERE nlc = ?`, nlc);
         for (const w of sockOf(nlc)) { try { w.send(JSON.stringify({ t: 'banned' })); w.close(4003, 'gebannt'); } catch (e) { } const a = w.deserializeAttachment(); if (a) this.broadcast({ t: 'leave', id: a.id }, w); }
         this.broadcast({ t: 'chat', id: 'admin', name: 'Admin', txt: acc.name + ' wurde gebannt.' }); return json({ ok: true }); }
@@ -209,6 +215,7 @@ export class Lobby extends DurableObject {
   toGroup(gid, msg) { const s = JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b && b.gid === gid) try { w.send(s); } catch (e) { } } }
   // Gruppe in offenen Verbindungen aktualisieren (Tag über dem Kopf, Gruppenchat)
   regroup(nlc) { const gm = this.gOf(nlc); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b && b.nlc === nlc) { b.gid = gm ? gm.gid : 0; b.gt = gm ? gm.tag : ''; w.serializeAttachment(b); try { w.send(JSON.stringify({ t: 'group', gid: b.gid, gt: b.gt })); } catch (e) { } this.broadcast({ t: 'gtag', id: b.id, gid: b.gid, gt: b.gt }, w); } } }
+  isAdm(nlc) { return ADMINS.has(nlc) || !!this.sql.exec(`SELECT nlc FROM admins WHERE nlc = ?`, nlc).toArray()[0]; }
   sendTo(nlc, msg) { const s = JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b && b.nlc === nlc) try { w.send(s); } catch (e) { } } }
   async social(url, req) {
     const p = url.pathname; let b = {}; if (req.method === 'POST') { try { b = await req.json(); } catch (e) { return json({ error: 'json' }, 400); } }
@@ -240,7 +247,7 @@ export class Lobby extends DurableObject {
       this.sql.exec(`INSERT INTO notes (nlc, name, x, y, txt, ts) VALUES (?, ?, ?, ?, ?, ?)`, who.nlc, who.name, Math.round(num(b.x, -1e5, 1e5)), Math.round(num(b.y, -1e5, 1e5)), txt, now); return json({ ok: true }); }
     if (p === '/api/notes/del') {
       const r = this.sql.exec(`SELECT nlc FROM notes WHERE id = ?`, Math.floor(num(b.id, 0, 1e12))).toArray()[0]; if (!r) return json({ error: 'Zettel gibt es nicht mehr.' });
-      if (r.nlc !== who.nlc && !ADMINS.has(who.nlc)) return json({ error: 'Das ist nicht dein Zettel.' });
+      if (r.nlc !== who.nlc && !this.isAdm(who.nlc)) return json({ error: 'Das ist nicht dein Zettel.' });
       this.sql.exec(`DELETE FROM notes WHERE id = ?`, Math.floor(num(b.id, 0, 1e12))); return json({ ok: true }); }
     if (p === '/api/group/create') {
       if (this.gOf(who.nlc)) return json({ error: 'Du bist schon in einer Gruppe.' });

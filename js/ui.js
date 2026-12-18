@@ -103,10 +103,16 @@ const UI = {
     NET.adminApi('list').then(j => { if (G.panel !== 'admin') return; const on = $('admonline'), bn = $('admbanned');
       if (!j || !j.ok) { on.textContent = (j && j.error) || 'Keine Verbindung'; return; }
       on.innerHTML = ''; const others = j.online.filter(n => n.toLowerCase() !== NET.user.toLowerCase()); if (!others.length) on.textContent = 'Gerade ist niemand anderes online.';
-      for (const n of others) { const el = document.createElement('div'); el.className = 'admp'; el.innerHTML = '<b></b>'; el.querySelector('b').textContent = n;
+      const fl = {}; for (const x of j.flag || []) fl[x.name] = x;
+      for (const n of others) { const F = fl[n] || {}; const el = document.createElement('div'); el.className = 'admp'; el.innerHTML = '<b></b>'; el.querySelector('b').textContent = n + (F.owner ? ' 🛡 Haupt-Admin' : F.admin ? ' 🛡 Admin' : '');
         const b1 = document.createElement('button'); b1.className = 'btn'; b1.textContent = 'Geld geben'; b1.onclick = () => { const c = Math.floor(+$('admgift').value || 0); if (c < 1) return; NET.adminApi('gift', { name: n, caps: c }).then(r => res(r, `${c} D-Mark an ${n} geschickt.`)); };
         const b2 = document.createElement('button'); b2.className = 'btn danger'; b2.textContent = 'Bannen'; b2.onclick = () => UI.confirm(`${n} wirklich bannen? Er wird sofort rausgeworfen und kann sich nicht mehr anmelden.`, () => NET.adminApi('ban', { name: n, on: 1 }).then(r => res(r, n + ' wurde gebannt.')), 'Ja, bannen');
-        el.append(b1, b2); on.appendChild(el); }
+        const b3 = document.createElement('button'); b3.className = 'btn'; b3.textContent = F.admin ? 'Admin entziehen' : 'Admin geben';
+        b3.onclick = () => UI.confirm(F.admin ? `${n} die Admin-Rechte entziehen?` : `${n} zum Admin machen? Admins können Geld geben, fliegen, unsterblich werden und andere Spieler bannen.`, () => NET.adminApi('grant', { name: n, on: F.admin ? 0 : 1 }).then(r => res(r, F.admin ? n + ' ist kein Admin mehr.' : n + ' ist jetzt Admin.')), F.admin ? 'Entziehen' : 'Admin geben');
+        el.append(b1); if (j.owner && !F.owner) el.append(b3); if (!F.admin) el.append(b2); on.appendChild(el); }
+      { const ad = $('admadmins'); if (ad) { ad.innerHTML = ''; const L = j.admins || []; if (!L.length) ad.textContent = 'Außer den Haupt-Admins (crim, Entity_2806) gibt es keine Admins.';
+        for (const n of L) { const el = document.createElement('div'); el.className = 'admp'; el.innerHTML = '<b></b>'; el.querySelector('b').textContent = '🛡 ' + n; if (j.owner) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Admin entziehen'; b.onclick = () => UI.confirm(`${n} die Admin-Rechte entziehen?`, () => NET.adminApi('grant', { name: n, on: 0 }).then(r => res(r, n + ' ist kein Admin mehr.')), 'Entziehen'); el.appendChild(b); } ad.appendChild(el); }
+        $('admgrantrow').classList.toggle('hidden', !j.owner); } }
       bn.innerHTML = ''; if (!j.banned.length) bn.textContent = 'Niemand gesperrt.';
       for (const n of j.banned) { const el = document.createElement('div'); el.className = 'admp'; el.innerHTML = '<b></b>'; el.querySelector('b').textContent = n; const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Entsperren'; b.onclick = () => NET.adminApi('ban', { name: n, on: 0 }).then(r => res(r, n + ' ist wieder freigeschaltet.')); el.appendChild(b); bn.appendChild(el); } });
   },
@@ -292,8 +298,9 @@ $('admfly').onclick = () => { adminFly(); UI.renderAdmin(); };
 $('admgod').onclick = () => { if (!NET.admin) return; G.god = !G.god; msg(G.god ? 'Unsterblich: Du kannst nicht mehr sterben.' : 'Unsterblichkeit aus.', G.god ? 'good' : ''); UI.renderAdmin(); };
 const admMe = c => { if (!NET.admin || !(c > 0)) return; c = Math.min(1e6, Math.floor(c)); P.caps += c; msg(`+${c} D-Mark (Admin)`, 'good'); UI.renderAdmin(); };
 document.querySelectorAll('[data-me]').forEach(b => b.onclick = () => admMe(+b.dataset.me)); $('admme').onclick = () => admMe(+$('admmeamt').value);
+$('admgrant').onclick = () => { const n = $('admgname').value.trim(); if (!n) return; UI.confirm(`${n} zum Admin machen?`, () => NET.adminApi('grant', { name: n, on: 1 }).then(r => { if (r && r.ok) { msg(n + ' ist jetzt Admin.', 'good'); $('admgname').value = ''; } else msg((r && r.error) || 'Fehler', 'warn'); UI.renderAdmin(); }), 'Admin geben'); };
 $('admban').onclick = () => { const n = $('admname').value.trim(); if (!n) return; UI.confirm(`${n} wirklich bannen?`, () => NET.adminApi('ban', { name: n, on: 1 }).then(r => { if (r && r.ok) { msg(n + ' wurde gebannt.', 'good'); $('admname').value = ''; } else msg((r && r.error) || 'Fehler', 'warn'); UI.renderAdmin(); }), 'Ja, bannen'); };
-for (const id of ['admmeamt', 'admgift', 'admname']) $(id).addEventListener('keydown', e => e.stopPropagation());
+for (const id of ['admmeamt', 'admgift', 'admname', 'admgname']) $(id).addEventListener('keydown', e => e.stopPropagation());
 $('brestore').onclick = () => { if (myPlot()) UI.confirm('Den größten gesicherten Stand deiner Basis wiederherstellen? (Nur nötig, falls Bauteile verschwunden sind.)', () => BUILD.restore(), 'Wiederherstellen'); };
 $('babandon').onclick = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } const pl = myPlot(); if (pl) UI.confirm(`Bist du sicher, dass du deine Basis „${pl.n}“ aufgeben willst? Sie gehört dann nicht mehr dir. (Deine Bauteile werden gesichert – wenn du dieses Grundstück später wieder nimmst, ist alles zurück.)`, () => BUILD.abandon(), 'Ja, aufgeben'); };
 document.querySelectorAll('#buildbar [data-b]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); AUDIO.init(); const k = b.dataset.b;

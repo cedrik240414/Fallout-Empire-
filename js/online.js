@@ -6,8 +6,8 @@ const NET = (() => {
   const N = { ok: false, checked: false, ws: null, id: null, players: new Map(), count: 0, sid: LS('fe-sid') || '', user: null, name: 'Überlebender', sendT: 0, scoreT: 30, retry: 0, best: null, rank: null };
   const base = location.protocol.startsWith('http') ? '' : null;
   const post = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json().catch(() => ({ error: 'Server nicht erreichbar' })));
-  N.auth = (mode, name, pw) => post('/api/' + mode, { name, pw }).then(j => { if (j && j.ok) { N.sid = j.sid; LS('fe-sid', j.sid); N.user = j.name; N.name = j.name; N.admin = !!j.admin; N.connect(); } return j; }).catch(() => ({ error: 'Server nicht erreichbar' }));
-  N.logout = () => { const sid = N.sid; N.sid = ''; N.user = null; N.admin = false; G.god = false; LS('fe-sid', ''); if (sid) fetch('/api/logout?sid=' + sid).catch(() => { }); if (N.ws) { N.ws.onclose = null; N.ws.close(); N.ws = null; } N.players.clear(); N.count = 0; };
+  N.auth = (mode, name, pw) => post('/api/' + mode, { name, pw }).then(j => { if (j && j.ok) { N.sid = j.sid; LS('fe-sid', j.sid); N.user = j.name; N.name = j.name; N.admin = !!j.admin; N.owner = !!j.owner; N.connect(); } return j; }).catch(() => ({ error: 'Server nicht erreichbar' }));
+  N.logout = () => { const sid = N.sid; N.sid = ''; N.user = null; N.admin = false; N.owner = false; G.god = false; LS('fe-sid', ''); if (sid) fetch('/api/logout?sid=' + sid).catch(() => { }); if (N.ws) { N.ws.onclose = null; N.ws.close(); N.ws = null; } N.players.clear(); N.count = 0; };
   N.hello = () => N.send({ t: 'hello', look: P.look });
   N.send = m => { if (N.ws && N.ws.readyState === 1) N.ws.send(JSON.stringify(m)); };
   N.connect = () => {
@@ -25,8 +25,9 @@ const NET = (() => {
       case 'carry': CHR.onMsg(m); break;
       case 'ops': case 'opsrec': case 'town': OPS.onMsg(m); break;
       case 'funrec': FUN.onMsg(m); break;
-      case 'welcome': N.id = m.id; N.gid = m.gid || 0; N.gt = m.gt || ''; N.count = m.count; N.admin = !!m.admin; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
+      case 'welcome': N.id = m.id; N.gid = m.gid || 0; N.gt = m.gt || ''; N.count = m.count; N.admin = !!m.admin; N.owner = !!m.owner; N.players.clear(); for (const p of m.players) upd(p); if (typeof BUILD !== 'undefined') BUILD.load(); break;
       case 'count': N.count = m.count; break;
+      case 'adminset': N.admin = !!m.on; if (!m.on) { G.god = false; P.fly = false; if (G.panel === 'admin') UI.close(); } msg(m.on ? `🛡 ${m.by} hat dich zum Admin gemacht! Das Admin-Menü findest du jetzt im Spiel.` : `${m.by} hat dir die Admin-Rechte entzogen.`, m.on ? 'good' : 'warn'); UI.hudT = 0; break;
       case 'gift': { const c = Math.floor(Number(m.caps) || 0); if (c > 0) { P.caps += c; msg(`🎁 ${m.from} (Admin) hat dir ${c} D-Mark geschenkt!`, 'good'); AUDIO.S.pickup && AUDIO.S.pickup(); } break; }
       case 'banned': N.logout(); msg('Dein Konto wurde vom Admin gesperrt.', 'warn'); alert('Dein Konto wurde vom Admin gesperrt.'); break;
       case 'plot': if (typeof BUILD !== 'undefined') BUILD.setPlot(m.pid, m.owner, m.pieces); break;
@@ -40,7 +41,7 @@ const NET = (() => {
   };
   N.init = () => { if (base === null) { N.checked = true; return Promise.resolve(); }
     return fetch('/api/ping').then(r => r.ok ? r.json() : null).then(j => { if (!(j && j.fe)) return; N.ok = true; N.ver = j.v; N.watchUpdates(); document.body.classList.add('online');
-      if (N.sid) return fetch('/api/me?sid=' + N.sid).then(r => r.json()).then(m => { if (m && m.ok) { N.user = m.name; N.name = m.name; N.admin = !!m.admin; N.connect(); return N.board('score').then(b => { if (b && b.me) N.best = b.me.score; }).catch(() => { }); } else { N.sid = ''; LS('fe-sid', ''); } }); }).catch(() => { }).finally(() => { N.checked = true; }); };
+      if (N.sid) return fetch('/api/me?sid=' + N.sid).then(r => r.json()).then(m => { if (m && m.ok) { N.user = m.name; N.name = m.name; N.admin = !!m.admin; N.owner = !!m.owner; N.connect(); return N.board('score').then(b => { if (b && b.me) N.best = b.me.score; }).catch(() => { }); } else { N.sid = ''; LS('fe-sid', ''); } }); }).catch(() => { }).finally(() => { N.checked = true; }); };
   // ---------- Automatische Updates: neue Version erkennen und selbst neu laden ----------
   N.checkVersion = () => fetch('/api/version', { cache: 'no-store' }).then(r => r.json()).then(j => { if (j && j.v && N.ver && j.v !== N.ver) N.applyUpdate(); }).catch(() => { });
   N.applyUpdate = () => {
