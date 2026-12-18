@@ -16,6 +16,7 @@ SOC.onMsg = (m) => {
     case 'ginvite': SOC.inv = true; msg(`✉ ${m.from} lädt dich in die Gruppe [${m.tag}] ${m.name} ein – P drücken (Gruppe), um anzunehmen.`, 'good'); if (G.panel === 'info' && SOC.tab === 'grp') SOC.loadG(); break;
     case 'sold': msg(`💰 ${m.buyer} hat dein ${ITEMS[m.id] ? ITEMS[m.id].n : m.id}${m.q > 1 ? ' ×' + m.q : ''} gekauft: +${m.caps} D-Mark.`, 'good'); SOC.collect(true); break;
     case 'ride': { if (m.on) { SOC.pass.add(m.id); msg(`🚗 ${m.name} fährt jetzt bei dir mit.`, 'good'); } else { SOC.pass.delete(m.id); msg(`${m.name} ist ausgestiegen.`); } break; }
+    case 'paid': SOC.collect(true); break;
     case 'kickride': SOC.unride(`${m.name} hat dich aussteigen lassen.`); break;
   }
 };
@@ -33,7 +34,7 @@ SOC.mapMarks = () => { if (typeof NET === 'undefined' || !NET.gid) return []; co
 SOC.atMarket = () => (G.scene === 'interior' && G.I && G.I.b && G.I.b.kind === 'bunker') || (G.scene === 'world' && (safeAt(P.x, P.y) >= 0 || (myPlot() && dist(P.x, P.y, myPlot().x, myPlot().y) < myPlot().r + 100)));
 SOC.mkItem = (o) => { if (!o || !ITEMS[o.id]) return null; const it = Object.assign({ id: o.id, q: Math.max(1, o.q | 0) }, o.car ? { car: o.car } : {}, o.ammo !== undefined ? { ammo: o.ammo | 0 } : {}, o.fuel !== undefined ? { fuel: +o.fuel } : {}, XTR.ex(o)); return it; };
 SOC.give = (it) => { if (!it) return; if (!invAdd(it)) { dropItem(it); msg('Inventar voll – der Gegenstand liegt vor dir.', 'warn'); } };
-SOC.collect = (silent) => SOC.api('market/collect', {}).then(j => { if (j && j.caps > 0) { P.caps += j.caps; save(true); if (!silent) msg(`💰 ${j.caps} D-Mark aus Marktverkäufen abgeholt.`, 'good'); } if (SOC.mk) SOC.mk.payout = 0; if (G.panel === 'info' && SOC.tab === 'mkt') SOC.render(); });
+SOC.collect = (silent) => SOC.api('market/collect', {}).then(j => { if (j && j.caps > 0) { P.caps += j.caps; save(true); const tr = j.tr || []; for (const t of tr.slice(0, 5)) msg(`💸 ${t.from} hat dir ${t.caps} D-Mark gegeben!`, 'good'); if (tr.length) AUDIO.S.buy(); const rest = j.caps - tr.reduce((s, t) => s + t.caps, 0); if (!silent && rest > 0) msg(`💰 ${rest} D-Mark aus Marktverkäufen abgeholt.`, 'good'); } if (SOC.mk) SOC.mk.payout = 0; if (G.panel === 'info' && SOC.tab === 'mkt') SOC.render(); });
 SOC.loadM = () => { if (!SOC.on()) return; SOC.api('market/list').then(j => { if (j && j.ok) { SOC.mk = j; if (j.payout > 0) SOC.collect(); } else SOC.mk = { err: (j && j.error) || 'Fehler' }; SOC.render(); }); };
 SOC.loadG = () => { if (!SOC.on()) return; SOC.api('groups').then(j => { SOC.g = j && j.ok ? j : { err: (j && j.error) || 'Fehler' }; if (j && j.ok) { NET.gid = j.mine ? j.mine.gid : 0; NET.gt = j.mine ? j.mine.tag : ''; } SOC.render(); }); };
 
@@ -41,11 +42,11 @@ SOC.loadG = () => { if (!SOC.on()) return; SOC.api('groups').then(j => { SOC.g =
 SOC.open = (tab) => { if (tab) SOC.tab = tab; UI.info('Fraktionen · Gruppe · Markt', '<div id="soc"></div>'); SOC.render(); if (SOC.tab === 'grp') SOC.loadG(); if (SOC.tab === 'mkt') SOC.loadM(); };
 SOC.render = () => {
   const el = document.getElementById('soc'); if (!el || G.panel !== 'info') return;
-  const T = [['fac', 'Fraktionen'], ['grp', 'Gruppe & Chat'], ['mkt', 'Marktplatz']];
+  const T = [['fac', 'Fraktionen'], ['grp', 'Gruppe & Chat'], ['mkt', 'Marktplatz'], ['pay', '💸 Geld geben']];
   let h = '<div class="shoptabs">' + T.map(([k, n]) => `<button class="btn small${SOC.tab === k ? ' on' : ''}" data-a="tab" data-v="${k}">${n}</button>`).join('') + '</div>';
   if (SOC.tab === 'fac') h += FAC.html();
   else if (!SOC.on()) h += '<p class="muted">Gruppen, Chat und Marktplatz gibt es nur im Online-Modus. Melde dich im Hauptmenü mit deinem Konto an.</p>';
-  else if (SOC.tab === 'grp') h += SOC.grpHTML(); else h += SOC.mktHTML();
+  else if (SOC.tab === 'grp') h += SOC.grpHTML(); else if (SOC.tab === 'pay') h += SOC.payHTML(); else h += SOC.mktHTML();
   el.innerHTML = h;
   el.querySelectorAll('[data-a]').forEach(b => { const ev = b.tagName === 'SELECT' || (b.tagName === 'INPUT' && b.type === 'checkbox') ? 'onchange' : 'onclick'; b[ev] = (e) => { e.stopPropagation(); SOC.act(b.dataset.a, b.dataset, b, el); }; });
   const ci = el.querySelector('#socmsg'); if (ci) ci.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { SOC.chat(ci.value); ci.value = ''; } };
@@ -76,6 +77,12 @@ SOC.mktHTML = () => { const M = SOC.mk; if (!M) return '<p class="muted">Lade �
   if (here) { const F = fleet(); const cars = F.map((c, i) => [c, i]).filter(([c, i]) => i !== G.mainCar); if (cars.length) { h += '<div class="talkh">Fahrzeug anbieten</div>'; for (const [c, i] of cars) { const sug = Math.round((CARSHOP[c.m] ? CARSHOP[c.m].p : 800) * 0.6 * (0.5 + c.hp / 200));
     h += `<div class="li mk"><img src="${ICON.url('fahrzeug')}"><div class="mkn"><b>🚗 ${esc(OPS.carName(c))}</b><small class="muted">aus deinem Fuhrpark</small></div><input type="number" min="1" max="1000000" value="${sug}" id="mc${i}" style="width:90px"> <button class="btn small" data-a="sellcar" data-v="${i}">Anbieten</button></div>`; } } }
   return h; };
+SOC.payHTML = () => { const on = [...new Set([...NET.players.values()].map(r => r.name).filter(n => n && n !== NET.user))].slice(0, 30);
+  return `<p>Du hast <b style="color:#ffd54f">${P.caps} D-Mark</b>. Schick einem anderen Spieler Geld – auch wenn er gerade nicht online ist (er bekommt es beim nächsten Einloggen).</p>
+    <p><input type="text" id="payname" maxlength="16" placeholder="Spielername" list="payl" value="${esc(SOC.payTo || '')}"><datalist id="payl">${on.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <input type="number" id="payamt" min="1" max="${P.caps}" placeholder="Betrag" style="width:110px"> <button class="btn acc" data-a="pay">Geld geben</button></p>
+    <p>${[50, 100, 500, 1000].map(v => `<button class="btn small" data-a="payq" data-v="${v}" ${P.caps < v ? 'disabled' : ''}>${v}</button>`).join(' ')}</p>
+    ${on.length ? '<div class="talkh">Gerade online</div>' + on.map(n => `<div class="li">● ${esc(n)} <button class="btn small" data-a="payto" data-v="${esc(n)}">auswählen</button></div>`).join('') : '<p class="muted">Gerade ist niemand sonst online – du kannst den Namen trotzdem eintippen.</p>'}`; };
 SOC.act = (a, d, b, el) => {
   const v = d.v; const val = (id) => (el.querySelector('#' + id) || {}).value || '';
   const done = (j, ok) => { if (j && j.error) { msg(j.error, 'warn'); return false; } if (ok) msg(ok, 'good'); return true; };
@@ -87,6 +94,10 @@ SOC.act = (a, d, b, el) => {
     case 'invite': SOC.api('group/invite', { name: val('ginv') }).then(j => done(j, 'Einladung verschickt.')); break;
     case 'kick': SOC.api('group/kick', { name: v }).then(j => { if (done(j, v + ' wurde entfernt.')) SOC.loadG(); }); break;
     case 'gopen': SOC.api('group/open', { open: b.checked }).then(j => { if (done(j)) SOC.loadG(); }); break;
+    case 'payto': SOC.payTo = v; SOC.render(); break;
+    case 'payq': { const i = el.querySelector('#payamt'); if (i) i.value = v; break; }
+    case 'pay': { const name = val('payname').trim(), c = Math.floor(+val('payamt')); if (!name) { msg('Spielername eingeben.', 'warn'); return; } if (!(c >= 1)) { msg('Betrag eingeben.', 'warn'); return; } if (c > P.caps) { msg('So viele D-Mark hast du nicht.', 'warn'); return; }
+      UI.confirm(`${c} D-Mark an ${esc(name)} geben?`, () => { if (c > P.caps) return; P.caps -= c; save(true); SOC.api('pay', { name, caps: c, have: P.caps + c }).then(j => { if (!j || j.error) { P.caps += c; save(true); msg((j && j.error) || 'Keine Verbindung zum Server.', 'warn'); } else { AUDIO.S.buy(); msg(`💸 ${c} D-Mark an ${j.to} gegeben.`, 'good'); SOC.payTo = ''; } SOC.open('pay'); }); }, 'Geben'); break; }
     case 'chatto': SOC.chatTo = b.value; break;
     case 'send': { const i = el.querySelector('#socmsg'); SOC.chat(i.value); i.value = ''; break; }
     case 'sell': { const it = P.inv[+v]; if (!it || !SOC.atMarket()) return; const price = Math.floor(+val('mp' + v)); if (!(price >= 1)) { msg('Preis eingeben.', 'warn'); return; }

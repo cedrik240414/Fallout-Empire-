@@ -59,6 +59,7 @@ export class Lobby extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ginvites (nlc TEXT, gid INTEGER, ts INTEGER, PRIMARY KEY (nlc, gid))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS market (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, item TEXT, price INTEGER, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS payouts (nlc TEXT PRIMARY KEY, caps INTEGER, sold INTEGER DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS transfers (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, frm TEXT, caps INTEGER, ts INTEGER, got INTEGER DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS chron (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, k TEXT, a TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, nlc TEXT, name TEXT, x INTEGER, y INTEGER, txt TEXT, ts INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ops (slot INTEGER, k TEXT, nlc TEXT, name TEXT, amt REAL, claimed INTEGER DEFAULT 0, ts INTEGER, PRIMARY KEY (slot, k, nlc))`);
@@ -152,7 +153,7 @@ export class Lobby extends DurableObject {
       const rows = this.sql.exec(`SELECT name, val FROM fun_rec WHERE k = ? AND nlc NOT IN (SELECT nlc FROM bans) ORDER BY val ${ord} LIMIT 10`, k).toArray(); const me = this.sql.exec(`SELECT val FROM fun_rec WHERE k = ? AND nlc = ?`, k, who.nlc).toArray()[0];
       return json({ ok: true, rows, me: me ? me.val : null });
     }
-    if (url.pathname.startsWith('/api/group') || url.pathname.startsWith('/api/market') || url.pathname.startsWith('/api/notes') || url.pathname.startsWith('/api/chron')) return this.social(url, req);
+    if (url.pathname.startsWith('/api/group') || url.pathname === '/api/pay' || url.pathname.startsWith('/api/market') || url.pathname.startsWith('/api/notes') || url.pathname.startsWith('/api/chron')) return this.social(url, req);
     if (url.pathname === '/api/leaderboard') {
       const CAT = { score: 'score', kills: 'kills', enemies: 'enemies', days: 'days', missions: 'missions', looted: 'looted', bases: 'bases' };
       const col = CAT[url.searchParams.get('cat')] || 'score';
@@ -291,7 +292,18 @@ export class Lobby extends DurableObject {
       this.sql.exec(`DELETE FROM market WHERE id = ?`, id); const get = Math.floor(r.price * (opMarkt(Math.floor(now / OP_SLOT)) ? 1 : 0.95));
       this.sql.exec(`INSERT INTO payouts (nlc, caps, sold) VALUES (?,?,1) ON CONFLICT(nlc) DO UPDATE SET caps = caps + excluded.caps, sold = sold + 1`, r.nlc, get);
       const item = JSON.parse(r.item); this.sendTo(r.nlc, { t: 'sold', id: item.id, q: item.q, caps: get, buyer: who.name }); return json({ ok: true, item, price: r.price }); }
-    if (p === '/api/market/collect') { const po = this.sql.exec(`SELECT caps FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; const caps = po ? po.caps : 0; if (caps) this.sql.exec(`UPDATE payouts SET caps = 0 WHERE nlc = ?`, who.nlc); return json({ ok: true, caps }); }
+    if (p === '/api/market/collect') { const po = this.sql.exec(`SELECT caps FROM payouts WHERE nlc = ?`, who.nlc).toArray()[0]; const caps = po ? po.caps : 0; if (caps) this.sql.exec(`UPDATE payouts SET caps = 0 WHERE nlc = ?`, who.nlc);
+      const tr = this.sql.exec(`SELECT frm, caps FROM transfers WHERE nlc = ? AND got = 0`, who.nlc).toArray(); if (tr.length) this.sql.exec(`UPDATE transfers SET got = 1 WHERE nlc = ? AND got = 0`, who.nlc);
+      return json({ ok: true, caps, tr: tr.map(t => ({ from: t.frm, caps: t.caps })) }); }
+    // ----- Geld an andere Spieler geben -----
+    if (p === '/api/pay') { const caps = Math.floor(num(b.caps, 0, 1000000)); if (caps < 1) return json({ error: 'Gib einen Betrag ein.' });
+      if (num(b.have, 0, 1e12) < caps) return json({ error: 'So viele D-Mark hast du nicht.' });
+      const nlc = String(b.name || '').trim().toLowerCase(); const acc = this.sql.exec(`SELECT nlc, name FROM accounts WHERE nlc = ?`, nlc).toArray()[0]; if (!acc) return json({ error: 'Kein Spieler mit diesem Namen.' });
+      if (nlc === who.nlc) return json({ error: 'Du kannst dir nicht selbst Geld geben.' });
+      if (this.sql.exec(`SELECT COUNT(*) AS n FROM transfers WHERE frm = ? AND ts > ?`, who.name, now - 3600e3).toArray()[0].n >= 30) return json({ error: 'Zu viele Überweisungen – warte etwas.' });
+      this.sql.exec(`INSERT INTO payouts (nlc, caps, sold) VALUES (?,?,0) ON CONFLICT(nlc) DO UPDATE SET caps = caps + excluded.caps`, nlc, caps);
+      this.sql.exec(`INSERT INTO transfers (nlc, frm, caps, ts) VALUES (?,?,?,?)`, nlc, who.name, caps, now); this.sql.exec(`DELETE FROM transfers WHERE ts < ?`, now - 30 * 86400e3);
+      this.sendTo(nlc, { t: 'paid', from: who.name, caps }); return json({ ok: true, caps, to: acc.name }); }
     return json({ error: 'unbekannt' }, 404);
   }
   // ---------- Etappe 9: gemeinsame Aktionen ----------

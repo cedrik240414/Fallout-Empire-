@@ -21,7 +21,7 @@ const NET = (() => {
     if (m.name) r.name = m.name; if (m.look) r.look = m.look; if (m.gid !== undefined) { r.gid = m.gid; r.gt = m.gt; } if (m.rd !== undefined) r.rd = m.rd; if (m.x !== undefined) { r.tx = m.x; r.ty = m.y; r.ta = m.a; r.w = m.w; r.mv = m.mv; r.sp = m.sp; r.sn = m.sn; r.in = m.in; r.car = m.car; r.ca = m.ca; r.hp = m.hp; r.am = m.am; r.ge = m.ge || ''; r.cr = m.cr || ''; r.seen = performance.now(); if (r.x === undefined) { r.x = m.x; r.y = m.y; r.a = m.a; } } return r; };
   N.onMsg = m => {
     switch (m.t) {
-      case 'group': case 'gtag': case 'gchat': case 'ginvite': case 'sold': case 'ride': case 'kickride': SOC.onMsg(m); break;
+      case 'group': case 'gtag': case 'gchat': case 'ginvite': case 'sold': case 'paid': case 'ride': case 'kickride': SOC.onMsg(m); break;
       case 'carry': CHR.onMsg(m); break;
       case 'ops': case 'opsrec': case 'town': OPS.onMsg(m); break;
       case 'funrec': FUN.onMsg(m); break;

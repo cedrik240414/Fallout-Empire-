@@ -1,0 +1,8 @@
+{
+  "name": "fallout-empire",
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "wrangler": "^4.0.0"
+  }
+}
